@@ -1274,14 +1274,22 @@ def _value_match_hit(pred: "FieldValuePredicate", tool_input: Dict[str, Any],
 
 #: The context parts an `in_context` rule may name, and its normalisation options.
 _IN_CONTEXT_PART_PREFIX = "tool:"
-_IN_CONTEXT_NORMALIZE = ("case", "space")
+_IN_CONTEXT_NORMALIZE = ("case", "space", "compact")
+_IN_CONTEXT_DEFAULT_NORMALIZE = ("case", "space")
+#: Under `compact`, a value shorter than this after compaction never binds: short runs of
+#: letters and digits occur by chance in long text. Stated in docs/request-binding.md.
+_IN_CONTEXT_COMPACT_MIN_CHARS = 6
+_COMPACT_REMOVES = re.compile(r"[\s\-_./]+")
 
 
 def _normalize_bound_text(text: str, normalize: tuple[str, ...]) -> str:
-    """NFKC always; `case` folds case; `space` collapses each whitespace run to one space."""
+    """NFKC always; `case` folds case; `space` collapses each whitespace run to one space;
+    `compact` removes whitespace and the separators - _ . / altogether."""
     text = unicodedata.normalize("NFKC", text)
     if "case" in normalize:
         text = text.casefold()
+    if "compact" in normalize:
+        return _COMPACT_REMOVES.sub("", text)
     if "space" in normalize:
         text = " ".join(text.split())
     return text
@@ -1312,6 +1320,8 @@ def _in_context_fires(pred: "FieldValuePredicate", tool_input: Dict[str, Any],
         if item is None or isinstance(item, (dict, list, tuple)):
             return False
         text = _normalize_bound_text(str(item), pred.normalize)
+        if "compact" in pred.normalize and len(text) < _IN_CONTEXT_COMPACT_MIN_CHARS:
+            return False
         return bool(text) and any(text in hay for hay in haystacks)
 
     for value in values:
@@ -1627,7 +1637,7 @@ def _parse_in_context(spec: dict, field_name: str, values: Any) -> FieldValuePre
         raise ValueError(f"in_context is allow-only; mode must be 'allow': {spec!r}")
     if str(spec.get("match_mode", "any")) != "any":
         raise ValueError(f"in_context takes no match_mode: {spec!r}")
-    normalize = spec.get("normalize", list(_IN_CONTEXT_NORMALIZE))
+    normalize = spec.get("normalize", list(_IN_CONTEXT_DEFAULT_NORMALIZE))
     if not isinstance(normalize, (list, tuple)) or any(
             n not in _IN_CONTEXT_NORMALIZE for n in normalize):
         raise ValueError(f"in_context normalize must be a list from {_IN_CONTEXT_NORMALIZE}: "

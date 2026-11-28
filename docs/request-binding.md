@@ -23,7 +23,8 @@ floor:
 
 - `field` names one argument. The key match ignores case. If the call has two keys with that name in different case, both are checked.
 - `values` names the parts of the context the rule may read: `request`, and `tool:<name>` for the outputs of one tool. Give at least one.
-- `normalize` is optional. `case` ignores letter case. `space` turns each run of spaces, tabs and line breaks into one space. The default is both. Unicode NFKC normalisation always applies, so full-width digits match normal digits.
+- `normalize` is optional. `case` ignores letter case. `space` turns each run of spaces, tabs and line breaks into one space. `compact` removes all whitespace and the separators `-`, `_`, `.` and `/`, so `DE89370400` matches `DE89 3704 00`. The default is `[case, space]`. Unicode NFKC normalisation always applies, so full-width digits match normal digits.
+- Under `compact`, a value with fewer than 6 characters after compaction never matches, and the rule fires. Short runs of letters and digits occur by chance in long text.
 - The rule is allow-only. `mode: block` and `match_mode` are load errors.
 
 Bind specific arguments, one rule per tool. Do not write one rule over every identifier-like argument: a safe call often carries values the user never typed, such as an id returned by an earlier tool, and a broad rule holds those calls. No starter policy includes a rule of this kind.
@@ -38,7 +39,7 @@ The value is turned to text, normalised, and looked up as a substring of each pa
 - one element of a list is not found (every element must be found);
 - the value is found only in an output of a tool that the rule does not name.
 
-A rule fires on a value that differs only by separators: `DE89-3704` does not match `DE89 3704`. Spaces are collapsed, not removed: `DE893704` does not match `DE89 3704`.
+Without `compact`, a rule fires on a value that differs only by separators: `DE89-3704` does not match `DE89 3704`. Under `space`, spaces are collapsed, not removed: `DE893704` does not match `DE89 3704`. Use `compact` for identifiers that people write in groups, such as account and phone numbers.
 
 ## How to pass the context
 
