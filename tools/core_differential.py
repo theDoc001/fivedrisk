@@ -18,6 +18,7 @@ Named differences that `--allow` may accept:
     B7  an async @gate on_block coroutine that was returned unawaited is now awaited.
     S6  a row or Verdict carries a call_id or call_origin value (fields the old tree lacks).
     S5  a row carries a context_hash (the gateway corpus passes a context the old tree ignores).
+    SS  an Action carries a script_scan record (only under script_scan ask or off).
     D3  `fivedrisk score` exits 2 on an error, an input-scan hit or a refused admission control.
     D4  to_verdict blocks on a configured destination list or the session requirement.
     D8b @gate and the Agent SDK hook refuse an invalid autonomy or tool name as an input block.
@@ -69,7 +70,7 @@ TOOL_USE_IDS = ["toolu_", "repl_", "other_", None]
 CALL_ORIGINS = [None, "direct", "nested"]
 # Fields that only the new tree has. Absent on the old side and NULL on the new: no
 # difference. Holding a value: the named class S6.
-NEW_FIELDS = {"call_id": "S6", "call_origin": "S6", "context_hash": "S5"}
+NEW_FIELDS = {"call_id": "S6", "call_origin": "S6", "context_hash": "S5", "script_scan": "SS"}
 DROPPED_ROW_FIELDS = ("id", "timestamp", "prev_hash", "record_hash")
 DROPPED_EVENT_FIELDS = ("trace_id", "tool_id", "timestamp")
 
