@@ -125,7 +125,7 @@ EXPECTED_LAST = {
     "destination_deny": "DestinationBlockError", "destination_allowlist_miss": "DestinationBlockError",
     "session_required": "SessionRequiredError", "identity_missing": "IdentityRequiredError",
     "identity_supplied": "return", "budget_exceeded": "BudgetExceededError",
-    "retry_exceeded": "RetryBudgetExceededError", "invalid_autonomy": "ValueError",
+    "retry_exceeded": "RetryBudgetExceededError", "invalid_autonomy": "GateInputError",
     "input_error": "GateInputError", "drift_sequence": "return",
 }
 

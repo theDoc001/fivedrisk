@@ -76,7 +76,7 @@ CASES = {
     ("GATE", "retry"): ("retry_budget: 0\n", {}, {}, "retry", "gate-decorator"),
     ("GATE", "error"): ("", {}, {"classify": _boom}, "error", "gate-error"),
     ("CLI", "score"): ("", {}, {}, "score", "cli"),
-    ("CLI", "error"): ("", {}, {"tool_input": [1]}, "error", "cli-error"),
+    ("CLI", "error"): ("", {}, {"classify": _boom}, "error", "cli-error"),
 }
 SURFACES = {"ADAPTER": ADAPTER, "SDK": SDK, "GATE": GATE, "CLI": CLI}
 

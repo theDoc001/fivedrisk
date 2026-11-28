@@ -169,15 +169,14 @@ def test_setting_a_call_field_on_an_unset_row_breaks_the_chain(tmp_path):
 
 # ─── The gap named in S3: an unexpected classify exception on the adapter ──
 
-def test_adapter_lets_an_unexpected_classify_exception_propagate_without_a_row(tmp_path,
-                                                                               monkeypatch):
-    """Today's to_verdict catches only ValueError and TypeError from classify; S4 decides the rest."""
+def test_adapter_blocks_an_unexpected_classify_exception_with_one_row(tmp_path, monkeypatch):
+    """S4 item D8a: the adapter catches every classify exception, as the other surfaces do."""
     def boom(**kwargs):
         raise RuntimeError("classifier internal error")
     monkeypatch.setattr(adapters, "classify_tool_call", boom)
     log = DecisionLog(tmp_path / "a.db")
-    with pytest.raises(RuntimeError, match="classifier internal error"):
-        to_verdict("Read", {"file_path": "a"}, log=log)
+    v = to_verdict("Read", {"file_path": "a"}, log=log)
+    assert v.blocked and v.error_type == "RuntimeError"
     conn = sqlite3.connect(log.path)
-    assert conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 1
     conn.close()

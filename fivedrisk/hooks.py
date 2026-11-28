@@ -750,7 +750,7 @@ class _GateRun:
 
 
 _GATE_ERRORS = {
-    "session": SessionRequiredError, "identity": IdentityRequiredError,
+    "input": GateInputError, "session": SessionRequiredError, "identity": IdentityRequiredError,
     "budget": BudgetExceededError, "destination": DestinationBlockError,
     "retry": RetryBudgetExceededError,
 }

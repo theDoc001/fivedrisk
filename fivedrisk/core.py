@@ -88,12 +88,10 @@ class Surface:
     name: str
     sources: Mapping[str, str]
     admission: str                      # refuse | enforce | ignore
-    validate: tuple[str, ...] = ()      # tool_name, tool_input, autonomy, session_id
     scan: bool = True
     destinations: bool = False
     require_session: bool = False
     drift_always: bool = False          # B9: the SDK hook drifts even with no session id
-    classify_errors: tuple[type, ...] = (Exception,)
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
     admission_prefix: str = ""
@@ -107,8 +105,6 @@ ADAPTER = Surface(
     sources={"input": "{name}-error", "admission": "{name}-error", "error": "{name}-error",
              "scan": "{name}-input-block"},
     admission="refuse",
-    validate=("tool_name", "tool_input", "autonomy", "session_id"),
-    classify_errors=(ValueError, TypeError),
     tool_input_label="params/tool_input",
     admission_prefix="shared verdict surface",
 )
@@ -118,7 +114,6 @@ SDK = Surface(
              "admission": "pre-tool-policy-block", "scan": "pre-tool-input-block",
              "destination": "pre-tool-input-block", "error": "pre-tool-error"},
     admission="refuse",
-    validate=("tool_name", "tool_input"),
     destinations=True,
     require_session=True,
     drift_always=True,
@@ -127,7 +122,8 @@ SDK = Surface(
 )
 GATE = Surface(
     name="gate-decorator",
-    sources={"session": "gate-session-block", "identity": "gate-identity-block",
+    sources={"input": "gate-input-error", "session": "gate-session-block",
+             "identity": "gate-identity-block",
              "budget": "gate-budget-block", "scan": "gate-input-block",
              "destination": "gate-input-block", "error": "gate-error"},
     admission="enforce",
@@ -135,7 +131,8 @@ GATE = Surface(
     require_session=True,
     scan_prefix="5D input block: ",
 )
-CLI = Surface(name="cli", sources={"error": "{name}-error"}, admission="ignore", scan=False)
+CLI = Surface(name="cli", sources={"input": "{name}-error", "error": "{name}-error"},
+              admission="ignore", scan=False)
 
 
 @dataclass
@@ -175,15 +172,14 @@ def _unsupported_controls(policy: Policy) -> list[str]:
 
 def _input_error(surface: Surface, tool_name: Any, tool_input: Any, autonomy: Any,
                  session_id: Any) -> Optional[str]:
-    checks = surface.validate
-    if "tool_name" in checks and (type(tool_name) is not str or not tool_name.strip()):
+    """One input rule for every surface."""
+    if type(tool_name) is not str or not tool_name.strip():
         return "tool_name must be a non-empty string"
-    if "tool_input" in checks and not isinstance(tool_input, dict):
+    if not isinstance(tool_input, dict):
         return f"{surface.tool_input_label} must be a JSON object"
-    if "autonomy" in checks and autonomy is not None and (
-            type(autonomy) is not int or not 0 <= autonomy <= 4):
+    if autonomy is not None and (type(autonomy) is not int or not 0 <= autonomy <= 4):
         return "autonomy must be an integer in [0, 4]"
-    if "session_id" in checks and session_id is not None and type(session_id) is not str:
+    if session_id is not None and type(session_id) is not str:
         return "session_id must be a string or null"
     return None
 
@@ -204,10 +200,11 @@ class _Call:
     """One decide() call: where its row goes, and the reservation a block must cancel."""
 
     def __init__(self, hooks: Any, tool_name: Any, session_id: Any, policy: Policy,
-                 log: DecisionLog, surface: Surface, trace: Dict[str, Any],
+                 log: DecisionLog, surface: Surface, trace: Optional[Dict[str, Any]],
                  call_id: Any = None, call_origin: Any = None) -> None:
         self.hooks, self.tool_name, self.session_id = hooks, tool_name, session_id
-        self.policy, self.log, self.surface, self.trace = policy, log, surface, trace
+        self.policy, self.log, self.surface = policy, log, surface
+        self.traced, self.trace = trace is not None, trace if trace is not None else {}
         valid = call_fields_error(call_id, call_origin) is None
         self.call = {"call_id": call_id if valid else None,
                      "call_origin": call_origin if valid else None}
@@ -226,11 +223,11 @@ class _Call:
               **extra: Any) -> Decision:
         if stage != "error":  # S4: today an exception leaves the reservation pending
             self.cancel()
-        # A surface that validates a field logs it only when it is valid, as today.
-        name, session, checks = self.tool_name, self.session_id, self.surface.validate
-        if "tool_name" in checks and (type(name) is not str or not name.strip()):
+        # A field that failed the input rule is not logged as if it were valid.
+        name, session = self.tool_name, self.session_id
+        if type(name) is not str or not name.strip():
             name = "Unknown"
-        if "session_id" in checks and type(session) is not str:
+        if type(session) is not str:
             session = None
         row_id = self.log.log_egress_block(name, row_reason or finding, session,
                                            source=self.surface.source(stage), **self.config)
@@ -285,7 +282,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
                or call_fields_error(*call.call_args))
     if problem:
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
-    if session_id is not None and "session_id" in surface.validate:
+    if session_id is not None and call.traced:
         call.trace.setdefault("session_id", session_id)
     if surface.require_session and hooks._require_session_id and session_id is None:
         return call.block("session", hooks._session_required_message())
@@ -328,15 +325,15 @@ def decide(
     """
     from . import hooks  # read at call time: configure() and tests rebind these globals
 
-    call = _Call(hooks, tool_name, session_id, policy, log, surface,
-                 trace if trace is not None else {}, call_id, call_origin)
+    call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
+                 call_origin)
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
         return blocked
     try:
         action = classify(tool_name=tool_name, tool_input=tool_input, policy=policy,
                           autonomy_context=autonomy, source=surface.name)
-    except surface.classify_errors as exc:
+    except Exception as exc:
         return call.failed(exc)
     for key, value in call.trace.items():
         if value is not None:
