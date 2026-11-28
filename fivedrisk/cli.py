@@ -604,6 +604,21 @@ def _surface_control_warnings(
     ]
 
 
+def _in_context_warnings(policy_path: str | None) -> list[str]:
+    """Warn on each request-binding rule: it fires wherever the host passes no context."""
+    try:
+        policy = load_policy(policy_path) if policy_path else None
+    except Exception:
+        return []  # load errors are reported by _validate_policy_config
+    return [
+        f"floor rule '{rule.id or rule.tool_name or '<floor>'}' uses value_match kind in_context: "
+        "it fires on every matching call where the host passes no context. The Claude Code "
+        "plugin and the Agent SDK hook pass none. See docs/request-binding.md."
+        for rule in (policy.floor if policy else [])
+        if rule.value_match is not None and rule.value_match.kind == "in_context"
+    ]
+
+
 def cmd_validate(args: argparse.Namespace) -> None:
     """Validate a policy file can be loaded and has coherent basic ranges."""
     errors = _validate_policy_config(args.input)
@@ -617,6 +632,7 @@ def cmd_validate(args: argparse.Namespace) -> None:
     warnings += _identity_admission_warnings(args.input, surface)
     warnings += _surface_control_warnings(args.input, surface)
     warnings += _redos_lint_warnings(args.input)
+    warnings += _in_context_warnings(args.input)
     audit = _pattern_construct_audit(args.input) if getattr(args, "audit", False) else []
     payload = {
         "valid": not errors,

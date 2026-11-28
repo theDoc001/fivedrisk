@@ -70,6 +70,8 @@ docs/*
 !docs/gateway-protocol.md
 # Scripted tool calls: what the gate sees and what a text scan cannot (0.7.3).
 !docs/scripted-tool-calls.md
+# Request binding: what an in_context rule checks and what it cannot (0.8.0).
+!docs/request-binding.md
 # Exception: FOUR spec docs ship, each re-included by name below. The rest of
 # docs/spec/ (private governance/schema drafts) stays private — do NOT broaden
 # this to docs/spec/** or those private drafts would be published.

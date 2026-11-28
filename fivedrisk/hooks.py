@@ -819,6 +819,8 @@ def gate(
         autonomy_context: 0 (interactive) to 4 (fully unattended).
         policy: Override module-level policy.
         log: Override module-level log.
+        Per call, `_fivedrisk_context=CallContext(...)` supplies the context that an
+        `in_context` floor rule reads; it never reaches the wrapped function.
         on_block: Callable(reason: str) → Any. Called instead of the
                   decorated function if action is blocked. If None, raises the
                   matching FivedriskDenial subclass (BandBlockError,
