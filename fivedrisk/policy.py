@@ -820,6 +820,18 @@ class AxisPredicate:
     negate_cues: tuple[str, ...] = ()  # cue tokens that suppress a nearby pattern hit
 
 
+#: Fields added after 0.7.3, left out of `Policy.content_hash` while they hold their default, so
+#: a policy that does not use them keeps the digest it had. Keyed by (class name, field name).
+_HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
+    ("FieldValuePredicate", "normalize"): ("case", "space"),
+}
+
+
+def _hash_neutral(obj: Any, name: str) -> bool:
+    key = (type(obj).__name__, name)
+    return key in _HASH_NEUTRAL_DEFAULTS and getattr(obj, name) == _HASH_NEUTRAL_DEFAULTS[key]
+
+
 @dataclass(frozen=True)
 class FieldValuePredicate:
     """Bind a predicate to a NAMED field's VALUE (not its key-name, not the joined haystack).
@@ -1005,7 +1017,8 @@ class Policy:
         def _plain(value: Any) -> Any:
             if dataclasses.is_dataclass(value) and not isinstance(value, type):
                 return {f.name: _plain(getattr(value, f.name))
-                        for f in dataclasses.fields(value)}
+                        for f in dataclasses.fields(value)
+                        if not _hash_neutral(value, f.name)}
             if isinstance(value, dict):
                 return {str(k): _plain(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
             if isinstance(value, (list, tuple)):

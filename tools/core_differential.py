@@ -60,7 +60,9 @@ POLICY_YAML = {
     "admission": "identity_required: true\nretry_budget: 2\nmax_session_budget_tokens: 12000\n",
     "retry": "retry_budget: 1\n",
     "floors": ("floor:\n  - tool_name: Bash\n    command_contains: deploy\n    band: ORANGE\n"
-               "    reason: deploy-needs-review\n  - tool_name: Read\n    band: RED\n"),
+               "    reason: deploy-needs-review\n  - tool_name: Read\n    band: RED\n"
+               "  - id: etc-path\n    band: ORANGE\n"
+               "    value_match: {field: path, kind: regex, values: ['^/etc']}\n"),
     "semantic": "semantic_review_patterns:\n  payments: ['(?i)wire transfer']\n",
 }
 TOOL_USE_IDS = ["toolu_", "repl_", "other_", None]
