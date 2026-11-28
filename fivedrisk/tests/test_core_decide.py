@@ -204,6 +204,7 @@ def test_cli_renders_score_and_error(tmp_path, monkeypatch, capsys):
     assert row["config_hash"] is not None  # B6: the CLI row is bound to its policy
     bad = json.dumps({"tool_name": "Read", "tool_input": [1]})
     monkeypatch.setattr(sys, "argv", ["fivedrisk", "--log-path", str(db), "score", bad])
-    with pytest.raises(TypeError):
+    with pytest.raises(SystemExit) as exit_info:  # S4 item D3: any error exits 2
         main()
+    assert exit_info.value.code == 2
     assert _rows(DecisionLog(db))[-1]["source"] == "cli-error"

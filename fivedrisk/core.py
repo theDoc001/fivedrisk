@@ -1,8 +1,8 @@
 """One decision core. Every runtime surface turns a tool call into a decision through `decide()`.
 
 Layer order on every surface: validate, session required, admission, input scan, destination
-lists, classify and score, retry count, drift, log. A surface skips the layers its `Surface`
-switches off. Every return writes exactly one audit row before it returns.
+lists, classify and score, retry count, drift, log. Every return writes exactly one audit row
+before it returns.
 
 `decide`, `Decision`, `Surface` and `Admission` are internal. The public socket is
 `fivedrisk.adapters.to_verdict`.
@@ -78,17 +78,15 @@ class Admission:
 
 @dataclass(frozen=True)
 class Surface:
-    """How one renderer's path differs today. Labels keep audit rows byte-identical.
+    """What differs between renderers: audit labels, reason prefixes, admission and drift.
 
-    `name` is the classifier `source`; `{name}` in a source label expands to it. The
-    switches `validate`, `scan`, `destinations`, `require_session`, `classify_errors` and
-    the `ignore` admission mode hold differences between today's paths.
+    `name` is the classifier `source`; `{name}` in a source label expands to it. Every
+    surface runs every layer; only @gate enforces admission controls, the others refuse them.
     """
 
     name: str
     sources: Mapping[str, str]
-    admission: str                      # refuse | enforce | ignore
-    scan: bool = True
+    admission: str                      # refuse | enforce (only @gate can commit a reservation)
     drift_always: bool = False          # B9: the SDK hook drifts even with no session id
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
@@ -126,10 +124,14 @@ GATE = Surface(
     admission="enforce",
     scan_prefix="5D input block: ",
 )
-CLI = Surface(name="cli", sources={"input": "{name}-error", "error": "{name}-error",
-                                   "session": "{name}-session-block",
-                                   "destination": "{name}-input-block"},
-              admission="ignore", scan=False)
+CLI = Surface(
+    name="cli",
+    sources={"input": "{name}-error", "admission": "{name}-error", "error": "{name}-error",
+             "scan": "{name}-input-block", "destination": "{name}-input-block",
+             "session": "{name}-session-block"},
+    admission="refuse",
+    admission_prefix="5D score command",
+)
 
 
 @dataclass
@@ -286,11 +288,10 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
     blocked = _admit(call, admission)
     if blocked:
         return blocked
-    if surface.scan:
-        finding = hooks._scan_tool_input(tool_name, tool_input, semantic_patterns)
-        if finding:
-            return call.block("scan", finding[1], surface.scan_prefix + finding[1],
-                              semantic_review=finding[0] == "semantic_review")
+    finding = hooks._scan_tool_input(tool_name, tool_input, semantic_patterns)
+    if finding:
+        return call.block("scan", finding[1], surface.scan_prefix + finding[1],
+                          semantic_review=finding[0] == "semantic_review")
     check = hooks.check_destination_policy(tool_name, tool_input)
     if check and check.decision == "block":
         return call.block("destination", check.reason, destinations=check.destinations)

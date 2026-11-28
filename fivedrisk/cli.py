@@ -22,7 +22,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .classifier import classify_tool_call
-from .core import CLI, decide
+from .core import CLI, decide, flatten_semantic_review_patterns
 from .harness import run_harness
 from .logger import DecisionLog
 from .policy import _RED_LINE_AXES, load_policy
@@ -30,7 +30,7 @@ from .schema import DIM_MAX, Band
 from .scorer import score
 
 
-def _read_input(input_arg: str | None) -> dict:
+def _read_input(input_arg: str | None, exit_code: int = 1) -> dict:
     """Read tool input from argument, file, or stdin."""
     if input_arg is None or input_arg == "-":
         raw = sys.stdin.read().strip()
@@ -43,13 +43,26 @@ def _read_input(input_arg: str | None) -> dict:
         return json.loads(raw)
     except json.JSONDecodeError as e:
         print(f"Error: invalid JSON input: {e}", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(exit_code)
 
 
 def cmd_score(args: argparse.Namespace) -> None:
-    """Score a tool call and output the result."""
+    """Score a tool call and output the result.
+
+    Exits 2 on any error: a hook host treats only exit 2 as a block, so an error that exits 1
+    would let the call run.
+    """
+    try:
+        _score(args)
+    except Exception as exc:
+        print(f"[5D BLOCK] fivedrisk score failed closed: {type(exc).__name__}: {exc}",
+              file=sys.stderr)
+        sys.exit(2)
+
+
+def _score(args: argparse.Namespace) -> None:
     policy = load_policy(args.policy)
-    data = _read_input(args.input)
+    data = _read_input(args.input, exit_code=2)
 
     # Low-1: resolve tool_name without the eager inner pop that used to strip a
     # legitimate "name" key from tool_input even when tool_name was present.
@@ -63,10 +76,14 @@ def cmd_score(args: argparse.Namespace) -> None:
     with dry_run or contextlib.nullcontext() as scratch:
         log = DecisionLog(Path(scratch) / "dry-run.db" if scratch else args.log_path)
         d = decide(tool_name, tool_input, policy, log, replace(CLI, name=args.source or "cli"),
-                   autonomy=args.autonomy or 0, classify=classify_tool_call, score=score)
-    if d.exc is not None:
-        raise d.exc
-    if d.scored is None:  # no stage but score or error is reachable here; fail closed anyway
+                   autonomy=args.autonomy or 0, classify=classify_tool_call, score=score,
+                   semantic_patterns=flatten_semantic_review_patterns(
+                       policy.semantic_review_patterns))
+    if d.stage != "score":
+        if args.format == "json":
+            print(json.dumps({"band": "RED", "blocked": True, "stage": d.stage,
+                              "rationale": d.finding, "error_type": d.error_type,
+                              "log_id": None if args.dry_run else d.log_id}, indent=2))
         print(f"[5D BLOCK] {d.finding}", file=sys.stderr)
         sys.exit(2)
     result, action = d.scored, d.scored.action
