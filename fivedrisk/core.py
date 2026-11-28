@@ -220,8 +220,10 @@ def decide(
     def block(stage: str, finding: str, row_reason: Optional[str] = None, **extra) -> Decision:
         if stage != "error":  # S4: today an exception leaves the reservation pending
             cancel()
-        logged_name = tool_name if isinstance(tool_name, str) and tool_name.strip() else "Unknown"
-        logged_session = session_id
+        # A surface that validates a field logs it only when it is valid, as today.
+        logged_name, logged_session = tool_name, session_id
+        if "tool_name" in surface.validate and (type(tool_name) is not str or not tool_name.strip()):
+            logged_name = "Unknown"
         if "session_id" in surface.validate and type(session_id) is not str:
             logged_session = None
         row_id = log.log_egress_block(logged_name, row_reason or finding, logged_session,

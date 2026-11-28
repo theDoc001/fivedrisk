@@ -47,12 +47,12 @@ import inspect
 import math
 import re
 import threading
-import uuid
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, Optional
 
 from .budget_accumulator import BudgetAccumulator, ReservationResult
 from .classifier import classify_tool_call
+from .core import GATE, SDK, Admission, EXECUTE, decide
 from .core import flatten_semantic_review_patterns as _flatten_semantic_review_patterns
 from .detectors import (
     DETECTOR_CORPUS_VERSION,
@@ -749,6 +749,13 @@ class _GateRun:
             )
 
 
+_GATE_ERRORS = {
+    "session": SessionRequiredError, "identity": IdentityRequiredError,
+    "budget": BudgetExceededError, "destination": DestinationBlockError,
+    "retry": RetryBudgetExceededError,
+}
+
+
 def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
                 acting_identity, model_class, input_tokens):
     """Decide one @gate call. Shared by the sync and the async wrapper."""
@@ -762,89 +769,32 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
         _log_unscored_block(_use_log, tool_name, str(exc), None, "gate-input-error", _use_policy)
         return _GateBlock(str(exc), exc)
 
-    tool_input = _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs)
     session_id = _resolve_gate_session_id(fn, snapshot_args, snapshot_kwargs)
-    tool_call_id = uuid.uuid4().hex[:12]
-
-    def block(reason: str, error: BaseException, source: Optional[str]) -> _GateBlock:
-        if source is not None:
-            _log_unscored_block(_use_log, tool_name, reason, session_id, source, _use_policy)
-        return _GateBlock(reason, error)
-
-    def cancel() -> None:
-        if session_id and session_id in _budget_accumulators:
-            _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-
-    if _require_session_id and session_id is None:
-        reason = _session_required_message()
-        _log_unscored_block(_use_log, tool_name, reason, None, "gate-session-block", _use_policy)
-        return _GateBlock(reason, SessionRequiredError(reason))
-
-    if not _perform_identity_admission(tool_name, session_id, _use_policy, acting_identity):
-        reason = (f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
-                  f"policy requires identity, none supplied")
-        return block(reason, IdentityRequiredError(reason), "gate-identity-block")
-
-    reservation = _perform_budget_admission(
-        tool_id=tool_call_id, tool_name=tool_name, session_id=session_id, policy=_use_policy,
-        estimated_input_tokens=input_tokens, model_class=model_class,
-        acting_identity=acting_identity,
+    d = decide(
+        tool_name, _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs), _use_policy,
+        _use_log, GATE, session_id=session_id, autonomy=autonomy_context,
+        semantic_patterns=(_semantic_review_patterns if policy is None
+                           else _flatten_semantic_review_patterns(
+                               _use_policy.semantic_review_patterns)),
+        admission=Admission(acting_identity, model_class, input_tokens),
+        classify=classify_tool_call, score=score,
     )
-    if not reservation.approved:
-        reason = (f"5D {reservation.reason_code} ({tool_name}): "
-                  f"projected spend would exceed max_session_budget_tokens")
-        return block(reason, BudgetExceededError(reason), "gate-budget-block")
-
-    patterns = (_semantic_review_patterns if policy is None
-                else _flatten_semantic_review_patterns(_use_policy.semantic_review_patterns))
-    scan_finding = _scan_tool_input(tool_name, tool_input, patterns)
-    if scan_finding:
-        reason = f"5D input block: {scan_finding[1]}"
-        cancel()
-        return block(reason, BandBlockError(reason), "gate-input-block")
-
-    destination_check = check_destination_policy(tool_name, tool_input)
-    if destination_check and destination_check.decision == "block":
-        cancel()
-        reason = destination_check.reason
-        return block(reason, DestinationBlockError(reason), "gate-input-block")
-
-    action = classify_tool_call(
-        tool_name=tool_name, tool_input=tool_input, policy=_use_policy,
-        autonomy_context=autonomy_context, source="gate-decorator",
-    )
-    if acting_identity is not None:
-        action.acting_identity = acting_identity
-    result = score(action, _use_policy)
-
-    # Retry budget: counted after scoring so the fingerprint is the one the log records,
-    # enforced before the action runs.
-    retry_n = _record_attempt(session_id, result.action.tool_name, result.action.tool_input_hash)
-    result.retry_count = retry_n
-    budget = getattr(_use_policy, "retry_budget", None)
-    if budget is not None and retry_n > budget:
-        reason = (f"5D retry budget: attempt {retry_n} at this action in this session exceeds "
-                  f"retry_budget={budget}")
-        cancel()
-        _use_log.log(result, config_hash=_use_policy.content_hash(),
-                     policy_preset=_use_policy.preset_name)
-        return block(reason, RetryBudgetExceededError(reason), None)
-    if session_id:
-        _apply_drift(result, session_id, _use_policy)
-    # Bind the decision to the policy that produced it.
-    _use_log.log(result, config_hash=_use_policy.content_hash(),
-                 policy_preset=_use_policy.preset_name)
+    if d.stage == "error":
+        raise d.exc
+    if d.stage == "scan":
+        reason = f"5D input block: {d.finding}"
+        return _GateBlock(reason, BandBlockError(reason))
+    if d.stage in _GATE_ERRORS:
+        return _GateBlock(d.finding, _GATE_ERRORS[d.stage](d.finding))
     if _event_channel is not None:
         _event_channel.emit_risk_decision(
-            session_id=session_id, scored_action=result, acting_identity=acting_identity,
+            session_id=session_id, scored_action=d.scored, acting_identity=acting_identity,
         )
-
-    if result.band in (Band.RED, Band.ORANGE):
-        reason = f"5D {result.band} ({result.band}): {result.rationale}"
-        cancel()  # the action did not execute
-        return block(reason, BandBlockError(reason), None)
-    return _GateRun(snapshot_args, snapshot_kwargs, session_id, tool_call_id,
-                    reservation.reserved_tokens)
+    if d.sentinel != EXECUTE:
+        reason = f"5D {d.band} ({d.band}): {d.scored.rationale}"
+        return _GateBlock(reason, BandBlockError(reason))
+    return _GateRun(snapshot_args, snapshot_kwargs, session_id, d.reservation_id or "",
+                    d.reserved_tokens)
 
 
 def gate(
@@ -1085,112 +1035,36 @@ async def fivedrisk_pre_tool(
         return {"decision": "block", "reason": reason}
     tool_name, tool_input = _extract_tool_info(input_data)
     session_id = _resolve_session_id(input_data, tool_use_id, context)
-    if type(tool_name) is not str or not tool_name.strip():
-        reason = "tool_name must be a non-empty string"
-        _log_unscored_block(
-            _effective_log(), "Unknown", reason, session_id, "pre-tool-input-error", _policy
-        )
-        return {"decision": "block", "reason": reason}
-    if not isinstance(tool_input, dict):
-        reason = "tool_input must be a JSON object"
-        _log_unscored_block(
-            _effective_log(), tool_name, reason, session_id, "pre-tool-input-error", _policy
-        )
-        return {"decision": "block", "reason": reason}
-    if _require_session_id and session_id is None:
-        reason = _session_required_message()
-        _log_unscored_block(
-            _effective_log(), tool_name, reason, None, "pre-tool-session-block", _policy
-        )
-        return {"decision": "block", "reason": reason}
-
-    unsupported_controls = []
-    if _policy.identity_required:
-        unsupported_controls.append("identity_required")
-    if _policy.retry_budget is not None:
-        unsupported_controls.append("retry_budget")
-    if _policy.max_session_budget_tokens is not None:
-        unsupported_controls.append("max_session_budget_tokens")
-    if _policy.max_tool_call_budget_tokens is not None:
-        unsupported_controls.append("max_tool_call_budget_tokens")
-    if unsupported_controls:
-        reason = (
-            "5D SDK-hook surface cannot enforce configured admission controls: "
-            + ", ".join(unsupported_controls)
-        )
-        _log_unscored_block(
-            _effective_log(), tool_name, reason, session_id, "pre-tool-policy-block", _policy
-        )
-        return {"decision": "block", "reason": reason}
-
-    # L1: injection scan on tool input text before scoring
-    scan_finding = _scan_tool_input(
-        tool_name, tool_input, _semantic_review_patterns
+    d = decide(
+        tool_name, tool_input, _policy, _effective_log(), SDK, session_id=session_id,
+        autonomy=_autonomy_context, semantic_patterns=_semantic_review_patterns,
+        classify=classify_tool_call, score=score,
     )
-    if scan_finding:
-        reason = f"5D {scan_finding[1]}"
-        # O3: these pre-tool input blocks return BEFORE scoring/logging, so the
-        # SDK-hook path was weaker than the gateway (which logs its input blocks).
-        # Audit the denial via the shipped egress-block writer so "audits every
-        # decision" holds for the highest-signal denials. The @gate path audits
-        # its own destination-input denials separately (source=gate-input-block,
-        # honoring the per-call log= override); this call covers only these
-        # pre-tool early returns.
-        _log_unscored_block(
-            _effective_log(), tool_name, reason, session_id, "pre-tool-input-block", _policy
-        )
-        response = {
-            "decision": "block",
-            "reason": reason,
-        }
-        if scan_finding[0] == "semantic_review":
+    if d.stage == "error":
+        raise d.exc
+    if d.stage == "scan":
+        response: Dict[str, Any] = {"decision": "block", "reason": f"5D {d.finding}"}
+        if d.semantic_review:
             response["semantic_review"] = True
         return response
-
-    destination_check = check_destination_policy(tool_name, tool_input)
-    if destination_check and destination_check.decision == "block":
-        _log_unscored_block(
-            _effective_log(), tool_name, destination_check.reason, session_id,
-            "pre-tool-input-block", _policy
-        )
-        return {
-            "decision": "block",
-            "reason": destination_check.reason,
-            "destinations": list(destination_check.destinations),
-        }
-
-    action = classify_tool_call(
-        tool_name=tool_name,
-        tool_input=tool_input,
-        policy=_policy,
-        autonomy_context=_autonomy_context,
-        source="agent-sdk",
-    )
-
-    result = score(action, _policy)
-    _apply_drift(result, session_id)
-
-    # Log every decision
-    log = _effective_log()
-    row_id = log.log(
-        result,
-        config_hash=_policy.content_hash(),
-        policy_preset=_policy.preset_name,
-    )
-
+    if d.stage == "destination":
+        return {"decision": "block", "reason": d.finding, "destinations": list(d.destinations)}
+    if d.stage != "score":
+        return {"decision": "block", "reason": d.finding}
+    result = d.scored
     if result.band == Band.RED:
         return {
             "decision": "block",
             "reason": f"5D STOP: {result.rationale}",
             "5d_score": result.to_dict(),
-            "log_id": row_id,
+            "log_id": d.log_id,
         }
-    elif result.band == Band.ORANGE:
+    elif d.sentinel != EXECUTE:
         return {
             "decision": "block",
             "reason": f"5D ASK: {result.rationale}. Approve? (yes/no)",
             "5d_score": result.to_dict(),
-            "log_id": row_id,
+            "log_id": d.log_id,
         }
 
     # GREEN/YELLOW — allow execution

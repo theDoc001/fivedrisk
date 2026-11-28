@@ -334,7 +334,8 @@ def classify(key: str, old: dict, new: dict) -> list[str]:
                 same = {k: v for k, v in o.items() if k not in bare} == {
                     k: v for k, v in n.items() if k not in bare}
                 labels.append("B6" if same and o["config_hash"] is None else "other")
-        elif old["exit"] == new["exit"] == 1 and not o_rows and len(n_rows) == 1:
+        elif old["exit"] == new["exit"] == 1 and not o_rows and len(n_rows) == 1 \
+                and _is_error_row(n_rows[0]):
             labels.append("B5")
         else:
             labels.append("other")
@@ -346,12 +347,26 @@ def classify(key: str, old: dict, new: dict) -> list[str]:
     if old["events"] != new["events"]:
         labels.append("other")
     if old["rows"] != new["rows"]:
-        o_rows, n_rows = old["rows"], new["rows"]
-        extra = [r for r in n_rows if r.get("source", "").endswith("-error")]
-        stripped = [r for r in n_rows if r not in extra or r in o_rows]
-        raised = sum("exc" in o for o in o_out)
-        labels.append("B5" if stripped == o_rows and 0 < len(extra) <= raised else "other")
+        labels.append("B5" if _only_error_rows_added(old["rows"], new["rows"], o_out) else "other")
     return labels
+
+
+def _is_error_row(row: dict) -> bool:
+    source = row.get("source") or ""
+    return source.endswith("-error") and not source.endswith("-input-error")
+
+
+def _only_error_rows_added(o_rows: list, n_rows: list, o_out: list) -> bool:
+    """B5: the new rows are the old rows in order plus error-stage rows, one per raise at most."""
+    rest, added = list(o_rows), 0
+    for row in n_rows:
+        if rest and row == rest[0]:
+            rest.pop(0)
+        elif _is_error_row(row) and row.get("band") == "RED":
+            added += 1
+        else:
+            return False
+    return not rest and 0 < added <= sum("exc" in o for o in o_out)
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
