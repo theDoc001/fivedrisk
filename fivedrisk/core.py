@@ -186,6 +186,102 @@ def _input_error(surface: Surface, tool_name: Any, tool_input: Any, autonomy: An
     return None
 
 
+class _Call:
+    """One decide() call: where its row goes, and the reservation a block must cancel."""
+
+    def __init__(self, hooks: Any, tool_name: Any, session_id: Any, policy: Policy,
+                 log: DecisionLog, surface: Surface, trace: Dict[str, Any]) -> None:
+        self.hooks, self.tool_name, self.session_id = hooks, tool_name, session_id
+        self.policy, self.log, self.surface, self.trace = policy, log, surface, trace
+        self.config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name}
+        self.reservation_id: Optional[str] = None
+        self.reserved_tokens = 0
+
+    def cancel(self) -> None:
+        accumulators = self.hooks._budget_accumulators
+        if self.reservation_id and self.session_id in accumulators:
+            accumulators[self.session_id].cancel_reservation(self.reservation_id)
+
+    def block(self, stage: str, finding: str, row_reason: Optional[str] = None,
+              **extra: Any) -> Decision:
+        if stage != "error":  # S4: today an exception leaves the reservation pending
+            self.cancel()
+        # A surface that validates a field logs it only when it is valid, as today.
+        name, session, checks = self.tool_name, self.session_id, self.surface.validate
+        if "tool_name" in checks and (type(name) is not str or not name.strip()):
+            name = "Unknown"
+        if "session_id" in checks and type(session) is not str:
+            session = None
+        row_id = self.log.log_egress_block(name, row_reason or finding, session,
+                                           source=self.surface.source(stage), **self.config)
+        return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **extra)
+
+    def failed(self, exc: BaseException) -> Decision:
+        return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
+                          exc=exc)
+
+    def scored(self, stage: str, sentinel: str, scored: ScoredAction, finding: str) -> Decision:
+        row_id = self.log.log(scored, **self.config)
+        return Decision(sentinel, scored.band, stage, finding, row_id, scored=scored,
+                        reservation_id=self.reservation_id,
+                        reserved_tokens=self.reserved_tokens, trace=self.trace)
+
+
+def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
+    """Admission controls: refused where the surface cannot enforce them, else enforced."""
+    surface, policy, hooks, tool_name = call.surface, call.policy, call.hooks, call.tool_name
+    if surface.admission == "refuse":
+        unsupported = _unsupported_controls(policy)
+        if unsupported:
+            reason = (f"{surface.admission_prefix} cannot enforce configured admission "
+                      f"controls: " + ", ".join(unsupported))
+            return call.block("admission", reason, error=reason,
+                              error_type="UnsupportedPolicyControls")
+    elif surface.admission == "enforce":
+        identity = admission.acting_identity
+        if not hooks._perform_identity_admission(tool_name, call.session_id, policy, identity):
+            return call.block("identity", f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
+                                          f"policy requires identity, none supplied")
+        tool_id = uuid.uuid4().hex[:12]
+        result = hooks._perform_budget_admission(
+            tool_id=tool_id, tool_name=tool_name, session_id=call.session_id, policy=policy,
+            estimated_input_tokens=admission.estimated_input_tokens,
+            model_class=admission.model_class, acting_identity=identity,
+        )
+        if not result.approved:
+            return call.block("budget", f"5D {result.reason_code} ({tool_name}): "
+                                        f"projected spend would exceed max_session_budget_tokens")
+        call.reservation_id, call.reserved_tokens = tool_id, result.reserved_tokens
+    return None
+
+
+def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
+               semantic_patterns: tuple[tuple[str, str], ...],
+               admission: Optional[Admission]) -> Optional[Decision]:
+    """The layers before classification, in order. Returns a block, or None to go on."""
+    surface, hooks, tool_name, session_id = call.surface, call.hooks, call.tool_name, call.session_id
+    problem = _input_error(surface, tool_name, tool_input, autonomy, session_id)
+    if problem:
+        return call.block("input", problem, error=problem, error_type="InvalidRequest")
+    if session_id is not None and "session_id" in surface.validate:
+        call.trace.setdefault("session_id", session_id)
+    if surface.require_session and hooks._require_session_id and session_id is None:
+        return call.block("session", hooks._session_required_message())
+    blocked = _admit(call, admission)
+    if blocked:
+        return blocked
+    if surface.scan:
+        finding = hooks._scan_tool_input(tool_name, tool_input, semantic_patterns)
+        if finding:
+            return call.block("scan", finding[1], surface.scan_prefix + finding[1],
+                              semantic_review=finding[0] == "semantic_review")
+    if surface.destinations:
+        check = hooks.check_destination_policy(tool_name, tool_input)
+        if check and check.decision == "block":
+            return call.block("destination", check.reason, destinations=check.destinations)
+    return None
+
+
 def decide(
     tool_name: Any,
     tool_input: Any,
@@ -208,80 +304,17 @@ def decide(
     """
     from . import hooks  # read at call time: configure() and tests rebind these globals
 
-    trace = trace if trace is not None else {}
-    config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name}
-    reservation: Dict[str, Any] = {}
-
-    def cancel() -> None:
-        tool_id = reservation.get("id")
-        if tool_id and session_id in hooks._budget_accumulators:
-            hooks._budget_accumulators[session_id].cancel_reservation(tool_id)
-
-    def block(stage: str, finding: str, row_reason: Optional[str] = None, **extra) -> Decision:
-        if stage != "error":  # S4: today an exception leaves the reservation pending
-            cancel()
-        # A surface that validates a field logs it only when it is valid, as today.
-        logged_name, logged_session = tool_name, session_id
-        if "tool_name" in surface.validate and (type(tool_name) is not str or not tool_name.strip()):
-            logged_name = "Unknown"
-        if "session_id" in surface.validate and type(session_id) is not str:
-            logged_session = None
-        row_id = log.log_egress_block(logged_name, row_reason or finding, logged_session,
-                                      source=surface.source(stage), **config)
-        return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=trace, **extra)
-
-    def failed(exc: BaseException) -> Decision:
-        return block("error", str(exc), error=str(exc), error_type=type(exc).__name__, exc=exc)
-
-    problem = _input_error(surface, tool_name, tool_input, autonomy, session_id)
-    if problem:
-        return block("input", problem, error=problem, error_type="InvalidRequest")
-    if session_id is not None and "session_id" in surface.validate:
-        trace.setdefault("session_id", session_id)
-
-    if surface.require_session and hooks._require_session_id and session_id is None:
-        return block("session", hooks._session_required_message())
-
-    if surface.admission == "refuse":
-        unsupported = _unsupported_controls(policy)
-        if unsupported:
-            reason = (f"{surface.admission_prefix} cannot enforce configured admission "
-                      f"controls: " + ", ".join(unsupported))
-            return block("admission", reason, error=reason,
-                         error_type="UnsupportedPolicyControls")
-    elif surface.admission == "enforce":
-        identity = admission.acting_identity
-        if not hooks._perform_identity_admission(tool_name, session_id, policy, identity):
-            return block("identity", f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
-                                     f"policy requires identity, none supplied")
-        tool_id = uuid.uuid4().hex[:12]
-        result = hooks._perform_budget_admission(
-            tool_id=tool_id, tool_name=tool_name, session_id=session_id, policy=policy,
-            estimated_input_tokens=admission.estimated_input_tokens,
-            model_class=admission.model_class, acting_identity=identity,
-        )
-        if not result.approved:
-            return block("budget", f"5D {result.reason_code} ({tool_name}): "
-                                   f"projected spend would exceed max_session_budget_tokens")
-        reservation.update(id=tool_id, tokens=result.reserved_tokens)
-
-    if surface.scan:
-        finding = hooks._scan_tool_input(tool_name, tool_input, semantic_patterns)
-        if finding:
-            return block("scan", finding[1], surface.scan_prefix + finding[1],
-                         semantic_review=finding[0] == "semantic_review")
-
-    if surface.destinations:
-        check = hooks.check_destination_policy(tool_name, tool_input)
-        if check and check.decision == "block":
-            return block("destination", check.reason, destinations=check.destinations)
-
+    call = _Call(hooks, tool_name, session_id, policy, log, surface,
+                 trace if trace is not None else {})
+    blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
+    if blocked:
+        return blocked
     try:
         action = classify(tool_name=tool_name, tool_input=tool_input, policy=policy,
                           autonomy_context=autonomy, source=surface.name)
     except surface.classify_errors as exc:
-        return failed(exc)
-    for key, value in trace.items():
+        return call.failed(exc)
+    for key, value in call.trace.items():
         if value is not None:
             action.metadata[key] = value
     if admission is not None and admission.acting_identity is not None:
@@ -289,13 +322,7 @@ def decide(
     try:
         scored = score(action, policy)
     except Exception as exc:
-        return failed(exc)
-
-    def done(stage: str, sentinel: str, finding: str) -> Decision:
-        row_id = log.log(scored, **config)
-        return Decision(sentinel, scored.band, stage, finding, row_id, scored=scored,
-                        reservation_id=reservation.get("id"),
-                        reserved_tokens=reservation.get("tokens", 0), trace=trace)
+        return call.failed(exc)
 
     if surface.admission == "enforce":
         # Counted after scoring so the fingerprint is the one the log records.
@@ -304,13 +331,12 @@ def decide(
         scored.retry_count = attempts
         budget = policy.retry_budget
         if budget is not None and attempts > budget:
-            cancel()
-            return done("retry", BLOCK, f"5D retry budget: attempt {attempts} at this action in "
-                                        f"this session exceeds retry_budget={budget}")
-
+            call.cancel()
+            return call.scored("retry", BLOCK, scored, f"5D retry budget: attempt {attempts} at "
+                               f"this action in this session exceeds retry_budget={budget}")
     if session_id is not None or surface.drift_always:
         hooks._apply_drift(scored, session_id, policy)
     sentinel = band_to_sentinel(scored.band)
     if sentinel != EXECUTE:
-        cancel()  # the action does not execute
-    return done("score", sentinel, scored.rationale)
+        call.cancel()  # the action does not execute
+    return call.scored("score", sentinel, scored, scored.rationale)
