@@ -17,6 +17,7 @@ Named differences that `--allow` may accept:
     B6  a `fivedrisk score` row gains config_hash and policy_preset.
     B7  an async @gate on_block coroutine that was returned unawaited is now awaited.
     S6  a row or Verdict carries a call_id or call_origin value (fields the old tree lacks).
+    S5  a row carries a context_hash (the gateway corpus passes a context the old tree ignores).
     D3  `fivedrisk score` exits 2 on an error, an input-scan hit or a refused admission control.
     D4  to_verdict blocks on a configured destination list or the session requirement.
     D8b @gate and the Agent SDK hook refuse an invalid autonomy or tool name as an input block.
@@ -66,7 +67,7 @@ TOOL_USE_IDS = ["toolu_", "repl_", "other_", None]
 CALL_ORIGINS = [None, "direct", "nested"]
 # Fields that only the new tree has. Absent on the old side and NULL on the new: no
 # difference. Holding a value: the named class S6.
-NEW_FIELDS = ("call_id", "call_origin")
+NEW_FIELDS = {"call_id": "S6", "call_origin": "S6", "context_hash": "S5"}
 DROPPED_ROW_FIELDS = ("id", "timestamp", "prev_hash", "record_hash")
 DROPPED_EVENT_FIELDS = ("trace_id", "tool_id", "timestamp")
 
@@ -254,6 +255,8 @@ def run_surface(fd: Any, env: Env, surface: str) -> dict:
         elif surface == "score_action_dict":
             request = {"tool_name": tool, "params": value, "session_id": session,
                        **({"call_id": f"c-{i}", "call_origin": CALL_ORIGINS[i % 3]} if i % 2 else {}),
+                       **({"context": {"request": f"request {i}", "outputs": {"t": ["x"]}}}
+                          if i % 3 == 0 else {}),
                        "autonomy": group["autonomy"], **(trace or {})}
             fn = (lambda r=request: fd.gateway.score_action_dict(r, env.policy, env.log))
         elif surface == "pretooluse_hook":
@@ -419,23 +422,25 @@ def _only_error_rows_added(o_rows: list, n_rows: list, o_out: list) -> bool:
     return not rest and 0 < added <= sum("exc" in o for o in o_out)
 
 
-def _strip_new_fields(old: Any, new: Any) -> tuple[Any, bool]:
-    """Drop NEW_FIELDS the old side lacks; report whether any dropped one held a value."""
+def _strip_new_fields(old: Any, new: Any) -> tuple[Any, set]:
+    """Drop NEW_FIELDS the old side lacks; return the classes of dropped fields that held a value."""
     if isinstance(new, dict):
-        marked, out = False, {}
+        marked: set = set()
+        out = {}
         for k, v in new.items():
             if k in NEW_FIELDS and not (isinstance(old, dict) and k in old):
-                marked = marked or v is not None
+                if v is not None:
+                    marked.add(NEW_FIELDS[k])
                 continue
             out[k], m = _strip_new_fields(old.get(k) if isinstance(old, dict) else None, v)
-            marked = marked or m
+            marked |= m
         return out, marked
     if isinstance(new, list):
         olds = old if isinstance(old, list) else []
         pairs = [_strip_new_fields(olds[i] if i < len(olds) else None, v)
                  for i, v in enumerate(new)]
-        return [p[0] for p in pairs], any(p[1] for p in pairs)
-    return new, False
+        return [p[0] for p in pairs], set().union(*(p[1] for p in pairs))
+    return new, set()
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
@@ -460,9 +465,9 @@ def cmd_compare(args: argparse.Namespace) -> int:
             if old[key] == stripped:
                 if not marked:
                     continue
-                labels = ["S6"]
+                labels = sorted(marked)
             else:
-                labels = classify(key, old[key], stripped) + (["S6"] if marked else [])
+                labels = classify(key, old[key], stripped) + sorted(marked)
         for label in labels:
             counts[label] = counts.get(label, 0) + 1
             examples.setdefault(label, key)
