@@ -824,7 +824,10 @@ class AxisPredicate:
 #: a policy that does not use them keeps the digest it had. Keyed by (class name, field name).
 _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("FieldValuePredicate", "normalize"): ("case", "space"),
+    ("Policy", "script_scan"): "score",
 }
+
+SCRIPT_SCAN_MODES = ("score", "ask", "off")
 
 
 def _hash_neutral(obj: Any, name: str) -> bool:
@@ -979,6 +982,9 @@ class Policy:
     # Empty by default. Deployment profiles can define regex cues for content
     # classes that require observer/HITL review for that agent's mission.
     semantic_review_patterns: Dict[str, list[str]] = field(default_factory=dict)
+    # How a command written in a script (`code` / `script`, any tool but Bash) scores:
+    # score = as in Bash; ask = at most ORANGE from the script text alone; off = not read.
+    script_scan: str = "score"
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -1705,6 +1711,16 @@ def list_presets() -> list[str]:
     return sorted(p.stem for p in PRESET_DIR.glob("*.yaml"))
 
 
+def _parse_script_scan(value: Any) -> str:
+    if type(value) is bool:  # YAML reads a bare off, no or false as a boolean
+        raise ValueError("script_scan must be one of score, ask, off; write \"off\" in quotes, "
+                         f"because YAML reads a bare off as {value!r}")
+    if value not in SCRIPT_SCAN_MODES or type(value) is not str:
+        raise ValueError(f"script_scan must be one of {', '.join(SCRIPT_SCAN_MODES)}; "
+                         f"got {value!r}")
+    return value
+
+
 def load_policy(path: Optional[str | Path] = None) -> Policy:
     """Load a Policy from a YAML file, a packaged preset name, or return defaults.
 
@@ -1757,6 +1773,7 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
             **{k: dict(v) for k, v in raw.get("bash_overrides", {}).items()},
         },
         retry_budget=raw.get("retry_budget"),
+        script_scan=_parse_script_scan(raw.get("script_scan", "score")),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),
         max_tool_call_budget_tokens=raw.get("max_tool_call_budget_tokens"),

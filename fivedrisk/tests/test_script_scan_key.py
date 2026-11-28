@@ -20,7 +20,7 @@ from fivedrisk.tests.test_code_carrying_tools import BENIGN, CMD, KNOWN_LIMITS, 
 
 def _policy(tmp_path, mode=None, extra="") -> Policy:
     path = tmp_path / f"p-{mode}.yaml"
-    path.write_text((f"script_scan: {mode}\n" if mode else "") + extra or "version: '0.2.0'\n")
+    path.write_text((f'script_scan: "{mode}"\n' if mode else "") + extra or "version: '0.2.0'\n")
     return load_policy(str(path))
 
 
@@ -89,10 +89,13 @@ def test_the_key_is_not_tied_to_a_tool_name(tmp_path):
         assert _band(tool, {"code": LITERAL["python_os_system"]}, policy) == Band.ORANGE
 
 
-@pytest.mark.parametrize("value", ["block", "ASK", "", 1, "true", "null"])
+@pytest.mark.parametrize("value", ["block", "ASK", "", 1, "true", "null", "off", "no"])
 def test_an_invalid_value_fails_policy_load(tmp_path, value):
     path = tmp_path / "p.yaml"
-    path.write_text(f"script_scan: {value!r}\n" if isinstance(value, str) else f"script_scan: {value}\n")
+    # "off" and "no" are written bare here: YAML reads them as booleans, which must not load.
+    bare = isinstance(value, str) and value in ("off", "no", "true", "null")
+    path.write_text(f"script_scan: {value}\n" if bare or not isinstance(value, str)
+                    else f"script_scan: {value!r}\n")
     with pytest.raises(ValueError, match="script_scan"):
         load_policy(str(path))
 

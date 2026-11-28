@@ -14,7 +14,7 @@ Bands (§12.4):
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from .policy import Policy
 from .schema import DIM_MAX, DIMENSION_NAMES, Action, Band, ModelClass, RoutingDecision, ScoredAction
@@ -143,6 +143,55 @@ def _build_rationale(action: Action, band: Band, max_dim: int,
         return f"GREEN — {action.tool_name}: normalized score {normalized:.2f}, max_dim={max_dim}"
 
 
+# ─── Band from dimensions ─────────────────────────────────────
+
+_BAND_ORDER = [Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED]
+
+
+def _band_for(dims: tuple[int, ...], policy: Policy) -> tuple[Band, float, float, int]:
+    """Steps 1 to 5b of `score`: (band, composite, normalized, max_dim) for five dimensions."""
+    weights = policy.weight_vector
+    max_dim = max(dims)
+    composite = sum(d * w for d, w in zip(dims, weights))           # Step 1: weighted composite
+    max_possible = sum(DIM_MAX * w for w in weights)                 # Step 2: normalise to 0-3
+    normalized = (composite / max_possible * 3.0) if max_possible > 0 else 0.0
+    spike_band = Band.GREEN                                          # Step 3: single-axis spike
+    if max_dim >= policy.red_threshold:
+        spike_band = Band.RED
+    elif max_dim >= policy.orange_threshold:
+        spike_band = Band.ORANGE
+    if normalized >= policy.red_score:                               # Step 4: band from score
+        score_band = Band.RED
+    elif normalized >= policy.orange_score:
+        score_band = Band.ORANGE
+    elif normalized >= policy.yellow_score:
+        score_band = Band.YELLOW
+    else:
+        score_band = Band.GREEN
+    band = max(spike_band, score_band, key=_BAND_ORDER.index)      # Step 5: highest wins
+    if band == Band.YELLOW and not policy.enable_yellow_band:       # Step 5b: 3-band default
+        band = Band.GREEN
+    return band, composite, normalized, max_dim
+
+
+def _apply_script_scan(action: Action, band: Band, policy: Policy) -> tuple[Band, Optional[str]]:
+    """Apply `script_scan: ask` (the script text alone stops at ORANGE) and name the mode
+    wherever `ask` or `off` changed the band. Floors apply after this, so they still raise."""
+    info = action.script_scan
+    if not info:
+        return band, None
+    if info["mode"] == "ask":
+        without = _band_for(info["without_script"], policy)[0]
+        capped = max(without, min(band, Band.ORANGE, key=_BAND_ORDER.index), key=_BAND_ORDER.index)
+        if capped != band:
+            return capped, "script_scan=ask: the script text alone holds this call at ORANGE"
+        return band, None
+    scored = _band_for(info["with_script"], policy)[0]
+    if scored != band:
+        return band, f"script_scan=off: the script text was not scored; scored, it is {scored}"
+    return band, None
+
+
 # ─── Main scoring function ─────────────────────────────────────
 
 def score(action: Action, policy: Policy | None = None) -> ScoredAction:
@@ -192,43 +241,8 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     if policy is None:
         policy = Policy()
 
-    dims = action.dimensions
-    weights = policy.weight_vector
-    max_dim = max(dims)
-
-    # Step 1: Weighted composite
-    composite = sum(d * w for d, w in zip(dims, weights))
-
-    # Step 2: Normalize to 0-3 scale
-    max_possible = sum(DIM_MAX * w for w in weights)  # theoretical max
-    normalized = (composite / max_possible * 3.0) if max_possible > 0 else 0.0
-
-    # Step 3: Single-axis spike
-    spike_band = Band.GREEN
-    if max_dim >= policy.red_threshold:
-        spike_band = Band.RED
-    elif max_dim >= policy.orange_threshold:
-        spike_band = Band.ORANGE
-
-    # Step 4: Band from normalized score
-    if normalized >= policy.red_score:
-        score_band = Band.RED
-    elif normalized >= policy.orange_score:
-        score_band = Band.ORANGE
-    elif normalized >= policy.yellow_score:
-        score_band = Band.YELLOW
-    else:
-        score_band = Band.GREEN
-
-    # Step 5: Highest band wins
-    band_order = [Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED]
-    band = max(spike_band, score_band, key=lambda b: band_order.index(b))
-
-    # Step 5b: If YELLOW is not enabled, fold YELLOW into GREEN. Default
-    # is a 3-band experience (GREEN / ORANGE / RED). Deployments that need
-    # the moderate-risk tier opt in via policy.enable_yellow_band = True.
-    if band == Band.YELLOW and not policy.enable_yellow_band:
-        band = Band.GREEN
+    band, composite, normalized, max_dim = _band_for(action.dimensions, policy)
+    band, script_note = _apply_script_scan(action, band, policy)
 
     # Step 5c: Policy floor. A floored action is at least its floor band
     # regardless of the computed score, and cannot be lowered at runtime (this
@@ -236,12 +250,14 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     # rationale reflect the enforced band.
     floor_rule = policy._matched_floor(action.tool_name, action.tool_input, context)
     if floor_rule is not None:
-        band = max(band, floor_rule.band, key=lambda b: band_order.index(b))
+        band = max(band, floor_rule.band, key=_BAND_ORDER.index)
 
     # Step 6: Model routing recommendation (caller is free to ignore)
     routing = _route_model(band, action.data_class, policy=policy)
 
     rationale = _build_rationale(action, band, max_dim, composite, normalized, policy)
+    if script_note is not None:
+        rationale = f"{rationale} [{script_note}]"
     if floor_rule is not None:
         floor_note = floor_rule.reason or f"floor:{floor_rule.band}"
         rationale = f"{rationale} [{floor_note}]"

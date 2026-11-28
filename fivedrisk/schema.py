@@ -291,6 +291,10 @@ class Action:
     # (the agent's own workload identity).
     acting_identity: Optional["ActingIdentity"] = None
 
+    # Set by the classifier only when a `script_scan` mode other than `score` changed the
+    # dimensions: {"mode", "with_script", "without_script"}. The scorer reads it; never logged.
+    script_scan: Optional[Dict[str, Any]] = field(default=None, repr=False, compare=False)
+
     def __post_init__(self) -> None:
         if type(self.tool_name) is not str or not self.tool_name.strip():
             raise ValueError("tool_name must be a non-empty string")

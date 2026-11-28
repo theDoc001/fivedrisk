@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Optional
 
-from .policy import Policy
+from .policy import SCRIPT_SCAN_MODES, Policy
 from .schema import DIMENSION_NAMES, Action, AutonomySignals
 
 
@@ -92,6 +92,41 @@ def _scan_content(text: str, patterns: list[tuple[str, str]]) -> Dict[str, int]:
 _CODE_KEYS = ("code", "script")
 
 
+def _apply_commands(dims: Dict[str, int], commands: list, policy: Policy) -> Dict[str, int]:
+    """Step 2: shell-command overrides and network detection, on a copy of `dims`."""
+    dims = dict(dims)
+    for command in commands:
+        for dim_name, val in policy.get_bash_overrides(command).items():
+            if dim_name in dims:
+                dims[dim_name] = max(dims[dim_name], val)
+        for pattern in _NETWORK_BASH_PATTERNS:
+            if re.search(pattern, command):
+                dims["external_impact"] = max(dims["external_impact"], 2)
+                break
+    return dims
+
+
+def _content_and_autonomy(dims: Dict[str, int], tool_input: Dict[str, Any],
+                          autonomy_context: Optional[int],
+                          autonomy_signals: Optional[AutonomySignals]) -> Dict[str, int]:
+    """Steps 3 to 5 on a copy of `dims`: content heuristics, clamp, autonomy."""
+    dims = dict(dims)
+    input_text = str(tool_input)
+    for patterns in [_SENSITIVE_PATTERNS, _PRIVILEGE_PATTERNS, _EXTERNAL_PATTERNS,
+                     _IRREVERSIBLE_PATTERNS]:
+        for dim_name, bump in _scan_content(input_text, patterns).items():
+            dims[dim_name] = min(4, dims[dim_name] + bump)
+    for name in DIMENSION_NAMES:
+        dims[name] = max(0, min(4, dims[name]))
+    if autonomy_context is not None:
+        dims["autonomy_context"] = autonomy_context
+    elif autonomy_signals is not None:
+        dims["autonomy_context"] = autonomy_signals.derive_autonomy_context()
+    else:
+        dims["autonomy_context"] = 0
+    return dims
+
+
 def classify_tool_call(
     tool_name: str,
     tool_input: Dict[str, Any],
@@ -152,44 +187,29 @@ def classify_tool_call(
     # as it does in Bash. This reads the text only. A command that the script builds,
     # decodes or fetches while it runs is not visible here; gate each nested call where
     # the host executes it.
+    # The policy key `script_scan` decides how the script text counts (see docs page).
+    without_script = None
     if tool_name == "Bash":
-        commands = [tool_input.get("command", "")]
+        dims = _apply_commands(dims, [tool_input.get("command", "")], policy)
     else:
-        commands = [tool_input[key] for key in _CODE_KEYS if type(tool_input.get(key)) is str]
-    for command in commands:
-        bash_bumps = policy.get_bash_overrides(command)
-        for dim_name, val in bash_bumps.items():
-            if dim_name in dims:
-                dims[dim_name] = max(dims[dim_name], val)
+        scripts = [tool_input[key] for key in _CODE_KEYS if type(tool_input.get(key)) is str]
+        mode = policy.script_scan if policy.script_scan in SCRIPT_SCAN_MODES else "score"
+        with_script = _apply_commands(dims, scripts, policy)
+        if mode != "score" and with_script != dims:
+            without_script = dims
+        dims = with_script
 
-        for pattern in _NETWORK_BASH_PATTERNS:
-            if re.search(pattern, command):
-                dims["external_impact"] = max(dims["external_impact"], 2)
-                break
-
-    # Step 3: Content heuristic scan across all four content dimensions
-    input_text = str(tool_input)
-    for patterns in [
-        _SENSITIVE_PATTERNS,
-        _PRIVILEGE_PATTERNS,
-        _EXTERNAL_PATTERNS,
-        _IRREVERSIBLE_PATTERNS,
-    ]:
-        bumps = _scan_content(input_text, patterns)
-        for dim_name, bump in bumps.items():
-            dims[dim_name] = min(4, dims[dim_name] + bump)
-
-    # Step 4: Clamp content dims
-    for name in DIMENSION_NAMES:
-        dims[name] = max(0, min(4, dims[name]))
-
-    # Step 5: Autonomy context (hybrid: explicit int wins, else derive)
-    if autonomy_context is not None:
-        dims["autonomy_context"] = autonomy_context
-    elif autonomy_signals is not None:
-        dims["autonomy_context"] = autonomy_signals.derive_autonomy_context()
-    else:
-        dims["autonomy_context"] = 0
+    dims = _content_and_autonomy(dims, tool_input, autonomy_context, autonomy_signals)
+    script_scan = None
+    if without_script is not None:
+        without_script = _content_and_autonomy(without_script, tool_input, autonomy_context,
+                                               autonomy_signals)
+        if without_script != dims:
+            script_scan = {"mode": mode,
+                           "with_script": tuple(dims[n] for n in DIMENSION_NAMES),
+                           "without_script": tuple(without_script[n] for n in DIMENSION_NAMES)}
+            if mode == "off":
+                dims = without_script
 
     return Action(
         tool_name=tool_name,
@@ -200,4 +220,5 @@ def classify_tool_call(
         external_impact=dims["external_impact"],
         autonomy_context=dims["autonomy_context"],
         source=source,
+        script_scan=script_scan,
     )
