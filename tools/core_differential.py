@@ -17,6 +17,10 @@ Named differences that `--allow` may accept:
     B6  a `fivedrisk score` row gains config_hash and policy_preset.
     B7  an async @gate on_block coroutine that was returned unawaited is now awaited.
     S6  a row or Verdict carries a call_id or call_origin value (fields the old tree lacks).
+    D3  `fivedrisk score` exits 2 on an error, an input-scan hit or a refused admission control.
+    D4  to_verdict blocks on a configured destination list or the session requirement.
+    D8b @gate and the Agent SDK hook refuse an invalid autonomy or tool name as an input block.
+    A D4 or D8b change in a group also names the later changes in that group (knock-on state).
 Exit 0 when every difference is allowed, 1 otherwise.
 """
 
@@ -332,6 +336,8 @@ def classify(key: str, old: dict, new: dict) -> list[str]:
     labels: list[str] = []
     if key.startswith("cli/"):
         o_rows, n_rows = old["rows"], new["rows"]
+        if _is_d3(old, new):
+            return ["D3"]
         if {k: v for k, v in old.items() if k != "rows"} != {
                 k: v for k, v in new.items() if k != "rows"}:
             labels.append("other")
@@ -351,13 +357,48 @@ def classify(key: str, old: dict, new: dict) -> list[str]:
         return labels
     o_out, n_out = old["outcomes"], new["outcomes"]
     for o, n in zip(o_out, n_out):
-        if o != n:
-            labels.append("B7" if _is_b7(o, n) else "other")
+        if o == n:
+            continue
+        group_label = _group_label(o, n)
+        if group_label:
+            # The first changed call is a named unification. Later calls in the same group
+            # inherit it: a call refused earlier changes drift, retry and budget state.
+            return [group_label]
+        labels.append("B7" if _is_b7(o, n) else "other")
     if old["events"] != new["events"]:
         labels.append("other")
     if old["rows"] != new["rows"]:
         labels.append("B5" if _only_error_rows_added(old["rows"], new["rows"], o_out) else "other")
     return labels
+
+
+D8B_OLD = {"autonomy_context must be an integer in [0, 4]", "tool_name must be a non-empty string"}
+D8B_NEW = ("autonomy must be an integer in [0, 4]", "tool_name must be a non-empty string")
+
+
+def _group_label(o: dict, n: dict) -> str | None:
+    """D4 or D8b when the first changed call in a group is one of those unifications."""
+    o_text, n_text = json.dumps(o), json.dumps(n)
+    for marker in ("5D destination", "5D session id required"):
+        if marker in n_text and marker not in o_text:
+            return "D4"
+    if o.get("exc", [None])[0] == "ValueError" and o["exc"][1] in D8B_OLD \
+            and any(m in n_text for m in D8B_NEW):
+        return "D8b"
+    if any(m in n_text and m not in o_text for m in D8B_NEW):
+        return "D8b"  # the input rule now runs before a layer that used to refuse first
+    return None
+
+
+def _is_d3(old: dict, new: dict) -> bool:
+    """D3: `fivedrisk score` now exits 2 on an error, a scan hit or a refused control."""
+    if new["exit"] != 2:
+        return False
+    if old["exit"] == 1:
+        return True
+    last = new["rows"][-1] if new["rows"] else {}
+    source = last.get("source") or ""
+    return source.endswith(("-input-block", "-error")) and last.get("band") == "RED"
 
 
 def _is_error_row(row: dict) -> bool:
