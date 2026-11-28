@@ -382,6 +382,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
     old, new = results["old"], results["new"]
     counts: dict[str, int] = {}
     examples: dict[str, str] = {}
+    by_surface: dict[str, dict[str, int]] = {}
     for key in sorted(set(old) | set(new)):
         if key not in old or key not in new:
             labels = ["other"]
@@ -392,10 +393,13 @@ def cmd_compare(args: argparse.Namespace) -> int:
         for label in labels:
             counts[label] = counts.get(label, 0) + 1
             examples.setdefault(label, key)
+            where = by_surface.setdefault(label, {})
+            where[key.split("/")[0]] = where.get(key.split("/")[0], 0) + 1
     bad = {k: v for k, v in counts.items() if k not in allow}
     for label, count in sorted(counts.items()):
         state = "allowed" if label in allow else "NOT ALLOWED"
-        print(f"  {label}: {count} difference(s), {state}, first at {examples[label]}")
+        print(f"  {label}: {count} difference(s), {state}, first at {examples[label]}, "
+              f"by surface {json.dumps(by_surface[label], sort_keys=True)}")
     print(f"SUMMARY surfaces={len(old)} differences={sum(counts.values())} "
           f"by_class={json.dumps(counts, sort_keys=True)} allowed={sorted(allow)} "
           f"result={'FAIL' if bad else 'PASS'}")

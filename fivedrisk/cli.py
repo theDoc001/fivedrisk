@@ -13,12 +13,16 @@ Also usable as a pipe (for Claude Code plugin hooks):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import sys
+import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 from .classifier import classify_tool_call
+from .core import CLI, decide
 from .harness import run_harness
 from .logger import DecisionLog
 from .policy import _RED_LINE_AXES, load_policy
@@ -54,24 +58,21 @@ def cmd_score(args: argparse.Namespace) -> None:
         tool_name = data.pop("name", "Unknown")
     tool_input = data.pop("tool_input", data)
 
-    action = classify_tool_call(
-        tool_name=tool_name,
-        tool_input=tool_input,
-        policy=policy,
-        autonomy_context=args.autonomy or 0,
-        source=args.source or "cli",
-    )
-
-    result = score(action, policy)
-
-    # Log if not --dry-run
+    # The core writes one row per decision; a dry run gives it a throwaway log.
+    dry_run = tempfile.TemporaryDirectory(prefix="fivedrisk-dry-run-") if args.dry_run else None
+    with dry_run or contextlib.nullcontext() as scratch:
+        log = DecisionLog(Path(scratch) / "dry-run.db" if scratch else args.log_path)
+        d = decide(tool_name, tool_input, policy, log, replace(CLI, name=args.source or "cli"),
+                   autonomy=args.autonomy or 0, classify=classify_tool_call, score=score)
+    if d.exc is not None:
+        raise d.exc
+    if d.scored is None:  # no stage but score or error is reachable here; fail closed anyway
+        print(f"[5D BLOCK] {d.finding}", file=sys.stderr)
+        sys.exit(2)
+    result, action = d.scored, d.scored.action
+    result_dict = result.to_dict()
     if not args.dry_run:
-        log = DecisionLog(args.log_path)
-        row_id = log.log(result)
-        result_dict = result.to_dict()
-        result_dict["log_id"] = row_id
-    else:
-        result_dict = result.to_dict()
+        result_dict["log_id"] = d.log_id
 
     if args.format == "json":
         print(json.dumps(result_dict, indent=2))
