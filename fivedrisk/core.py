@@ -191,6 +191,7 @@ class Decision:
     reservation_id: Optional[str] = None   # @gate commits it after the tool runs
     reserved_tokens: int = 0
     exc: Optional[BaseException] = None    # original exception on stage "error"
+    context_hash: Optional[str] = None     # as logged: NULL when no context or a malformed one
     call_id: Optional[str] = None          # as logged: NULL when absent or invalid
     call_origin: Optional[str] = None
     trace: Dict[str, Any] = field(default_factory=dict)
@@ -251,6 +252,8 @@ class _Call:
                        **self.call}
         self.call_args = (call_id, call_origin)
         self.context = context
+        self.call["context_hash"] = (context.digest() if context is not None
+                                     and context_error(context) is None else None)
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
 

@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
 from .adapters import Verdict, sentinel_blocks, to_verdict
+from .core import CallContext
 from .logger import DecisionLog
 from .policy import Policy
 
@@ -51,6 +52,7 @@ def _gate_decision(
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     session_context: Any = None,
     require_session_id: bool = False,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
 ) -> _GateDecision:
     """Score one tool call and decide whether the framework should stop it.
 
@@ -65,14 +67,14 @@ def _gate_decision(
     """
     effective_policy = policy or Policy()
 
-    def session_failure(reason: str, error_type: str) -> _GateDecision:
+    def session_failure(reason: str, error_type: str, label: str = "session") -> _GateDecision:
         effective_log = log or DecisionLog()
         logged_name = tool_name if isinstance(tool_name, str) and tool_name.strip() else "Unknown"
         row_id = effective_log.log_egress_block(
             logged_name,
             reason,
             None,
-            source=f"{source}-session-error",
+            source=f"{source}-{label}-error",
             config_hash=effective_policy.content_hash(),
             policy_preset=effective_policy.preset_name,
         )
@@ -103,9 +105,20 @@ def _gate_decision(
             "session id required for framework adapter", "SessionRequired"
         )
 
+    context = None
+    if context_resolver is not None:
+        try:
+            context = context_resolver(session_context)
+        except Exception:
+            return session_failure("context resolver failed", "ContextResolutionError", "context")
+        if context is not None and type(context) is not CallContext:
+            return session_failure("context resolver must return a CallContext or null",
+                                   "ContextResolutionError", "context")
+
     verdict = to_verdict(
         tool_name, tool_input, effective_policy,
         session_id=resolved_session_id, log=log, autonomy=autonomy, source=source,
+        context=context,
     )
     block = sentinel_blocks(verdict.sentinel, has_approval_channel=has_approval_channel)
     return _GateDecision(block=block, reason=verdict.reason if block else "", verdict=verdict)
@@ -140,6 +153,7 @@ def make_crewai_pre_tool_hook(
     *,
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -165,6 +179,7 @@ def make_crewai_pre_tool_hook(
             getattr(ctx, "tool_name", None), getattr(ctx, "tool_input", {}),
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, ctx, require_session_id,
+            context_resolver=context_resolver,
         )
         if decision.block:
             hook_aborted = _hook_aborted or _import_crewai_hook_aborted()
@@ -185,6 +200,7 @@ def make_adk_before_tool_callback(
     *,
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -201,6 +217,7 @@ def make_adk_before_tool_callback(
             getattr(tool, "name", None), args,
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, tool_context, require_session_id,
+            context_resolver=context_resolver,
         )
         if decision.block:
             return {
@@ -235,6 +252,7 @@ def make_openai_tool_input_guardrail(
     *,
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -278,6 +296,7 @@ def make_openai_tool_input_guardrail(
         decision = _gate_decision(
             tool_name, tool_input, policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, data, require_session_id,
+            context_resolver=context_resolver,
         )
         info = _info(decision.verdict)
         if decision.block:
@@ -301,6 +320,7 @@ def make_pydantic_process_tool_call(
     *,
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -323,6 +343,7 @@ def make_pydantic_process_tool_call(
         decision = _gate_decision(
             name, tool_args, policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, ctx, require_session_id,
+            context_resolver=context_resolver,
         )
         if decision.block:
             return f"blocked by 5D: {decision.reason}"
@@ -344,6 +365,7 @@ def make_ms_agent_framework_middleware(
     *,
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
+    context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -370,6 +392,7 @@ def make_ms_agent_framework_middleware(
             getattr(function, "name", None), getattr(context, "arguments", {}),
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, context, require_session_id,
+            context_resolver=context_resolver,
         )
         if decision.block:
             context.result = f"blocked by 5D: {decision.reason}"

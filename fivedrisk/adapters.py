@@ -18,7 +18,7 @@ from typing import Any, Dict, Optional
 from .classifier import classify_tool_call
 # The sentinel vocabulary and band map live in core; re-exported here as the public names.
 from .core import ADAPTER, APPROVE, BLOCK, EXECUTE, band_to_sentinel, decide  # noqa: F401
-from .core import flatten_semantic_review_patterns
+from .core import CallContext, flatten_semantic_review_patterns
 from .logger import DecisionLog
 from .policy import Policy
 from .scorer import score
@@ -67,6 +67,7 @@ class Verdict:
     block_reason: Optional[str] = None           # raw scan reason on a pre-score block
     scored_action: Optional[Any] = None          # the ScoredAction, for adapters wanting richness
     trace: Dict[str, Any] = field(default_factory=dict)
+    context_hash: Optional[str] = None           # CallContext.digest() when a context was passed
     call_id: Optional[str] = None                # the host's id for this call, if any
     call_origin: Optional[str] = None            # "direct" | "nested" | None (unknown)
 
@@ -88,6 +89,7 @@ def to_verdict(
     trace: Optional[Dict[str, Any]] = None,
     call_id: Optional[str] = None,
     call_origin: Optional[str] = None,
+    context: Optional[CallContext] = None,
 ) -> Verdict:
     """Score one tool call and return a framework-agnostic :class:`Verdict`.
 
@@ -102,9 +104,10 @@ def to_verdict(
         replace(ADAPTER, name=source), session_id=session_id, autonomy=autonomy, trace=trace,
         semantic_patterns=flatten_semantic_review_patterns(policy.semantic_review_patterns),
         classify=classify_tool_call, score=score, call_id=call_id, call_origin=call_origin,
+        context=context,
     )
     ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id,
-           "call_id": d.call_id, "call_origin": d.call_origin}
+           "call_id": d.call_id, "call_origin": d.call_origin, "context_hash": d.context_hash}
     if d.stage in ("scan", "destination", "session"):
         reason = f"5D input block: {d.finding}" if d.stage == "scan" else d.finding
         return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=reason,

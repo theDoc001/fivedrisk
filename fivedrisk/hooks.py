@@ -757,7 +757,7 @@ _GATE_ERRORS = {
 
 
 def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
-                acting_identity, model_class, input_tokens):
+                acting_identity, model_class, input_tokens, context=None):
     """Decide one @gate call. Shared by the sync and the async wrapper."""
     # M3: resolve policy/log at call time (see gate() note).
     _use_policy = policy or _policy
@@ -777,7 +777,7 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
                            else _flatten_semantic_review_patterns(
                                _use_policy.semantic_review_patterns)),
         admission=Admission(acting_identity, model_class, input_tokens),
-        classify=classify_tool_call, score=score,
+        classify=classify_tool_call, score=score, context=context,
     )
     if d.stage == "error":
         raise d.exc
@@ -849,6 +849,7 @@ def gate(
                 fn, args, kwargs, tool_name, autonomy_context, policy, log,
                 acting_identity=kwargs.pop("_fivedrisk_acting_identity", _decorator_acting_identity),
                 model_class=kwargs.pop("_fivedrisk_model_class", _decorator_model_class),
+                context=kwargs.pop("_fivedrisk_context", None),
                 input_tokens=kwargs.pop(
                     "_fivedrisk_input_tokens",
                     _decorator_input_tokens

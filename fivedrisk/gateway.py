@@ -75,7 +75,7 @@ from typing import Any, Dict, List, Optional
 
 from . import __version__
 from .adapters import to_verdict
-from .core import call_fields_error
+from .core import CallContext, call_fields_error, context_error
 from .logger import DEFAULT_LOG_PATH, DecisionLog
 from .policy import Policy, load_policy
 
@@ -104,6 +104,21 @@ _VALID_RESOLUTIONS = frozenset({
     "timeout",
     "cancelled",
 })
+
+
+def _parse_context(raw: Any) -> tuple[Optional[CallContext], Optional[str]]:
+    """Build a CallContext from the optional JSON `context` object, or name what is wrong."""
+    if raw is None:
+        return None, None
+    if not isinstance(raw, dict) or set(raw) - {"request", "outputs"}:
+        return None, "context must be an object with only request and outputs"
+    outputs = raw.get("outputs", {})
+    if not isinstance(outputs, dict):
+        return None, "context.outputs must map a tool name to a list of strings"
+    context = CallContext(request=raw.get("request"), outputs={
+        name: tuple(texts) if type(texts) is list else texts for name, texts in outputs.items()})
+    problem = context_error(context)
+    return (None, problem) if problem else (context, None)
 
 
 def score_action_dict(
@@ -169,6 +184,9 @@ def score_action_dict(
     call_problem = call_fields_error(call_id, call_origin)
     if call_problem:
         return invalid(call_problem, tool_name)
+    context, context_problem = _parse_context(request.get("context"))
+    if context_problem:
+        return invalid(context_problem, tool_name)
     trace = {f: request.get(f) for f in _TRACE_FIELDS if request.get(f) is not None}
 
     # M0: reuse the shared adapter-kit path — ONE verdict socket for the gateway,
@@ -186,6 +204,7 @@ def score_action_dict(
         trace=trace,
         call_id=call_id,
         call_origin=call_origin,
+        context=context,
     )
 
     if verdict.error is not None:

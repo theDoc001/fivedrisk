@@ -208,7 +208,6 @@ def test_gate_refuses_a_malformed_context(tmp_path, context):
 
 
 def test_gate_binds_through_its_context_kwarg(tmp_path):
-    hooks.configure(log_path=str(tmp_path / "h.db"), policy_path=str(tmp_path / "p.yaml"))
     (tmp_path / "p.yaml").write_text(RULE.format(values="[request]", extra=""))
     hooks.configure(log_path=str(tmp_path / "h.db"), policy_path=str(tmp_path / "p.yaml"))
 
