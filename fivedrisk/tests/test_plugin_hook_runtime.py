@@ -77,14 +77,17 @@ def _make_fake_environment(root: Path, version: str | None) -> Path:
 
 
 def test_hook_commands_use_only_explicit_quoted_interpreter_and_plugin_root():
+    """The commands call the launcher by its plugin-root path; the launcher holds the interpreter rule."""
     assert HOOKS["PreToolUse"][0]["matcher"] == "*"
     assert HOOKS["PostToolUse"][0]["matcher"] == "*"
+    launcher = (PLUGIN / "scripts" / "run_hook.sh").read_text(encoding="utf-8")
     for command in COMMANDS.values():
-        assert '"$FIVEDRISK_PYTHON"' in command
-        assert '"$FIVEDRISK_PYTHON" -I' in command
-        assert '"$CLAUDE_PLUGIN_ROOT/scripts/run_hook.py"' in command
-        assert "python -m" not in command
-        assert "python3 -m" not in command
+        assert command.startswith('sh "${CLAUDE_PLUGIN_ROOT}/scripts/run_hook.sh" ')
+        assert command.endswith(" || exit 2")
+        assert "python" not in command
+    assert '"$FIVEDRISK_PYTHON" -I "$CLAUDE_PLUGIN_ROOT/scripts/run_hook.py"' in launcher
+    assert "python -m" not in launcher
+    assert "python3 -m" not in launcher
 
 
 @pytest.mark.parametrize(
@@ -96,7 +99,8 @@ def test_unset_required_hook_environment_blocks(tmp_path, missing):
         env_updates={missing: None},
     )
     assert out.returncode == 2
-    assert "required hook environment is unset; blocking" in out.stderr
+    if missing != "CLAUDE_PLUGIN_ROOT":  # without the root the launcher itself cannot be found; the command still exits 2
+        assert "required hook environment is unset; blocking" in out.stderr
 
 
 @pytest.mark.parametrize("configured", ["python", "/definitely/missing/python"])
