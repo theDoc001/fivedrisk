@@ -247,13 +247,13 @@ class _Call:
         self.traced, self.trace = trace is not None, trace if trace is not None else {}
         valid = call_fields_error(call_id, call_origin) is None
         self.call = {"call_id": call_id if valid else None,
-                     "call_origin": call_origin if valid else None}
+                     "call_origin": call_origin if valid else None,
+                     "context_hash": (context.digest() if context is not None
+                                      and context_error(context) is None else None)}
         self.config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name,
                        **self.call}
         self.call_args = (call_id, call_origin)
         self.context = context
-        self.call["context_hash"] = (context.digest() if context is not None
-                                     and context_error(context) is None else None)
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
 
