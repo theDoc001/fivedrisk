@@ -75,6 +75,7 @@ from typing import Any, Dict, List, Optional
 
 from . import __version__
 from .adapters import to_verdict
+from .core import call_fields_error
 from .logger import DEFAULT_LOG_PATH, DecisionLog
 from .policy import Policy, load_policy
 
@@ -164,6 +165,10 @@ def score_action_dict(
             return invalid(f"{field} must be a string or null", tool_name)
     if "source" in request and type(request["source"]) is not str:
         return invalid("source must be a string", tool_name)
+    call_id, call_origin = request.get("call_id"), request.get("call_origin")
+    call_problem = call_fields_error(call_id, call_origin)
+    if call_problem:
+        return invalid(call_problem, tool_name)
     trace = {f: request.get(f) for f in _TRACE_FIELDS if request.get(f) is not None}
 
     # M0: reuse the shared adapter-kit path — ONE verdict socket for the gateway,
@@ -179,6 +184,8 @@ def score_action_dict(
         autonomy=autonomy,
         source=request.get("source", "gateway"),
         trace=trace,
+        call_id=call_id,
+        call_origin=call_origin,
     )
 
     if verdict.error is not None:

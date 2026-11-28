@@ -16,6 +16,7 @@ Named differences that `--allow` may accept:
     B5  an exception that raised with no audit row now raises the same way after one row.
     B6  a `fivedrisk score` row gains config_hash and policy_preset.
     B7  an async @gate on_block coroutine that was returned unawaited is now awaited.
+    S6  a row or Verdict carries a call_id or call_origin value (fields the old tree lacks).
 Exit 0 when every difference is allowed, 1 otherwise.
 """
 
@@ -57,6 +58,11 @@ POLICY_YAML = {
                "    reason: deploy-needs-review\n  - tool_name: Read\n    band: RED\n"),
     "semantic": "semantic_review_patterns:\n  payments: ['(?i)wire transfer']\n",
 }
+TOOL_USE_IDS = ["toolu_", "repl_", "other_", None]
+CALL_ORIGINS = [None, "direct", "nested"]
+# Fields that only the new tree has. Absent on the old side and NULL on the new: no
+# difference. Holding a value: the named class S6.
+NEW_FIELDS = ("call_id", "call_origin")
 DROPPED_ROW_FIELDS = ("id", "timestamp", "prev_hash", "record_hash")
 DROPPED_EVENT_FIELDS = ("trace_id", "tool_id", "timestamp")
 
@@ -243,10 +249,13 @@ def run_surface(fd: Any, env: Env, surface: str) -> dict:
             fn = (lambda d=data, t=tuid: asyncio.run(fd.hooks.fivedrisk_pre_tool(d, t)))
         elif surface == "score_action_dict":
             request = {"tool_name": tool, "params": value, "session_id": session,
+                       **({"call_id": f"c-{i}", "call_origin": CALL_ORIGINS[i % 3]} if i % 2 else {}),
                        "autonomy": group["autonomy"], **(trace or {})}
             fn = (lambda r=request: fd.gateway.score_action_dict(r, env.policy, env.log))
         elif surface == "pretooluse_hook":
             payload = {"tool_name": tool, "tool_input": value, "session_id": session}
+            if TOOL_USE_IDS[i % 4] is not None:  # by index, so the seeded stream is unchanged
+                payload["tool_use_id"] = f"{TOOL_USE_IDS[i % 4]}{i}"
             fn = (lambda p=payload: fd.claude_code.pretooluse_hook(p, env.policy, env.log))
         else:
             raise SystemExit(f"unknown surface {surface}")
@@ -369,6 +378,25 @@ def _only_error_rows_added(o_rows: list, n_rows: list, o_out: list) -> bool:
     return not rest and 0 < added <= sum("exc" in o for o in o_out)
 
 
+def _strip_new_fields(old: Any, new: Any) -> tuple[Any, bool]:
+    """Drop NEW_FIELDS the old side lacks; report whether any dropped one held a value."""
+    if isinstance(new, dict):
+        marked, out = False, {}
+        for k, v in new.items():
+            if k in NEW_FIELDS and not (isinstance(old, dict) and k in old):
+                marked = marked or v is not None
+                continue
+            out[k], m = _strip_new_fields(old.get(k) if isinstance(old, dict) else None, v)
+            marked = marked or m
+        return out, marked
+    if isinstance(new, list):
+        olds = old if isinstance(old, list) else []
+        pairs = [_strip_new_fields(olds[i] if i < len(olds) else None, v)
+                 for i, v in enumerate(new)]
+        return [p[0] for p in pairs], any(p[1] for p in pairs)
+    return new, False
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     allow = {a for a in (args.allow or "").split(",") if a}
     results = {}
@@ -386,10 +414,14 @@ def cmd_compare(args: argparse.Namespace) -> int:
     for key in sorted(set(old) | set(new)):
         if key not in old or key not in new:
             labels = ["other"]
-        elif old[key] == new[key]:
-            continue
         else:
-            labels = classify(key, old[key], new[key])
+            stripped, marked = _strip_new_fields(old[key], new[key])
+            if old[key] == stripped:
+                if not marked:
+                    continue
+                labels = ["S6"]
+            else:
+                labels = classify(key, old[key], stripped) + (["S6"] if marked else [])
         for label in labels:
             counts[label] = counts.get(label, 0) + 1
             examples.setdefault(label, key)

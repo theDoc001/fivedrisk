@@ -67,6 +67,8 @@ class Verdict:
     block_reason: Optional[str] = None           # raw scan reason on a pre-score block
     scored_action: Optional[Any] = None          # the ScoredAction, for adapters wanting richness
     trace: Dict[str, Any] = field(default_factory=dict)
+    call_id: Optional[str] = None                # the host's id for this call, if any
+    call_origin: Optional[str] = None            # "direct" | "nested" | None (unknown)
 
     @property
     def allowed(self) -> bool:
@@ -84,6 +86,8 @@ def to_verdict(
     autonomy: Optional[int] = None,
     source: str = "adapter",
     trace: Optional[Dict[str, Any]] = None,
+    call_id: Optional[str] = None,
+    call_origin: Optional[str] = None,
 ) -> Verdict:
     """Score one tool call and return a framework-agnostic :class:`Verdict`.
 
@@ -97,9 +101,10 @@ def to_verdict(
         tool_name, {} if tool_input is None else tool_input, policy, log or DecisionLog(),
         replace(ADAPTER, name=source), session_id=session_id, autonomy=autonomy, trace=trace,
         semantic_patterns=flatten_semantic_review_patterns(policy.semantic_review_patterns),
-        classify=classify_tool_call, score=score,
+        classify=classify_tool_call, score=score, call_id=call_id, call_origin=call_origin,
     )
-    ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id}
+    ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id,
+           "call_id": d.call_id, "call_origin": d.call_origin}
     if d.stage == "scan":
         return Verdict(band="RED", sentinel=BLOCK, blocked=True,
                        reason=f"5D input block: {d.finding}", pre_score_block=True,

@@ -77,7 +77,12 @@ CREATE TABLE IF NOT EXISTS decisions (
     -- point on. Evidence, not proof: the file is local and writable, so a writer who
     -- rewrites the whole tail can produce a consistent chain.
     prev_hash TEXT,
-    record_hash TEXT
+    record_hash TEXT,
+    -- The host's id for this tool call, and whether the call came from inside a script
+    -- ("nested") or straight from the model ("direct"). NULL when the host gave no id or
+    -- the origin cannot be told from it.
+    call_id TEXT,
+    call_origin TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_decisions_band ON decisions(band);
@@ -218,6 +223,7 @@ class DecisionLog:
         ("config_hash", "TEXT"), ("outcome_history", "TEXT"),
         ("policy_preset", "TEXT"),
         ("prev_hash", "TEXT"), ("record_hash", "TEXT"),
+        ("call_id", "TEXT"), ("call_origin", "TEXT"),
     )
 
     #: What a pre-0.7.0 row cannot answer, in the words a reader needs. Exposed as an
@@ -275,6 +281,11 @@ class DecisionLog:
         "fired_rule_id", "floor_band", "acting_principal_id", "config_hash",
         "policy_preset",
     )
+    #: Fields added to the chain only on a row where they hold a value. A row without them
+    #: hashes exactly as it did before they existed, so an older log still verifies; a value
+    #: set at write time cannot later be edited or nulled without breaking the chain.
+    #: `metadata` stays outside the chain: adding it would change the hash of existing rows.
+    _CHAINED_WHEN_SET = ("call_id", "call_origin")
 
     @staticmethod
     def _chain_hash(prev_hash: Optional[str], values: dict) -> str:
@@ -284,7 +295,10 @@ class DecisionLog:
         hash is included so an edit or deletion anywhere invalidates every later row rather than
         only its own — that is the whole difference between a chain and a per-row checksum.
         """
-        payload = {"prev": prev_hash or "", "row": {k: values.get(k) for k in DecisionLog._CHAINED_FIELDS}}
+        row = {k: values.get(k) for k in DecisionLog._CHAINED_FIELDS}
+        row.update({k: values[k] for k in DecisionLog._CHAINED_WHEN_SET
+                    if values.get(k) is not None})
+        payload = {"prev": prev_hash or "", "row": row}
         blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
@@ -294,6 +308,8 @@ class DecisionLog:
         outcome: Optional[str] = None,
         config_hash: Optional[str] = None,
         policy_preset: Optional[str] = None,
+        call_id: Optional[str] = None,
+        call_origin: Optional[str] = None,
     ) -> int:
         """Append a scored action to the log.
 
@@ -343,6 +359,8 @@ class DecisionLog:
                 "config_hash": config_hash,
                 "policy_preset": policy_preset,
                 "outcome_history": json.dumps([outcome]) if outcome is not None else None,
+                "call_id": call_id,
+                "call_origin": call_origin,
             }
             prev = conn.execute(
                 "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
@@ -408,6 +426,8 @@ class DecisionLog:
         source: str = "post-tool-egress",
         config_hash: Optional[str] = None,
         policy_preset: Optional[str] = None,
+        call_id: Optional[str] = None,
+        call_origin: Optional[str] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -448,6 +468,8 @@ class DecisionLog:
                 "config_hash": config_hash,
                 "policy_preset": policy_preset,
                 "outcome_history": json.dumps(["blocked"]),
+                "call_id": call_id,
+                "call_origin": call_origin,
             }
             prev = conn.execute(
                 "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "

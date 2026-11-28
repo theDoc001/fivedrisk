@@ -32,6 +32,22 @@ from .policy import Policy
 _SENTINEL_TO_PERMISSION: Dict[str, str] = {EXECUTE: "allow", APPROVE: "ask", BLOCK: "deny"}
 
 
+# Claude Code tool-use id prefixes (live fixture, Claude Code 2.1.332): a call made from
+# inside a Code Mode script has a `repl_` id; a call from the model has a `toolu_` id.
+_ORIGIN_BY_PREFIX = (("repl_", "nested"), ("toolu_", "direct"))
+
+
+def call_marking(tool_use_id: Any) -> Tuple[Optional[str], Optional[str]]:
+    """Return (call_id, call_origin) for a tool-use id. An id that is not a string is absent;
+    an unknown prefix keeps the id and leaves the origin unknown."""
+    if type(tool_use_id) is not str or not tool_use_id:
+        return None, None
+    for prefix, origin in _ORIGIN_BY_PREFIX:
+        if tool_use_id.startswith(prefix):
+            return tool_use_id, origin
+    return tool_use_id, None
+
+
 def pretooluse_hook(
     payload: Dict[str, Any],
     policy: Optional[Policy] = None,
@@ -47,6 +63,7 @@ def pretooluse_hook(
     ``blocked`` is True only for a hard deny; an "ask" is NOT a block (the user may
     still approve it).
     """
+    call_id, call_origin = call_marking(payload.get("tool_use_id"))
     verdict = to_verdict(
         payload.get("tool_name"),
         payload.get("tool_input", {}),
@@ -54,6 +71,8 @@ def pretooluse_hook(
         session_id=payload.get("session_id"),
         log=log,
         source=source,
+        call_id=call_id,
+        call_origin=call_origin,
     )
     decision = _SENTINEL_TO_PERMISSION.get(verdict.sentinel, "deny")  # unknown → deny
     hook_output: Dict[str, Any] = {

@@ -155,6 +155,8 @@ class Decision:
     reservation_id: Optional[str] = None   # @gate commits it after the tool runs
     reserved_tokens: int = 0
     exc: Optional[BaseException] = None    # original exception on stage "error"
+    call_id: Optional[str] = None          # as logged: NULL when absent or invalid
+    call_origin: Optional[str] = None
     trace: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -186,14 +188,32 @@ def _input_error(surface: Surface, tool_name: Any, tool_input: Any, autonomy: An
     return None
 
 
+CALL_ORIGINS = ("direct", "nested")
+
+
+def call_fields_error(call_id: Any, call_origin: Any) -> Optional[str]:
+    """The host's call fields, checked on every surface that passes them."""
+    if call_id is not None and type(call_id) is not str:
+        return "call_id must be a string or null"
+    if call_origin is not None and call_origin not in CALL_ORIGINS:
+        return "call_origin must be 'direct', 'nested' or null"
+    return None
+
+
 class _Call:
     """One decide() call: where its row goes, and the reservation a block must cancel."""
 
     def __init__(self, hooks: Any, tool_name: Any, session_id: Any, policy: Policy,
-                 log: DecisionLog, surface: Surface, trace: Dict[str, Any]) -> None:
+                 log: DecisionLog, surface: Surface, trace: Dict[str, Any],
+                 call_id: Any = None, call_origin: Any = None) -> None:
         self.hooks, self.tool_name, self.session_id = hooks, tool_name, session_id
         self.policy, self.log, self.surface, self.trace = policy, log, surface, trace
-        self.config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name}
+        valid = call_fields_error(call_id, call_origin) is None
+        self.call = {"call_id": call_id if valid else None,
+                     "call_origin": call_origin if valid else None}
+        self.config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name,
+                       **self.call}
+        self.call_args = (call_id, call_origin)
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
 
@@ -214,7 +234,8 @@ class _Call:
             session = None
         row_id = self.log.log_egress_block(name, row_reason or finding, session,
                                            source=self.surface.source(stage), **self.config)
-        return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **extra)
+        return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **self.call,
+                        **extra)
 
     def failed(self, exc: BaseException) -> Decision:
         return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
@@ -224,7 +245,7 @@ class _Call:
         row_id = self.log.log(scored, **self.config)
         return Decision(sentinel, scored.band, stage, finding, row_id, scored=scored,
                         reservation_id=self.reservation_id,
-                        reserved_tokens=self.reserved_tokens, trace=self.trace)
+                        reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call)
 
 
 def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
@@ -260,7 +281,8 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
                admission: Optional[Admission]) -> Optional[Decision]:
     """The layers before classification, in order. Returns a block, or None to go on."""
     surface, hooks, tool_name, session_id = call.surface, call.hooks, call.tool_name, call.session_id
-    problem = _input_error(surface, tool_name, tool_input, autonomy, session_id)
+    problem = (_input_error(surface, tool_name, tool_input, autonomy, session_id)
+               or call_fields_error(*call.call_args))
     if problem:
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
     if session_id is not None and "session_id" in surface.validate:
@@ -296,6 +318,8 @@ def decide(
     admission: Optional[Admission] = None,
     classify: Callable[..., Any] = _default_classify,
     score: Callable[..., ScoredAction] = _default_score,
+    call_id: Any = None,
+    call_origin: Any = None,
 ) -> Decision:
     """Turn one tool call into one Decision and one audit row.
 
@@ -305,7 +329,7 @@ def decide(
     from . import hooks  # read at call time: configure() and tests rebind these globals
 
     call = _Call(hooks, tool_name, session_id, policy, log, surface,
-                 trace if trace is not None else {})
+                 trace if trace is not None else {}, call_id, call_origin)
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
         return blocked

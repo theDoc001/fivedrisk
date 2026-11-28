@@ -9,7 +9,7 @@ import sqlite3
 
 import pytest
 
-from fivedrisk import adapters, claude_code
+from fivedrisk import adapters, claude_code, hooks
 from fivedrisk.adapters import to_verdict
 from fivedrisk.gateway import score_action_dict
 from fivedrisk.logger import DecisionLog
@@ -110,6 +110,7 @@ def test_gateway_records_valid_call_fields(tmp_path):
 def test_verdict_is_identical_for_every_call_origin(tmp_path, tool, tool_input):
     seen = []
     for origin in (None, "direct", "nested"):
+        hooks.configure(log_path=str(tmp_path / "hooks.db"))  # fresh drift state per origin
         v = to_verdict(tool, tool_input, log=DecisionLog(tmp_path / f"{origin}.db"),
                        session_id="s-1", call_id=f"id-{origin}", call_origin=origin)
         seen.append((v.band, v.sentinel, v.blocked, v.reason, v.scores, v.pre_score_block))
