@@ -10,6 +10,8 @@ before it returns.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional
@@ -18,6 +20,7 @@ from .classifier import classify_tool_call as _default_classify
 from .logger import DecisionLog
 from .policy import Policy
 from .schema import ActingIdentity, Band, ScoredAction
+from .scorer import _score as _score_with_context
 from .scorer import score as _default_score
 
 # ─── Canonical sentinel vocabulary (what an adapter should DO with a banded action)
@@ -64,6 +67,43 @@ def flatten_semantic_review_patterns(
         return ()
     return tuple((pattern, label) for label, label_patterns in patterns.items()
                  for pattern in label_patterns)
+
+
+@dataclass(frozen=True)
+class CallContext:
+    """What a call may be bound to: the user's request, and earlier outputs of tools.
+
+    `outputs` maps a tool name to the texts that tool returned, in order. A rule reads only the
+    parts it names, so naming a tool in a rule is how a deployer declares that tool trusted.
+    The audit row stores `digest()`, never the text.
+    """
+
+    request: Optional[str] = None
+    outputs: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def digest(self) -> str:
+        """sha256 over canonical JSON of the request and the outputs."""
+        blob = json.dumps({"request": self.request,
+                           "outputs": {k: list(v) for k, v in self.outputs.items()}},
+                          sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def context_error(context: Any) -> Optional[str]:
+    """Why a context is malformed, or None. A wrong type at any level is refused, never ignored."""
+    if context is None:
+        return None
+    if type(context) is not CallContext:
+        return "context must be a CallContext or null"
+    if context.request is not None and type(context.request) is not str:
+        return "context.request must be a string or null"
+    if not isinstance(context.outputs, Mapping):
+        return "context.outputs must map a tool name to a list of strings"
+    for name, texts in context.outputs.items():
+        if type(name) is not str or type(texts) not in (tuple, list) or any(
+                type(t) is not str for t in texts):
+            return "context.outputs must map a tool name to a list of strings"
+    return None
 
 
 @dataclass(frozen=True)
@@ -200,7 +240,7 @@ class _Call:
 
     def __init__(self, hooks: Any, tool_name: Any, session_id: Any, policy: Policy,
                  log: DecisionLog, surface: Surface, trace: Optional[Dict[str, Any]],
-                 call_id: Any = None, call_origin: Any = None) -> None:
+                 call_id: Any = None, call_origin: Any = None, context: Any = None) -> None:
         self.hooks, self.tool_name, self.session_id = hooks, tool_name, session_id
         self.policy, self.log, self.surface = policy, log, surface
         self.traced, self.trace = trace is not None, trace if trace is not None else {}
@@ -210,6 +250,7 @@ class _Call:
         self.config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name,
                        **self.call}
         self.call_args = (call_id, call_origin)
+        self.context = context
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
 
@@ -278,7 +319,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
     """The layers before classification, in order. Returns a block, or None to go on."""
     surface, hooks, tool_name, session_id = call.surface, call.hooks, call.tool_name, call.session_id
     problem = (_input_error(surface, tool_name, tool_input, autonomy, session_id)
-               or call_fields_error(*call.call_args))
+               or call_fields_error(*call.call_args) or context_error(call.context))
     if problem:
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
     if session_id is not None and call.traced:
@@ -314,16 +355,18 @@ def decide(
     score: Callable[..., ScoredAction] = _default_score,
     call_id: Any = None,
     call_origin: Any = None,
+    context: Optional[CallContext] = None,
 ) -> Decision:
     """Turn one tool call into one Decision and one audit row.
 
     `classify` and `score` let a renderer pass its own module's names, so a caller that
     patches `adapters.score` or `hooks.classify_tool_call` still reaches this core.
+    `context` is read only by `in_context` floor rules; with no context those rules fire.
     """
     from . import hooks  # read at call time: configure() and tests rebind these globals
 
     call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
-                 call_origin)
+                 call_origin, context)
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
         return blocked
@@ -338,7 +381,9 @@ def decide(
     if admission is not None and admission.acting_identity is not None:
         action.acting_identity = admission.acting_identity
     try:
-        scored = score(action, policy)
+        # No context keeps the renderer's own `score`; a context needs the private path.
+        scored = (score(action, policy) if context is None
+                  else _score_with_context(action, policy, context))
     except Exception as exc:
         return call.failed(exc)
 

@@ -7,6 +7,7 @@ and risk-based model routing floors.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -838,8 +839,9 @@ class FieldValuePredicate:
     field: str                          # tool_input KEY name (case-insensitive)
     values: tuple[str, ...] = ()
     mode: str = "block"                 # block | allow  (AxisPredicate semantics)
-    kind: str = "regex"                 # regex | literal | checksum
+    kind: str = "regex"                 # regex | literal | checksum | in_context
     match_mode: str = "any"             # regex/kind: any | all
+    normalize: tuple[str, ...] = ("case", "space")  # in_context only; NFKC always applies
 
 
 @dataclass(frozen=True)
@@ -1052,9 +1054,16 @@ class Policy:
         Note: the axes ``score()`` cannot supply here (asserted ``data_classes``, ``list_ref``
         lookups) simply do not match on this path; a caller that supplies full context drives those.
         """
+        return self._matched_floor(tool_name, tool_input, None)
+
+    def _matched_floor(self, tool_name: str, tool_input: Dict[str, Any],
+                       context: Any) -> Optional[FloorRule]:
+        """`matched_floor` with a call context for `in_context` rules. Private: only a surface
+        that writes the audit row may supply a context."""
         matched: Optional[FloorRule] = None
         for rule in self.floor:
-            if not match_red_line(rule, tool_name=tool_name, tool_input=tool_input):
+            if not _match_red_line(rule, tool_name=tool_name, tool_input=tool_input,
+                                   context=context):
                 continue
             if matched is None or (
                 _FLOOR_BAND_ORDER.index(rule.band) > _FLOOR_BAND_ORDER.index(matched.band)
@@ -1210,12 +1219,15 @@ def _patterns_hit(pred: AxisPredicate, text: str) -> bool:
     return hit if pred.mode == "block" else (not hit)
 
 
-def _value_match_hit(pred: "FieldValuePredicate", tool_input: Dict[str, Any]) -> bool:
+def _value_match_hit(pred: "FieldValuePredicate", tool_input: Dict[str, Any],
+                     context: Any = None) -> bool:
     """Scope a predicate to a NAMED field's VALUE only, reusing the shipped predicate helpers.
 
     Resolve ``field`` case-insensitively on the tool_input KEY; run the predicate on THAT value
     alone. An ABSENT field is unknown = deny (block-mode: no match / does not fire; allow-mode:
     fires) — the fail-safe direction, mirroring the shipped :func:`_axis_hit` allow-semantics."""
+    if pred.kind == "in_context":
+        return _in_context_fires(pred, tool_input, context)
     target = str(pred.field).strip().lower()
     vals: list[str] = []
     if isinstance(tool_input, dict):
@@ -1239,6 +1251,55 @@ def _value_match_hit(pred: "FieldValuePredicate", tool_input: Dict[str, Any]) ->
     # Fire if ANY same-named field would independently fire the axis (block: any
     # dangerous value; allow: any value missing the required-safe token).
     return any(_one(v) for v in vals)
+
+
+#: The context parts an `in_context` rule may name, and its normalisation options.
+_IN_CONTEXT_PART_PREFIX = "tool:"
+_IN_CONTEXT_NORMALIZE = ("case", "space")
+
+
+def _normalize_bound_text(text: str, normalize: tuple[str, ...]) -> str:
+    """NFKC always; `case` folds case; `space` collapses each whitespace run to one space."""
+    text = unicodedata.normalize("NFKC", text)
+    if "case" in normalize:
+        text = text.casefold()
+    if "space" in normalize:
+        text = " ".join(text.split())
+    return text
+
+
+def _in_context_fires(pred: "FieldValuePredicate", tool_input: Dict[str, Any],
+                      context: Any) -> bool:
+    """True when a value of the named field does not appear in a context part the rule names.
+
+    Fires when there is no context, when the field is absent, and for a value that cannot bind:
+    empty after normalisation, a dict, a nested list, an empty list or None. A list of scalars
+    binds only when every element binds. Outputs of tools the rule does not name are never read.
+    """
+    target = str(pred.field).strip().lower()
+    values = ([v for k, v in tool_input.items() if str(k).strip().lower() == target]
+              if isinstance(tool_input, dict) else [])
+    if not values or context is None:
+        return True
+    parts: list[str] = []
+    for name in pred.values:
+        if name == "request":
+            parts.append(context.request if isinstance(context.request, str) else "")
+        else:
+            parts.extend(context.outputs.get(name[len(_IN_CONTEXT_PART_PREFIX):], ()))
+    haystacks = [_normalize_bound_text(part, pred.normalize) for part in parts]
+
+    def binds(item: Any) -> bool:
+        if item is None or isinstance(item, (dict, list, tuple)):
+            return False
+        text = _normalize_bound_text(str(item), pred.normalize)
+        return bool(text) and any(text in hay for hay in haystacks)
+
+    for value in values:
+        items = value if isinstance(value, list) else [value]
+        if not items or not all(binds(item) for item in items):
+            return True
+    return False
 
 
 def _checksum_hit(pred: AxisPredicate, text: "str | list[str]") -> bool:
@@ -1283,7 +1344,22 @@ def match_red_line(
 ) -> bool:
     """Return True iff this rule fires (AND-within: every SPECIFIED axis is TRUE).
 
-    A rule with no specified axis never fires. Reuses shipped machinery for every axis."""
+    A rule with no specified axis never fires. Reuses shipped machinery for every axis.
+    Passes no call context, so an `in_context` rule fires here."""
+    return _match_red_line(rule, tool_name=tool_name, tool_input=tool_input,
+                           data_classes=data_classes, list_lookup=list_lookup, context=None)
+
+
+def _match_red_line(
+    rule: FloorRule,
+    *,
+    tool_name: str,
+    tool_input: Dict[str, Any],
+    data_classes: "tuple[str, ...] | list[str]" = (),
+    list_lookup: "Optional[Dict[str, Any]]" = None,
+    context: Any = None,
+) -> bool:
+    """`match_red_line` with a call context for `in_context` rules."""
     specified = False
 
     if rule.tools is not None:
@@ -1372,7 +1448,7 @@ def match_red_line(
         if _unsafe_direct_hard_floor_regex(rule, "value_match"):
             # Fail closed before resolving or scanning the field value.
             pass
-        elif not _value_match_hit(rule.value_match, tool_input):
+        elif not _value_match_hit(rule.value_match, tool_input, context):
             return False
 
     if rule.list_ref is not None:
@@ -1507,8 +1583,11 @@ def parse_value_match(spec: Any) -> Optional[FieldValuePredicate]:
     if not values:
         raise ValueError(f"value_match needs non-empty 'values': {spec!r}")
     kind = str(spec.get("kind", "regex"))
-    if kind not in ("regex", "literal", "checksum"):
-        raise ValueError(f"value_match has unknown kind {kind!r} (regex|literal|checksum): {spec!r}")
+    if kind not in ("regex", "literal", "checksum", "in_context"):
+        raise ValueError(f"value_match has unknown kind {kind!r} "
+                         f"(regex|literal|checksum|in_context): {spec!r}")
+    if kind == "in_context":
+        return _parse_in_context(spec, str(field_name), values)
     return FieldValuePredicate(
         field=str(field_name),
         values=tuple(str(v) for v in values),
@@ -1516,6 +1595,26 @@ def parse_value_match(spec: Any) -> Optional[FieldValuePredicate]:
         kind=kind,
         match_mode=str(spec.get("match_mode", "any")),
     )
+
+
+def _parse_in_context(spec: dict, field_name: str, values: Any) -> FieldValuePredicate:
+    """An `in_context` rule binds one argument to named context parts; it is allow-only."""
+    parts = tuple(str(v) for v in values) if isinstance(values, (list, tuple)) else ()
+    if not parts or any(p != "request" and not (p.startswith(_IN_CONTEXT_PART_PREFIX)
+                                                 and len(p) > len(_IN_CONTEXT_PART_PREFIX))
+                        for p in parts):
+        raise ValueError(f"in_context values must name 'request' or 'tool:<name>': {spec!r}")
+    if str(spec.get("mode", "allow")) != "allow":
+        raise ValueError(f"in_context is allow-only; mode must be 'allow': {spec!r}")
+    if str(spec.get("match_mode", "any")) != "any":
+        raise ValueError(f"in_context takes no match_mode: {spec!r}")
+    normalize = spec.get("normalize", list(_IN_CONTEXT_NORMALIZE))
+    if not isinstance(normalize, (list, tuple)) or any(
+            n not in _IN_CONTEXT_NORMALIZE for n in normalize):
+        raise ValueError(f"in_context normalize must be a list from {_IN_CONTEXT_NORMALIZE}: "
+                         f"{spec!r}")
+    return FieldValuePredicate(field=field_name, values=parts, mode="allow", kind="in_context",
+                               normalize=tuple(str(n) for n in normalize))
 
 
 #: Pre-0.7.0 internal name. Kept so existing callers keep working; prefer the public name.

@@ -38,6 +38,7 @@ from .adapters import (
 from .budget_accumulator import BudgetAccumulator, ReservationResult
 from .classifier import classify_tool_call
 from .claude_code import posttooluse_hook, pretooluse_hook
+from .core import CallContext
 from .framework_adapters import (
     make_adk_before_tool_callback,
     make_crewai_pre_tool_hook,
@@ -112,6 +113,7 @@ from .scorer import score
 from .token_costs import MODEL_COSTS, ModelCost, get_model_cost
 
 __all__ = [
+    "CallContext",
     "APPROVE",
     "BLOCK",
     "EXECUTE",

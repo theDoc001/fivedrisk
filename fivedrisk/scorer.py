@@ -14,6 +14,8 @@ Bands (§12.4):
 
 from __future__ import annotations
 
+from typing import Any
+
 from .policy import Policy
 from .schema import DIM_MAX, DIMENSION_NAMES, Action, Band, ModelClass, RoutingDecision, ScoredAction
 
@@ -144,6 +146,11 @@ def _build_rationale(action: Action, band: Band, max_dim: int,
 # ─── Main scoring function ─────────────────────────────────────
 
 def score(action: Action, policy: Policy | None = None) -> ScoredAction:
+    """Score an Action against a Policy. Passes no call context: an `in_context` floor fires."""
+    return _score(action, policy, None)
+
+
+def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     """Score an Action against a Policy, returning a ScoredAction.
 
     By default, YELLOW band collapses into GREEN (3-band experience). Enable
@@ -227,7 +234,7 @@ def score(action: Action, policy: Policy | None = None) -> ScoredAction:
     # regardless of the computed score, and cannot be lowered at runtime (this
     # only ever raises the band). Applied here, before routing, so routing and
     # rationale reflect the enforced band.
-    floor_rule = policy.matched_floor(action.tool_name, action.tool_input)
+    floor_rule = policy._matched_floor(action.tool_name, action.tool_input, context)
     if floor_rule is not None:
         band = max(band, floor_rule.band, key=lambda b: band_order.index(b))
 
