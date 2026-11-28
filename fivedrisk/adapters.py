@@ -105,10 +105,10 @@ def to_verdict(
     )
     ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id,
            "call_id": d.call_id, "call_origin": d.call_origin}
-    if d.stage == "scan":
-        return Verdict(band="RED", sentinel=BLOCK, blocked=True,
-                       reason=f"5D input block: {d.finding}", pre_score_block=True,
-                       block_reason=d.finding, trace=trace, **ids)
+    if d.stage in ("scan", "destination", "session"):
+        reason = f"5D input block: {d.finding}" if d.stage == "scan" else d.finding
+        return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=reason,
+                       pre_score_block=True, block_reason=d.finding, trace=trace, **ids)
     if d.stage != "score":
         return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=d.finding,
                        error=d.error, error_type=d.error_type, trace=trace, **ids)

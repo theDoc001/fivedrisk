@@ -89,8 +89,6 @@ class Surface:
     sources: Mapping[str, str]
     admission: str                      # refuse | enforce | ignore
     scan: bool = True
-    destinations: bool = False
-    require_session: bool = False
     drift_always: bool = False          # B9: the SDK hook drifts even with no session id
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
@@ -103,7 +101,8 @@ class Surface:
 ADAPTER = Surface(
     name="adapter",
     sources={"input": "{name}-error", "admission": "{name}-error", "error": "{name}-error",
-             "scan": "{name}-input-block"},
+             "scan": "{name}-input-block", "destination": "{name}-input-block",
+             "session": "{name}-session-block"},
     admission="refuse",
     tool_input_label="params/tool_input",
     admission_prefix="shared verdict surface",
@@ -114,8 +113,6 @@ SDK = Surface(
              "admission": "pre-tool-policy-block", "scan": "pre-tool-input-block",
              "destination": "pre-tool-input-block", "error": "pre-tool-error"},
     admission="refuse",
-    destinations=True,
-    require_session=True,
     drift_always=True,
     scan_prefix="5D ",
     admission_prefix="5D SDK-hook surface",
@@ -127,11 +124,11 @@ GATE = Surface(
              "budget": "gate-budget-block", "scan": "gate-input-block",
              "destination": "gate-input-block", "error": "gate-error"},
     admission="enforce",
-    destinations=True,
-    require_session=True,
     scan_prefix="5D input block: ",
 )
-CLI = Surface(name="cli", sources={"input": "{name}-error", "error": "{name}-error"},
+CLI = Surface(name="cli", sources={"input": "{name}-error", "error": "{name}-error",
+                                   "session": "{name}-session-block",
+                                   "destination": "{name}-input-block"},
               admission="ignore", scan=False)
 
 
@@ -284,7 +281,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
     if session_id is not None and call.traced:
         call.trace.setdefault("session_id", session_id)
-    if surface.require_session and hooks._require_session_id and session_id is None:
+    if hooks._require_session_id and session_id is None:
         return call.block("session", hooks._session_required_message())
     blocked = _admit(call, admission)
     if blocked:
@@ -294,10 +291,9 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
         if finding:
             return call.block("scan", finding[1], surface.scan_prefix + finding[1],
                               semantic_review=finding[0] == "semantic_review")
-    if surface.destinations:
-        check = hooks.check_destination_policy(tool_name, tool_input)
-        if check and check.decision == "block":
-            return call.block("destination", check.reason, destinations=check.destinations)
+    check = hooks.check_destination_policy(tool_name, tool_input)
+    if check and check.decision == "block":
+        return call.block("destination", check.reason, destinations=check.destinations)
     return None
 
 
