@@ -12,56 +12,16 @@ Adapter authors need two things:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Optional
 
 from .classifier import classify_tool_call
-from .hooks import (
-    _apply_drift,
-    _flatten_semantic_review_patterns,
-    _scan_tool_input,
-)
+# The sentinel vocabulary and band map live in core; re-exported here as the public names.
+from .core import ADAPTER, APPROVE, BLOCK, EXECUTE, band_to_sentinel, decide  # noqa: F401
+from .core import flatten_semantic_review_patterns
 from .logger import DecisionLog
 from .policy import Policy
-from .schema import Band
 from .scorer import score
-
-# ─── Canonical sentinel vocabulary (what an adapter should DO with a banded action)
-EXECUTE = "execute"   # run the tool  (GREEN, YELLOW)
-APPROVE = "approve"   # hold for human approval before running  (ORANGE)
-BLOCK = "block"       # deny  (RED, any pre-score input block, any error)
-
-# Canonical band → sentinel. INVARIANT (QA-1, guardrail-integrity spine):
-#   * RED  never maps to anything but BLOCK.
-#   * ORANGE never maps to EXECUTE (it is APPROVE — a hold, not a pass).
-#   * an unknown / unparseable band FAILS CLOSED to BLOCK.
-# APPROVE is always a hold. A static host-channel declaration cannot authorize a
-# particular action. `sentinel_blocks()` never turns it into EXECUTE.
-_BAND_SENTINEL: Dict[str, str] = {
-    "GREEN": EXECUTE,
-    "YELLOW": EXECUTE,
-    "ORANGE": APPROVE,
-    "RED": BLOCK,
-}
-
-
-def band_to_sentinel(band: Any) -> str:
-    """Map a `Band` (or its str name) to the canonical sentinel. Never demotes.
-
-    Accepts a `Band` enum, a bare band name (``"RED"``, any case, surrounding
-    whitespace tolerated), or its enum-repr form (``"Band.RED"`` — exactly one
-    leading ``BAND.`` prefix). WHOLE-TOKEN match only: a string that merely
-    *ends* in a band name (``"evil.red.green"``, ``"x.green"``) is NOT a band —
-    it fails closed to BLOCK. This is the anti-demotion spine (QA-1): a garbage
-    or attacker-influenced label can never be normalized into a GO.
-    """
-    if isinstance(band, Band):
-        name = band.name
-    else:
-        name = str(band).strip().upper()
-        if name.startswith("BAND."):  # tolerate one enum-repr prefix, nothing more
-            name = name[len("BAND."):]
-    return _BAND_SENTINEL.get(name, BLOCK)  # unknown → fail closed to BLOCK
 
 
 def sentinel_blocks(sentinel: str, *, has_approval_channel: bool = False) -> bool:
@@ -133,139 +93,26 @@ def to_verdict(
     """
     policy = policy or Policy()
     trace = dict(trace or {})
-
-    def _fail_closed(reason: str, *, error: Optional[str] = None,
-                     error_type: Optional[str] = None) -> Verdict:
-        nonlocal log
-        if log is None:
-            log = DecisionLog()
-        logged_name = tool_name if isinstance(tool_name, str) and tool_name.strip() else "Unknown"
-        logged_session_id = session_id if type(session_id) is str else None
-        row_id = log.log_egress_block(
-            logged_name,
-            reason,
-            logged_session_id,
-            source=f"{source}-error",
-            config_hash=policy.content_hash(),
-            policy_preset=policy.preset_name,
-        )
-        return Verdict(
-            band="RED", sentinel=BLOCK, blocked=True, reason=reason,
-            decision_id=f"dec-{row_id}", audit_log_id=row_id,
-            error=error, error_type=error_type, trace=trace,
-        )
-
-    if type(tool_name) is not str or not tool_name.strip():
-        return _fail_closed(
-            "tool_name must be a non-empty string",
-            error="tool_name must be a non-empty string",
-            error_type="InvalidRequest",
-        )
-    if tool_input is None:
-        tool_input = {}
-    if not isinstance(tool_input, dict):
-        return _fail_closed("params/tool_input must be a JSON object",
-                            error="params/tool_input must be a JSON object",
-                            error_type="InvalidRequest")
-    if autonomy is not None and (
-        type(autonomy) is not int or not 0 <= autonomy <= 4
-    ):
-        return _fail_closed(
-            "autonomy must be an integer in [0, 4]",
-            error="autonomy must be an integer in [0, 4]",
-            error_type="InvalidRequest",
-        )
-    if session_id is not None and type(session_id) is not str:
-        return _fail_closed(
-            "session_id must be a string or null",
-            error="session_id must be a string or null",
-            error_type="InvalidRequest",
-        )
-    if session_id is not None:
-        trace.setdefault("session_id", session_id)
-
-    unsupported_controls = []
-    if policy.identity_required:
-        unsupported_controls.append("identity_required")
-    if policy.retry_budget is not None:
-        unsupported_controls.append("retry_budget")
-    if policy.max_session_budget_tokens is not None:
-        unsupported_controls.append("max_session_budget_tokens")
-    if policy.max_tool_call_budget_tokens is not None:
-        unsupported_controls.append("max_tool_call_budget_tokens")
-    if unsupported_controls:
-        reason = (
-            "shared verdict surface cannot enforce configured admission controls: "
-            + ", ".join(unsupported_controls)
-        )
-        return _fail_closed(
-            reason,
-            error=reason,
-            error_type="UnsupportedPolicyControls",
-        )
-
-    # Pre-score input layers: injection scan, then policy-driven semantic review.
-    scan_finding = _scan_tool_input(
-        tool_name,
-        tool_input,
-        _flatten_semantic_review_patterns(policy.semantic_review_patterns),
+    d = decide(
+        tool_name, {} if tool_input is None else tool_input, policy, log or DecisionLog(),
+        replace(ADAPTER, name=source), session_id=session_id, autonomy=autonomy, trace=trace,
+        semantic_patterns=flatten_semantic_review_patterns(policy.semantic_review_patterns),
+        classify=classify_tool_call, score=score,
     )
-    if scan_finding:
-        raw_reason = scan_finding[1]
-        if log is None:
-            log = DecisionLog()
-        row_id = log.log_egress_block(
-            tool_name,
-            raw_reason,
-            session_id,
-            source=f"{source}-input-block",
-            config_hash=policy.content_hash(),
-            policy_preset=policy.preset_name,
-        )
-        return Verdict(
-            band="RED", sentinel=BLOCK, blocked=True,
-            reason=f"5D input block: {raw_reason}", pre_score_block=True,
-            block_reason=raw_reason, decision_id=f"dec-{row_id}",
-            audit_log_id=row_id, trace=trace,
-        )
-
-    try:
-        action = classify_tool_call(
-            tool_name=tool_name, tool_input=tool_input, policy=policy,
-            autonomy_context=autonomy, source=source,
-        )
-    except (ValueError, TypeError) as exc:
-        return _fail_closed(str(exc), error=str(exc), error_type=type(exc).__name__)
-
-    for key, val in trace.items():
-        if val is not None:
-            action.metadata[key] = val
-
-    try:
-        scored = score(action, policy)
-    except Exception as exc:  # defensive: scorer should not raise on a valid Action
-        return _fail_closed(str(exc), error=str(exc), error_type=type(exc).__name__)
-
-    if session_id is not None:
-        scored.session_id = session_id
-        _apply_drift(scored, session_id, policy)
-
-    if log is None:
-        log = DecisionLog()
-    row_id = log.log(
-        scored,
-        config_hash=policy.content_hash(),
-        policy_preset=policy.preset_name,
-    )
-
-    sentinel = band_to_sentinel(scored.band)
+    ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id}
+    if d.stage == "scan":
+        return Verdict(band="RED", sentinel=BLOCK, blocked=True,
+                       reason=f"5D input block: {d.finding}", pre_score_block=True,
+                       block_reason=d.finding, trace=trace, **ids)
+    if d.stage != "score":
+        return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=d.finding,
+                       error=d.error, error_type=d.error_type, trace=trace, **ids)
+    scored, action = d.scored, d.scored.action
     return Verdict(
         band=str(scored.band),
-        sentinel=sentinel,
-        blocked=(sentinel != EXECUTE),
+        sentinel=d.sentinel,
+        blocked=(d.sentinel != EXECUTE),
         reason=scored.rationale,
-        decision_id=f"dec-{row_id}",
-        audit_log_id=row_id,
         scores={
             "data_sensitivity": action.data_sensitivity,
             "tool_privilege": action.tool_privilege,
@@ -279,4 +126,5 @@ def to_verdict(
         policy_version=scored.policy_version,
         scored_action=scored,
         trace={k: action.metadata[k] for k in _TRACE_FIELDS if k in action.metadata},
+        **ids,
     )

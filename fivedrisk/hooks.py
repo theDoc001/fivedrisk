@@ -53,6 +53,7 @@ from typing import Any, Callable, Dict, Iterable, Optional
 
 from .budget_accumulator import BudgetAccumulator, ReservationResult
 from .classifier import classify_tool_call
+from .core import flatten_semantic_review_patterns as _flatten_semantic_review_patterns
 from .detectors import (
     DETECTOR_CORPUS_VERSION,
     EGRESS_PATTERNS,
@@ -539,19 +540,6 @@ def scan_retrieved_content(text: str, source: str = "retrieved") -> Optional[str
     if injection:
         return f"retrieved-content {injection}"
     return None
-
-
-def _flatten_semantic_review_patterns(
-    patterns: Optional[dict[str, list[str]]],
-) -> tuple[tuple[str, str], ...]:
-    """Normalize profile semantic-review patterns into `(pattern, label)` pairs."""
-    if not patterns:
-        return ()
-    flattened: list[tuple[str, str]] = []
-    for label, label_patterns in patterns.items():
-        for pattern in label_patterns:
-            flattened.append((pattern, label))
-    return tuple(flattened)
 
 
 def scan_semantic_review(
