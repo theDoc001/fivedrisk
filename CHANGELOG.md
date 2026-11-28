@@ -21,8 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Plugin hooks now call one launcher script, `scripts/run_hook.sh`, by its plugin-root
   path. The launcher checks the three settings, starts the interpreter and exits 2 on any
   failure. The hook command adds its own `exit 2`, so a missing launcher is refused on
-  every host version, and each hook sets `onFailure` to `block`, so a hook that times out
-  is refused on Claude Code 2.1.295 or later. Results for valid, blocked and malformed
+  every host version by the shell's own rules, and each hook sets `onFailure` to `block`,
+  so a hook that times out is refused on a host that supports that key. Claude Code's
+  documentation gives 2.1.295 as the first such version; we tested the timeout once, on
+  2.1.332. Results for valid, blocked and malformed
   inputs are the same as with the inline command it replaces.
 - Plugin listing metadata for the Claude plugin manifest: documentation link, support
   link and icon. Plugin README states the setup-first rule for the hooks.
