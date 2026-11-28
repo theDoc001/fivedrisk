@@ -104,3 +104,22 @@ def test_documented_floor_snippet_holds_every_call_to_the_code_tool(tmp_path):
     assert other.band == "GREEN"
     default = to_verdict("REPL", {"code": BENIGN["python_sum"]}, log=log)
     assert default.band == "GREEN"  # the floor is opt-in: the default policy does not hold a harmless script
+
+
+def test_script_scan_never_lowers_a_policy_baseline(tmp_path):
+    """A deployer baseline above the command's own score must survive the script scan."""
+    from fivedrisk import load_policy
+
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text("tool_defaults:\n  REPL: {tool_privilege: 4, reversibility: 4, external_impact: 4}\n", encoding="utf-8")
+    policy = load_policy(policy_file)
+    action = classify_tool_call("REPL", {"code": "git push --force origin main"}, policy)
+    assert (action.tool_privilege, action.reversibility, action.external_impact) == (4, 4, 4)
+
+
+def test_harmless_script_that_mentions_a_command_scores_high_like_bash():
+    """Documented cost of a text scan: mention equals use. Pinned so the docs stay true."""
+    text = "# we never run rm -rf here\nprint(1)"
+    _, in_script = dims("REPL", {"code": text})
+    _, in_bash = dims("Bash", {"command": text})
+    assert in_script["reversibility"] == in_bash["reversibility"] == 4

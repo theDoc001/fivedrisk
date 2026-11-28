@@ -11,10 +11,12 @@ Some agent hosts let the model write one script that makes many tool calls. This
 | The code tool, by name | Nothing about the content: a rule you write holds every call to that tool | A floor for hosts that run code directly |
 
 ## Each nested call
-Put the gate where each call executes. A gate on the host side of a tool function scores every call that reaches the function, whoever wrote the call. In a host that sends each call from a script back through its tool hooks, the hook scores each nested call under the tool's usual name. Check your host's documentation, then test it: run a script that makes one call the policy must stop, and read the decision log.
+Put the gate where each call executes. A gate on the host side of a tool function scores every call that reaches the function, whoever wrote the call. In a host that sends each call from a script back through its tool hooks, the hook scores each nested call under the tool's usual name. In Claude Code 2.1.332 with Code Mode on, we ran this once: the pre-tool hook fired for each call made from a script, under the tool's usual name, and a hook that refused one call stopped that call only. One session is not a guarantee, and the feature is experimental. Check your host's documentation, then test it: run a script that makes one call the policy must stop, and read the decision log.
 
 ## The script as text
 From 0.7.3, a shell command written out in a `code` or `script` field scores as it does in `Bash`. This reads the text of the script and nothing else.
+
+The scan matches text, not meaning. A harmless script that only mentions a dangerous command, for example in a comment or a string, scores as high as a script that runs it. The same text in a `Bash` command scores the same way. Expect such a script to be held or denied, and keep command text out of comments in scripts that must pass.
 
 The text scan does not see a command that the script builds, decodes or fetches while it runs. String concatenation, an encoded string held in a variable, character-by-character assembly and a command read from a tool result all score as harmless text. The tests named `known_limit_*` in `fivedrisk/tests/test_code_carrying_tools.py` pin this. Do not treat the script-level score as protection against a script that hides its commands.
 

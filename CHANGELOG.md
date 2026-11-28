@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   any tool, a string under `code` or `script` now gets the Bash overrides and the network
   patterns. Before, the same command scored T4 R4 E2 in `Bash` and T0 R0 E0 inside a
   script. No dimension is ever lowered by this change, and `command` keeps its Bash-only
-  meaning for other tools.
+  meaning for other tools. The scan matches text: a harmless script that only mentions
+  such a command, for example in a comment, now scores as high as one that runs it, as
+  the same text does in `Bash`.
 - Stated limit: the script is read as text. A command that a script builds, decodes or
   fetches while it runs is not seen, and tests named `known_limit_*` pin that. Gate each
   nested call where the host executes it. See `docs/scripted-tool-calls.md`, which also
