@@ -735,6 +735,130 @@ def _build_gate_tool_input(
             tool_input[name] = str(value)
     return tool_input
 
+@dataclass
+class _GateBlock:
+    """A refused @gate call: on_block receives `reason`, else `error` is raised."""
+
+    reason: str
+    error: BaseException
+
+
+@dataclass
+class _GateRun:
+    """An admitted @gate call: run fn on the detached arguments, then commit the budget."""
+
+    args: tuple[Any, ...]
+    kwargs: Dict[str, Any]
+    session_id: Optional[str]
+    tool_call_id: str
+    reserved_tokens: int
+
+    def commit(self) -> None:
+        # Commit at worst case: the actual token count is unknown to @gate.
+        if self.session_id and self.session_id in _budget_accumulators:
+            _budget_accumulators[self.session_id].commit_reservation(
+                self.tool_call_id, actual_tokens=self.reserved_tokens
+            )
+
+
+def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
+                acting_identity, model_class, input_tokens):
+    """Decide one @gate call. Shared by the sync and the async wrapper."""
+    # M3: resolve policy/log at call time (see gate() note).
+    _use_policy = policy or _policy
+    _use_log = log or _effective_log()
+    try:
+        snapshot_args, snapshot_kwargs = _snapshot_gate_call(fn, args, kwargs)
+        _validate_gate_tool_contract(fn, snapshot_args, snapshot_kwargs, tool_name)
+    except GateInputError as exc:
+        _log_unscored_block(_use_log, tool_name, str(exc), None, "gate-input-error", _use_policy)
+        return _GateBlock(str(exc), exc)
+
+    tool_input = _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs)
+    session_id = _resolve_gate_session_id(fn, snapshot_args, snapshot_kwargs)
+    tool_call_id = uuid.uuid4().hex[:12]
+
+    def block(reason: str, error: BaseException, source: Optional[str]) -> _GateBlock:
+        if source is not None:
+            _log_unscored_block(_use_log, tool_name, reason, session_id, source, _use_policy)
+        return _GateBlock(reason, error)
+
+    def cancel() -> None:
+        if session_id and session_id in _budget_accumulators:
+            _budget_accumulators[session_id].cancel_reservation(tool_call_id)
+
+    if _require_session_id and session_id is None:
+        reason = _session_required_message()
+        _log_unscored_block(_use_log, tool_name, reason, None, "gate-session-block", _use_policy)
+        return _GateBlock(reason, SessionRequiredError(reason))
+
+    if not _perform_identity_admission(tool_name, session_id, _use_policy, acting_identity):
+        reason = (f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
+                  f"policy requires identity, none supplied")
+        return block(reason, IdentityRequiredError(reason), "gate-identity-block")
+
+    reservation = _perform_budget_admission(
+        tool_id=tool_call_id, tool_name=tool_name, session_id=session_id, policy=_use_policy,
+        estimated_input_tokens=input_tokens, model_class=model_class,
+        acting_identity=acting_identity,
+    )
+    if not reservation.approved:
+        reason = (f"5D {reservation.reason_code} ({tool_name}): "
+                  f"projected spend would exceed max_session_budget_tokens")
+        return block(reason, BudgetExceededError(reason), "gate-budget-block")
+
+    patterns = (_semantic_review_patterns if policy is None
+                else _flatten_semantic_review_patterns(_use_policy.semantic_review_patterns))
+    scan_finding = _scan_tool_input(tool_name, tool_input, patterns)
+    if scan_finding:
+        reason = f"5D input block: {scan_finding[1]}"
+        cancel()
+        return block(reason, BandBlockError(reason), "gate-input-block")
+
+    destination_check = check_destination_policy(tool_name, tool_input)
+    if destination_check and destination_check.decision == "block":
+        cancel()
+        reason = destination_check.reason
+        return block(reason, DestinationBlockError(reason), "gate-input-block")
+
+    action = classify_tool_call(
+        tool_name=tool_name, tool_input=tool_input, policy=_use_policy,
+        autonomy_context=autonomy_context, source="gate-decorator",
+    )
+    if acting_identity is not None:
+        action.acting_identity = acting_identity
+    result = score(action, _use_policy)
+
+    # Retry budget: counted after scoring so the fingerprint is the one the log records,
+    # enforced before the action runs.
+    retry_n = _record_attempt(session_id, result.action.tool_name, result.action.tool_input_hash)
+    result.retry_count = retry_n
+    budget = getattr(_use_policy, "retry_budget", None)
+    if budget is not None and retry_n > budget:
+        reason = (f"5D retry budget: attempt {retry_n} at this action in this session exceeds "
+                  f"retry_budget={budget}")
+        cancel()
+        _use_log.log(result, config_hash=_use_policy.content_hash(),
+                     policy_preset=_use_policy.preset_name)
+        return block(reason, RetryBudgetExceededError(reason), None)
+    if session_id:
+        _apply_drift(result, session_id, _use_policy)
+    # Bind the decision to the policy that produced it.
+    _use_log.log(result, config_hash=_use_policy.content_hash(),
+                 policy_preset=_use_policy.preset_name)
+    if _event_channel is not None:
+        _event_channel.emit_risk_decision(
+            session_id=session_id, scored_action=result, acting_identity=acting_identity,
+        )
+
+    if result.band in (Band.RED, Band.ORANGE):
+        reason = f"5D {result.band} ({result.band}): {result.rationale}"
+        cancel()  # the action did not execute
+        return block(reason, BandBlockError(reason), None)
+    return _GateRun(snapshot_args, snapshot_kwargs, session_id, tool_call_id,
+                    reservation.reserved_tokens)
+
+
 def gate(
     tool_name: str,
     autonomy_context: int = 0,
@@ -782,405 +906,44 @@ def gate(
     _decorator_input_tokens = estimated_input_tokens
 
     def decorator(fn: Callable) -> Callable:
-        @functools.wraps(fn)
-        def wrapper(*args, **kwargs):
-            # M3: resolve policy/log at call time (see gate() note above).
-            _use_policy = policy or _policy
-            _use_log = log or _effective_log()
-            # Pop per-call overrides before building tool_input
-            call_acting_identity = kwargs.pop(
-                "_fivedrisk_acting_identity", _decorator_acting_identity
-            )
-            call_model_class = kwargs.pop(
-                "_fivedrisk_model_class", _decorator_model_class
-            )
-            call_input_tokens = kwargs.pop(
-                "_fivedrisk_input_tokens",
-                _decorator_input_tokens
-                if _decorator_input_tokens is not None
-                else _default_estimated_input_tokens,
-            )
-
-            try:
-                snapshot_args, snapshot_kwargs = _snapshot_gate_call(fn, args, kwargs)
-                _validate_gate_tool_contract(
-                    fn, snapshot_args, snapshot_kwargs, tool_name
-                )
-            except GateInputError as exc:
-                _log_unscored_block(
-                    _use_log, tool_name, str(exc), None, "gate-input-error", _use_policy
-                )
-                if on_block:
-                    return on_block(str(exc))
-                raise
-
-            # Build policy input after removing internal per-call overrides.
-            tool_input = _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs)
-
-            session_id = _resolve_gate_session_id(fn, snapshot_args, snapshot_kwargs)
-            if _require_session_id and session_id is None:
-                reason = _session_required_message()
-                _log_unscored_block(
-                    _use_log, tool_name, reason, None, "gate-session-block", _use_policy
-                )
-                if on_block:
-                    return on_block(reason)
-                raise SessionRequiredError(reason)
-
-            # Identity admission
-            if not _perform_identity_admission(
-                tool_name, session_id, _use_policy, call_acting_identity
-            ):
-                reason = (
-                    f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
-                    f"policy requires identity, none supplied"
-                )
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-identity-block", _use_policy
-                )
-                if on_block:
-                    return on_block(reason)
-                raise IdentityRequiredError(reason)
-
-            # Budget admission
-            tool_call_id = uuid.uuid4().hex[:12]
-            reservation = _perform_budget_admission(
-                tool_id=tool_call_id,
-                tool_name=tool_name,
-                session_id=session_id,
-                policy=_use_policy,
-                estimated_input_tokens=call_input_tokens,
-                model_class=call_model_class,
-                acting_identity=call_acting_identity,
-            )
-            if not reservation.approved:
-                reason = (
-                    f"5D {reservation.reason_code} ({tool_name}): "
-                    f"projected spend would exceed max_session_budget_tokens"
-                )
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-budget-block", _use_policy
-                )
-                if on_block:
-                    return on_block(reason)
-                raise BudgetExceededError(reason)
-
-            scan_finding = _scan_tool_input(
-                tool_name,
-                tool_input,
-                (
-                    _semantic_review_patterns
-                    if policy is None
-                    else _flatten_semantic_review_patterns(
-                        _use_policy.semantic_review_patterns
-                    )
+        def admit(args: tuple[Any, ...], kwargs: Dict[str, Any]):
+            return _gate_admit(
+                fn, args, kwargs, tool_name, autonomy_context, policy, log,
+                acting_identity=kwargs.pop("_fivedrisk_acting_identity", _decorator_acting_identity),
+                model_class=kwargs.pop("_fivedrisk_model_class", _decorator_model_class),
+                input_tokens=kwargs.pop(
+                    "_fivedrisk_input_tokens",
+                    _decorator_input_tokens
+                    if _decorator_input_tokens is not None
+                    else _default_estimated_input_tokens,
                 ),
             )
-            if scan_finding:
-                reason = f"5D input block: {scan_finding[1]}"
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-input-block", _use_policy
-                )
+
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            step = admit(args, kwargs)
+            if isinstance(step, _GateBlock):
                 if on_block:
-                    return on_block(reason)
-                raise BandBlockError(reason)
-
-            destination_check = check_destination_policy(tool_name, tool_input)
-            if destination_check and destination_check.decision == "block":
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                # O3-sibling: this @gate destination-input denial returns/raises
-                # BEFORE the score-time log below, so the denial was unaudited on
-                # the primary path. Audit it once via the shipped egress-block
-                # writer. source distinguishes the @gate entry path from the
-                # SDK-hook (pre-tool-input-block) and gateway (gateway-input-block).
-                _log_unscored_block(
-                    _use_log, tool_name, destination_check.reason, session_id,
-                    "gate-input-block", _use_policy
-                )
-                if on_block:
-                    return on_block(destination_check.reason)
-                raise DestinationBlockError(destination_check.reason)
-
-            action = classify_tool_call(
-                tool_name=tool_name,
-                tool_input=tool_input,
-                policy=_use_policy,
-                autonomy_context=autonomy_context,
-                source="gate-decorator",
-            )
-            if call_acting_identity is not None:
-                action.acting_identity = call_acting_identity
-
-            result = score(action, _use_policy)
-            # Retry budget. Counted after scoring so the fingerprint is the one the decision
-            # log records, and enforced BEFORE the action runs. Denial is a refusal like any
-            # other: nothing executed, and the reservation is rolled back.
-            _retry_n = _record_attempt(session_id, result.action.tool_name,
-                                       result.action.tool_input_hash)
-            # 🔴 Fill `retry_count`, which was declared on ScoredAction, serialised into the CLI
-            # JSON and the LangGraph state as a constant 0, and never written. A field that is
-            # always 0 in an evidence surface is a false zero, not a missing value.
-            result.retry_count = _retry_n
-            _budget = getattr(_use_policy, "retry_budget", None)
-            _retry_reason = (
-                f"5D retry budget: attempt {_retry_n} at this action in this session exceeds "
-                f"retry_budget={_budget}"
-                if _budget is not None and _retry_n > _budget else None)
-            if _retry_reason:
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                _use_log.log(result, config_hash=_use_policy.content_hash(),
-                             policy_preset=_use_policy.preset_name)
-                if on_block:
-                    return on_block(_retry_reason)
-                raise RetryBudgetExceededError(_retry_reason)
-            if session_id:
-                _apply_drift(result, session_id, _use_policy)
-            # Bind the decision to the policy that produced it. Without these two the
-            # record cannot answer "which policy was in force, and which posture was
-            # declared", which is the first question asked after an incident.
-            _use_log.log(
-                result,
-                config_hash=_use_policy.content_hash(),
-                policy_preset=_use_policy.preset_name,
-            )
-
-            # Emit risk_decision NDJSON event with identity correlation
-            if _event_channel is not None:
-                _event_channel.emit_risk_decision(
-                    session_id=session_id,
-                    scored_action=result,
-                    acting_identity=call_acting_identity,
-                )
-
-            if result.band == Band.RED:
-                reason = f"5D RED ({result.band}): {result.rationale}"
-                # roll back the reservation; the action did not execute
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                if on_block:
-                    return on_block(reason)
-                raise BandBlockError(reason)
-
-            if result.band == Band.ORANGE:
-                reason = f"5D ORANGE ({result.band}): {result.rationale}"
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                if on_block:
-                    return on_block(reason)
-                raise BandBlockError(reason)
-
+                    return on_block(step.reason)
+                raise step.error
             try:
-                return fn(*snapshot_args, **snapshot_kwargs)
+                return fn(*step.args, **step.kwargs)
             finally:
-                # Commit at worst-case (conservative; actual token count
-                # is unknown to OSS @gate). Replace with measured count
-                # by passing _fivedrisk_actual_tokens in callable kwargs
-                # if your wrapper has post-call instrumentation.
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].commit_reservation(
-                        tool_call_id, actual_tokens=reservation.reserved_tokens
-                    )
+                step.commit()
 
         @functools.wraps(fn)
         async def async_wrapper(*args, **kwargs):
-            # M3: resolve policy/log at call time (see gate() note above).
-            _use_policy = policy or _policy
-            _use_log = log or _effective_log()
-            call_acting_identity = kwargs.pop(
-                "_fivedrisk_acting_identity", _decorator_acting_identity
-            )
-            call_model_class = kwargs.pop(
-                "_fivedrisk_model_class", _decorator_model_class
-            )
-            call_input_tokens = kwargs.pop(
-                "_fivedrisk_input_tokens",
-                _decorator_input_tokens
-                if _decorator_input_tokens is not None
-                else _default_estimated_input_tokens,
-            )
+            step = admit(args, kwargs)
+            if isinstance(step, _GateBlock):
+                if on_block:
+                    if inspect.iscoroutinefunction(on_block):
+                        return await on_block(step.reason)
+                    return on_block(step.reason)
+                raise step.error
             try:
-                snapshot_args, snapshot_kwargs = _snapshot_gate_call(fn, args, kwargs)
-                _validate_gate_tool_contract(
-                    fn, snapshot_args, snapshot_kwargs, tool_name
-                )
-            except GateInputError as exc:
-                _log_unscored_block(
-                    _use_log, tool_name, str(exc), None, "gate-input-error", _use_policy
-                )
-                if on_block:
-                    return (await on_block(str(exc))) if inspect.iscoroutinefunction(on_block) else on_block(str(exc))
-                raise
-            tool_input = _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs)
-
-            session_id = _resolve_gate_session_id(fn, snapshot_args, snapshot_kwargs)
-            if _require_session_id and session_id is None:
-                reason = _session_required_message()
-                _log_unscored_block(
-                    _use_log, tool_name, reason, None, "gate-session-block", _use_policy
-                )
-                if on_block:
-                    return (await on_block(reason)) if inspect.iscoroutinefunction(on_block) else on_block(reason)
-                raise SessionRequiredError(reason)
-
-            # OSS-PASS-THROUGH-IDENTITY-001 admission
-            if not _perform_identity_admission(
-                tool_name, session_id, _use_policy, call_acting_identity
-            ):
-                reason = (
-                    f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
-                    f"policy requires identity, none supplied"
-                )
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-identity-block", _use_policy
-                )
-                if on_block:
-                    return (await on_block(reason)) if inspect.iscoroutinefunction(on_block) else on_block(reason)
-                raise IdentityRequiredError(reason)
-
-            # OSS-COST-MVP-001 budget admission
-            tool_call_id = uuid.uuid4().hex[:12]
-            reservation = _perform_budget_admission(
-                tool_id=tool_call_id,
-                tool_name=tool_name,
-                session_id=session_id,
-                policy=_use_policy,
-                estimated_input_tokens=call_input_tokens,
-                model_class=call_model_class,
-                acting_identity=call_acting_identity,
-            )
-            if not reservation.approved:
-                reason = (
-                    f"5D {reservation.reason_code} ({tool_name}): "
-                    f"projected spend would exceed max_session_budget_tokens"
-                )
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-budget-block", _use_policy
-                )
-                if on_block:
-                    return (await on_block(reason)) if inspect.iscoroutinefunction(on_block) else on_block(reason)
-                raise BudgetExceededError(reason)
-
-            scan_finding = _scan_tool_input(
-                tool_name,
-                tool_input,
-                (
-                    _semantic_review_patterns
-                    if policy is None
-                    else _flatten_semantic_review_patterns(
-                        _use_policy.semantic_review_patterns
-                    )
-                ),
-            )
-            if scan_finding:
-                reason = f"5D input block: {scan_finding[1]}"
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                _log_unscored_block(
-                    _use_log, tool_name, reason, session_id, "gate-input-block", _use_policy
-                )
-                if on_block:
-                    return (
-                        (await on_block(reason))
-                        if inspect.iscoroutinefunction(on_block)
-                        else on_block(reason)
-                    )
-                raise BandBlockError(reason)
-
-            destination_check = check_destination_policy(tool_name, tool_input)
-            if destination_check and destination_check.decision == "block":
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                # O3-sibling (async): same as the sync @gate path — audit the
-                # destination-input denial once before the return/raise, since
-                # both happen before the score-time log below.
-                _log_unscored_block(
-                    _use_log, tool_name, destination_check.reason, session_id,
-                    "gate-input-block", _use_policy
-                )
-                if on_block:
-                    return (await on_block(destination_check.reason)) if inspect.iscoroutinefunction(on_block) else on_block(destination_check.reason)
-                raise DestinationBlockError(destination_check.reason)
-
-            action = classify_tool_call(
-                tool_name=tool_name,
-                tool_input=tool_input,
-                policy=_use_policy,
-                autonomy_context=autonomy_context,
-                source="gate-decorator",
-            )
-            if call_acting_identity is not None:
-                action.acting_identity = call_acting_identity
-
-            result = score(action, _use_policy)
-            # Retry budget. Counted after scoring so the fingerprint is the one the decision
-            # log records, and enforced BEFORE the action runs. Denial is a refusal like any
-            # other: nothing executed, and the reservation is rolled back.
-            _retry_n = _record_attempt(session_id, result.action.tool_name,
-                                       result.action.tool_input_hash)
-            # 🔴 Fill `retry_count`, which was declared on ScoredAction, serialised into the CLI
-            # JSON and the LangGraph state as a constant 0, and never written. A field that is
-            # always 0 in an evidence surface is a false zero, not a missing value.
-            result.retry_count = _retry_n
-            _budget = getattr(_use_policy, "retry_budget", None)
-            _retry_reason = (
-                f"5D retry budget: attempt {_retry_n} at this action in this session exceeds "
-                f"retry_budget={_budget}"
-                if _budget is not None and _retry_n > _budget else None)
-            if _retry_reason:
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                _use_log.log(result, config_hash=_use_policy.content_hash(),
-                             policy_preset=_use_policy.preset_name)
-                if on_block:
-                    return on_block(_retry_reason)
-                raise RetryBudgetExceededError(_retry_reason)
-            if session_id:
-                _apply_drift(result, session_id, _use_policy)
-            # Bind the decision to the policy that produced it. Without these two the
-            # record cannot answer "which policy was in force, and which posture was
-            # declared", which is the first question asked after an incident.
-            _use_log.log(
-                result,
-                config_hash=_use_policy.content_hash(),
-                policy_preset=_use_policy.preset_name,
-            )
-
-            if _event_channel is not None:
-                _event_channel.emit_risk_decision(
-                    session_id=session_id,
-                    scored_action=result,
-                    acting_identity=call_acting_identity,
-                )
-
-            if result.band == Band.RED:
-                reason = f"5D RED ({result.band}): {result.rationale}"
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                if on_block:
-                    return (await on_block(reason)) if inspect.iscoroutinefunction(on_block) else on_block(reason)
-                raise BandBlockError(reason)
-
-            if result.band == Band.ORANGE:
-                reason = f"5D ORANGE ({result.band}): {result.rationale}"
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].cancel_reservation(tool_call_id)
-                if on_block:
-                    return (await on_block(reason)) if inspect.iscoroutinefunction(on_block) else on_block(reason)
-                raise BandBlockError(reason)
-
-            try:
-                if inspect.iscoroutinefunction(fn):
-                    return await fn(*snapshot_args, **snapshot_kwargs)
-                return fn(*snapshot_args, **snapshot_kwargs)
+                return await fn(*step.args, **step.kwargs)
             finally:
-                if session_id and session_id in _budget_accumulators:
-                    _budget_accumulators[session_id].commit_reservation(
-                        tool_call_id, actual_tokens=reservation.reserved_tokens
-                    )
+                step.commit()
 
         return async_wrapper if inspect.iscoroutinefunction(fn) else wrapper
 
