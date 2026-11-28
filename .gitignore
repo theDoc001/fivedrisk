@@ -68,6 +68,8 @@ docs/*
 !docs/release-controls.md
 # Exception: public contract for the non-Python JSON-lines gateway.
 !docs/gateway-protocol.md
+# Scripted tool calls: what the gate sees and what a text scan cannot (0.7.3).
+!docs/scripted-tool-calls.md
 # Exception: FOUR spec docs ship, each re-included by name below. The rest of
 # docs/spec/ (private governance/schema drafts) stays private — do NOT broaden
 # this to docs/spec/** or those private drafts would be published.

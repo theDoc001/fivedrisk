@@ -1,4 +1,4 @@
-"""example_gate.py — the smallest end-to-end fivedrisk demo (framework-neutral).
+"""example_gate.py: the smallest end-to-end fivedrisk demo (framework-neutral).
 
 Run with the interpreter selected by the setup workflow:
     <SELECTED_PYTHON> -I <SKILL_ROOT>/scripts/example_gate.py
@@ -29,7 +29,7 @@ configure(policy_path=_policy or None, log_path=_audit_path or None)
 
 @gate(tool_name="Bash", autonomy_context=2)
 def run_shell(command: str) -> str:
-    """Simulated executor — gated by 5D before it 'runs'. Never touches a real shell."""
+    """Simulated executor, gated by 5D before it 'runs'. Never touches a real shell."""
     return f"[simulated] would execute: {command}"
 
 
@@ -42,7 +42,7 @@ def main() -> None:
         run_shell(command="rm -rf /tmp/some/important/path")
     except FivedriskDenial as exc:
         # @gate raises FivedriskDenial (e.g. BandBlockError) on a block. It does
-        # NOT subclass ValueError — catching ValueError would let a block fall
+        # NOT subclass ValueError: catching ValueError would let a block fall
         # through as a fail-open, so catch the denial base explicitly.
         print(f"blocked: {exc}")
     else:

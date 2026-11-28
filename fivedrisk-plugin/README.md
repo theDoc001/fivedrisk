@@ -17,8 +17,8 @@ the same consultant skill, references, examples, and installation/verification h
 
 | Artifact | Purpose | Enforcement boundary |
 |---|---|---|
-| `fivedrisk-plugin-public-0.7.2.zip` | Hooks-free ChatGPT/Codex public-directory submission candidate | Advisory only; no automatic host enforcement |
-| `fivedrisk-plugin-manual-0.7.2.zip` | Manually reviewed local integration | Includes the reviewed Claude-specific hooks; requires verified runtime setup |
+| `fivedrisk-plugin-public-0.7.3.zip` | Hooks-free ChatGPT/Codex public-directory submission candidate | Advisory only; no automatic host enforcement |
+| `fivedrisk-plugin-manual-0.7.3.zip` | Manually reviewed local integration | Includes the reviewed Claude-specific hooks; requires verified runtime setup |
 
 Skill execution is advisory and does not intercept tool calls. In ChatGPT, Codex, and
 other compatible hosts, installing the public artifact does not install the Python
@@ -45,26 +45,30 @@ Install the advisory setup skill directly from this public repository with the
 [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.7.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.7.3 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
 
 The packaged verifier and manual Claude hook commands require a POSIX environment with
-Bash. Native Windows without WSL is not supported by those scripts in 0.7.2.
+Bash. Native Windows without WSL is not supported by those scripts in 0.7.3.
 
 This installs the consultant skill. It does not install the Python runtime or
 activate a hook in the agent's execution path.
 
 After installing the advisory package in a compatible host, run its setup action or ask:
 “Use fivedrisk-setup to design a 5D risk profile for my agent.” Provide only a redacted
-prompt or goals/boundaries description—never credentials, customer data, or unnecessary
+prompt or goals/boundaries description, never credentials, customer data, or unnecessary
 confidential content. Confirm the extracted facts before generating runtime policy.
 
 For manual hook installation, review `manual/README.md` inside the manual ZIP or the
 [manual integration guide](https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin/manual).
 The source directory contains that manual integration; do not upload the whole directory
-to a public-directory portal. No Claude marketplace entry is claimed.
+to a public-directory portal. A Claude Code marketplace catalog for this plugin, when
+one is published, is the file `.claude-plugin/marketplace.json` at the repository root,
+pinned to a release tag. Set `FIVEDRISK_PYTHON` and `FIVEDRISK_AUDIT_PATH` before you
+enable the plugin: with either one unset, the hooks block every tool call. Run
+`/plugin disable fivedrisk` to turn the plugin off.
 
 Public directory submission still requires publisher-owned listing/privacy information,
 host installation/onboarding checks, and portal review. The manifest does not invent
@@ -72,4 +76,4 @@ privacy/terms URLs or claim that those human publication steps have already happ
 
 ## License
 
-Apache-2.0 — Authored by Loren, March 2026.
+Apache-2.0. Authored by Loren, March 2026.

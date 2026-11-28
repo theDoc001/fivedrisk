@@ -88,6 +88,10 @@ def _scan_content(text: str, patterns: list[tuple[str, str]]) -> Dict[str, int]:
     return bumps
 
 
+# Input keys under which a tool carries a script (see Step 2).
+_CODE_KEYS = ("code", "script")
+
+
 def classify_tool_call(
     tool_name: str,
     tool_input: Dict[str, Any],
@@ -100,7 +104,8 @@ def classify_tool_call(
 
     Steps:
         1. Start from policy's tool baseline for this tool name.
-        2. If Bash, apply bash_overrides + network detection.
+        2. If Bash, apply bash_overrides + network detection to `command`.
+           For any other tool, apply them to a string under `code` or `script`.
         3. Scan full tool_input text for content heuristics
            (D, T, R, E patterns).
         4. Clamp all dimensions to [0, 4].
@@ -141,9 +146,17 @@ def classify_tool_call(
         if name in baseline:
             dims[name] = baseline[name]
 
-    # Step 2: Bash-specific overrides and network detection
+    # Step 2: shell-command overrides and network detection.
+    # Bash carries its command in `command`. A tool that carries a script (any tool
+    # name) carries it in `code` or `script`: a command written out in that text scores
+    # as it does in Bash. This reads the text only. A command that the script builds,
+    # decodes or fetches while it runs is not visible here; gate each nested call where
+    # the host executes it.
     if tool_name == "Bash":
-        command = tool_input.get("command", "")
+        commands = [tool_input.get("command", "")]
+    else:
+        commands = [tool_input[key] for key in _CODE_KEYS if type(tool_input.get(key)) is str]
+    for command in commands:
         bash_bumps = policy.get_bash_overrides(command)
         for dim_name, val in bash_bumps.items():
             if dim_name in dims:

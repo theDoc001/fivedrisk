@@ -21,7 +21,7 @@ thresholds:
 weights:
   # Low-20: aligned to the library DEFAULT_WEIGHTS (policy.py) so the plugin bands
   # match what the docs describe. Previously DS/TP were swapped (DS 1.0 / TP 1.2)
-  # and EI was 1.0, with no rationale — a deployer got different scores than the lib.
+  # and EI was 1.0, with no rationale, so a deployer got different scores than the lib.
   data_sensitivity: 1.2    # DS: highest weight
   tool_privilege: 1.0      # TP: privilege escalation
   reversibility: 1.5       # R: irreversible is always worse

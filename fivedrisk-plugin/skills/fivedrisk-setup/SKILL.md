@@ -11,7 +11,7 @@ description: >
   authoring, adapter wiring, permit/hold/block verification, and recovery.
 license: Apache-2.0
 metadata:
-  version: 0.7.2
+  version: 0.7.3
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
@@ -259,7 +259,7 @@ actual agent path blocks the denied case before its executor runs and records th
 decision. If any check fails, do not report a partial setup as complete.
 
 The packaged verifier requires Bash and a POSIX environment. Native Windows without
-WSL is outside the 0.7.2 script contract.
+WSL is outside the 0.7.3 script contract.
 
 ## Step 4: Failure recovery
 

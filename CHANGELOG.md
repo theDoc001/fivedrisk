@@ -5,6 +5,22 @@ All notable changes to **fivedrisk** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [0.7.3] - 2026-11-28
+
+- Scoring fix: a shell command written out in a script scores as it does in `Bash`. For
+  any tool, a string under `code` or `script` now gets the Bash overrides and the network
+  patterns. Before, the same command scored T4 R4 E2 in `Bash` and T0 R0 E0 inside a
+  script. No dimension is ever lowered by this change, and `command` keeps its Bash-only
+  meaning for other tools.
+- Stated limit: the script is read as text. A command that a script builds, decodes or
+  fetches while it runs is not seen, and tests named `known_limit_*` pin that. Gate each
+  nested call where the host executes it. See `docs/scripted-tool-calls.md`, which also
+  gives an opt-in floor rule that holds every call to a code tool for approval.
+- Plugin listing metadata for the Claude plugin manifest: documentation link, support
+  link and icon. Plugin README states the setup-first rule for the hooks.
+- Shipped plugin text no longer uses the em dash character.
+- Plugin manifests, release ZIP names, and install references move to 0.7.3.
+
 ## [0.7.2] - 2026-10-25
 
 - Setup skill copy rewritten for production hardening: deterministic red lines, optional

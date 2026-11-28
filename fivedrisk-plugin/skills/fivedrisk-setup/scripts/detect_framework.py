@@ -1,4 +1,4 @@
-"""detect_framework.py — tell the operator which 5D adapter to wire.
+"""detect_framework.py: tell the operator which 5D adapter to wire.
 
 Probes which agent frameworks are importable in the current environment and, for
 each, prints the matching fivedrisk adapter import + a one-line wiring snippet. The
@@ -52,7 +52,7 @@ ADAPTERS: List[Adapter] = [
             "from fivedrisk.langgraph_node import fivedrisk_gate_node",
             "graph.add_node('fivedrisk_gate', lambda state: fivedrisk_gate_node(state, policy=policy, log=audit_log))"),
     Adapter("__claude_code__", "Claude Code (CLI hook)",
-            "# no import — separate manual host integration; public skill is advisory",
+            "# no import: separate manual host integration; public skill is advisory",
             "Review https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin/manual", node=True),
     Adapter("__vercel__", "Vercel AI SDK (Node)",
             'import { FivedriskGateway, guardVercelTool } from "fivedrisk-gateway";',
@@ -106,7 +106,7 @@ def _fmt(row: dict) -> str:
 def main() -> int:
     rows = detect()
     any_py = any(r["installed"] for r in rows if not r["node"])
-    print("5D adapter coverage — wire the one that matches your stack:\n")
+    print("5D adapter coverage: wire the one that matches your stack:\n")
     print("First load an explicit policy and audit log as `policy` and `audit_log`;")
     print("see references/adapters.md. Factory defaults are not deployment configuration.\n")
     for row in rows:
@@ -121,7 +121,7 @@ def main() -> int:
     )
     print()
     if not any_py:
-        print("No Python agent framework detected. That's fine — you can still use the")
+        print("No Python agent framework detected. That's fine: you can still use the")
         print(f"`@gate` decorator, the CLI (`{shell_python} -I -m fivedrisk._bootstrap score`), or the")
         print("Node client for Vercel/Genkit or the generic gateway above.")
     return 0

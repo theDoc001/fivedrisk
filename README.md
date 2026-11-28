@@ -117,7 +117,7 @@ Install the advisory setup skill directly from this public repository with the
 [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.7.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.7.3 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
@@ -148,6 +148,8 @@ Python `configure()` is also outside this surface. See the complete
 | Claude structured hook | yes | from payload | unsupported policies block | not provided | required CLI/configured path |
 
 ---
+
+Scripted tool calls (a model-written script that makes many calls): see [what the gate sees](docs/scripted-tool-calls.md), including what a text scan of the script cannot see.
 
 ## What it scores
 

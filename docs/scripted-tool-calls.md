@@ -1,0 +1,32 @@
+# Scripted tool calls: what the gate sees
+
+Some agent hosts let the model write one script that makes many tool calls. This page says what fivedrisk scores in that case, and what it cannot see.
+
+## Three places a call can be scored
+
+| Where | What fivedrisk sees | Strength |
+|---|---|---|
+| Each nested call, where the host runs it | The real tool name and the real arguments, after the script has built them | The control to rely on |
+| The script, as text | A command that is written out in the script | A second, weaker signal |
+| The code tool, by name | Nothing about the content: a rule you write holds every call to that tool | A floor for hosts that run code directly |
+
+## Each nested call
+Put the gate where each call executes. A gate on the host side of a tool function scores every call that reaches the function, whoever wrote the call. In a host that sends each call from a script back through its tool hooks, the hook scores each nested call under the tool's usual name. Check your host's documentation, then test it: run a script that makes one call the policy must stop, and read the decision log.
+
+## The script as text
+From 0.7.3, a shell command written out in a `code` or `script` field scores as it does in `Bash`. This reads the text of the script and nothing else.
+
+The text scan does not see a command that the script builds, decodes or fetches while it runs. String concatenation, an encoded string held in a variable, character-by-character assembly and a command read from a tool result all score as harmless text. The tests named `known_limit_*` in `fivedrisk/tests/test_code_carrying_tools.py` pin this. Do not treat the script-level score as protection against a script that hides its commands.
+
+## A floor for a code tool
+If your host's code tool runs processes directly, no nested call exists and the gate sees one opaque action. You can hold every call to that tool for approval with one floor rule. It is not in the default policy, because it asks about every script, harmless ones included.
+
+```yaml
+floor:
+  - id: code-tool-needs-approval
+    tools: {mode: block, values: [REPL]}
+    band: ORANGE
+    reason: a script can build its commands while it runs, so every call to this tool is held for approval
+```
+
+Replace `REPL` with the name your host gives its code tool. A sandbox for the code tool is a separate control and this rule does not replace it.
