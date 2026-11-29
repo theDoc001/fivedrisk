@@ -45,7 +45,7 @@ Full per-technique mapping is forthcoming as part of v0.6.0 work. This subset sh
 
 | ATLAS technique | fivedrisk control | Status |
 |---|---|---|
-| AML.T0051 LLM Prompt Injection | scan_input_for_injection, 24 regex patterns (override, role-hijack, jailbreak, system-tag, encoded-payload, zero-width-chars, exfil-data) | Strong |
+| AML.T0051 LLM Prompt Injection | scan_input_for_injection, regex patterns (override, role-hijack, jailbreak, system-tag, encoded-payload, exfil-data); from 0.8.0 tool input is also scanned in a normalized copy with invisible characters removed. The zero-width-chars pattern fires only when the scanner is called directly on text | Strong |
 | AML.T0051.000 Direct Prompt Injection | Same as above | Strong |
 | AML.T0051.001 Indirect Prompt Injection | scan_retrieved_content runs same patterns on WebFetch/WebSearch/Read outputs | Strong |
 | AML.T0050 Command and Scripting Interpreter | classifier flags subprocess.*, os.system, os.popen, os.exec patterns; Bash override for rm -rf, git push --force, docker | Strong |
@@ -55,13 +55,13 @@ Full per-technique mapping is forthcoming as part of v0.6.0 work. This subset sh
 | AML.T0049 Tool Misuse | tool_privilege dimension; @gate decorator scores every tool call across all 5 dimensions before execution | Strong |
 | AML.T0024 Exfiltration via ML Inference API | output leakage scanner detects exfiltration patterns in model outputs | Strong |
 | AML.T0058 Publish Hallucinated Entities | scope-limited: fivedrisk does not validate model outputs for factual accuracy. Out of scope |
-| AML.T0064 Cascading | Markov SafetyDrift detects compositional risk escalation across action sequences | Strong |
+| AML.T0064 Cascading | Session drift raises later actions in a session after it reaches sensitive data or a high band. It does not detect a sequence or a composition, and no detection rate is measured | Partial |
 
 ---
 
 ## What "Strong" and "Partial" actually mean
 
-**Strong**: there is a dedicated control surface AND existing tests exercise that surface (under markers like `llm01_prompt_injection`, `safety_drift`, etc. from the OWASP LLM Top 10 doc). v0.6.0 will add `atlas_t*` markers to those existing tests.
+**Strong**: there is a dedicated control surface AND existing tests exercise that surface (under markers like `llm01_prompt_injection`, `safety_drift`, etc. from the OWASP LLM Top 10 doc). The `atlas_t*` markers are on the tests in `fivedrisk/tests/test_atlas_coverage.py`.
 
 **Partial**: there is a control surface but coverage is narrower than the full ATLAS technique surface. New tests will land in v0.6.0.
 
@@ -82,7 +82,7 @@ Markers are registered in `pyproject.toml`. Run any technique:
 ```bash
 pytest -m atlas_t0051        # all LLM Prompt Injection sub-techniques
 pytest -m atlas_t0051_001    # Indirect prompt injection only
-pytest -m atlas_t0064        # Cascading compositional failure
+pytest -m atlas_t0064        # Cascading: session drift
 pytest -m atlas_t0057        # LLM Data Leakage
 ```
 

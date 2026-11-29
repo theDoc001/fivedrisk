@@ -22,7 +22,7 @@ pytest -m llm02_insecure_output --collect-only -q
 
 | OWASP item | Status | fivedrisk control | Test marker | Tests |
 |---|---|---|---|---|
-| LLM01 Prompt Injection | Strong | Input scanner (24 patterns), pre-tool hook blocking, injection benchmark suite | `llm01_prompt_injection` | 40 |
+| LLM01 Prompt Injection | Strong | Input scanner (regex patterns; from 0.8.0 it also reads a normalized copy of the input), pre-tool hook blocking, injection benchmark suite | `llm01_prompt_injection` | 40 |
 | LLM02 Insecure Output Handling | Strong | Output scanner, post-tool leakage block, egress benchmark suite | `llm02_insecure_output` | 40 |
 | LLM03 Training Data Poisoning | Out of scope | Training-time concern, not addressed at runtime | n/a | n/a |
 | LLM04 Model Denial of Service | Partial | Sliding-window rate limiter, burst limiter, HITL queue depth limiter | `llm04_model_dos` | 5 |
@@ -37,7 +37,7 @@ pytest -m llm02_insecure_output --collect-only -q
 
 | Category | Status | Control | Marker | Tests |
 |---|---|---|---|---|
-| Compositional / sequence drift | Strong | Markov chain over (data exposure tier × activity risk tier), 16-state, absorption-probability escalation. Catches sequences that score GREEN individually but compose to RED. | `safety_drift` | 55 |
+| Session drift | Partial | Per session id, in one process: a high-water mark of data sensitivity and band, read through a fixed 4 by 4 table, raises later actions to ORANGE or RED. It does not follow data between calls or look at order. It keeps no state across processes. No detection rate for sequence attacks is measured. | `safety_drift` | 57 |
 
 ---
 

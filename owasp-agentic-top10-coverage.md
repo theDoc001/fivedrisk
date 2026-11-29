@@ -15,16 +15,16 @@
 
 | ASI item | Status | fivedrisk control | Test marker |
 |---|---|---|---|
-| ASI01 Agent Goal Hijack | Strong | Input scanner (24 patterns covering instruction overrides, role hijacks, system-tag injection, jailbreak markers, exfiltration prompts), Markov drift detects compositional goal drift | `asi01_goal_hijack` |
+| ASI01 Agent Goal Hijack | Strong | Input scanner (regex patterns for instruction overrides, role hijacks, system-tag injection, jailbreak markers, exfiltration prompts). From 0.8.0 it also reads a normalized copy of the input | `asi01_goal_hijack` |
 | ASI02 Tool Misuse and Exploitation | Strong | `@gate` decorator scores every tool call across all 5 dimensions, tool_privilege content heuristics (subprocess, chmod, sudo, IAM, kubectl), Bash overrides for destructive commands | `asi02_tool_misuse` |
 | ASI03 Identity and Privilege Abuse | Partial | tool_privilege dimension, agent_identity passthrough in audit log, policy floor rules. Cryptographic identity validation and identity-aware policy hooks are post-OSS scope | `asi03_identity_abuse` |
 | ASI04 Agentic Supply Chain Vulnerabilities | Partial | Destination policy (allowlist/denylist) for outbound endpoints, classifier flags pip install / docker / npm publish. Full MCP-registry-trust and package-pin verification are out of scope | `asi04_supply_chain` |
 | ASI05 Unexpected Code Execution | Strong | Classifier heuristics for subprocess/exec/system calls, Bash overrides for rm -rf / docker / git push --force, `@gate` blocks RED-band actions before execution | `asi05_code_execution` |
 | ASI06 Context Management and Retrieval Manipulation | Strong | `scan_retrieved_content()` runs injection-pattern detection on retrieved content before it enters context, RETRIEVAL_TOOLS frozenset flags WebFetch/WebSearch/Read outputs for scanning | `asi06_context_manipulation` |
 | ASI07 Insecure Inter-Agent Communication | Partial | agent_identity passthrough on every audited action enables SOC/SIEM correlation, audit log records source per action. Cryptographic message integrity, mutual auth, and policy on inter-agent message contracts are post-OSS scope | `asi07_inter_agent_comm` |
-| ASI08 Cascading Failures | Strong | Markov SafetyDrift (16-state, 4×4) detects session-level escalation across compositional action sequences, SessionAccumulator O(1) counter-based drift tracking as light alternative, absorption-probability escalation bumps the next action's band when sequence trends dangerous | `asi08_cascading` |
+| ASI08 Cascading Failures | Partial | Session drift (a 16-state Markov high-water mark) raises later actions in a session to ORANGE or RED after it reaches sensitive data or a high band. SessionAccumulator is a counter-based alternative. Neither follows data between calls or looks at order, and neither keeps state across processes. No detection rate is measured. | `asi08_cascading` |
 | ASI09 Human-Agent Trust Exploitation | Partial | HITL card mechanism gives reviewers full 5D context, autonomy_context dimension tracks oversight state, AutonomySignals derives autonomy from session state. Trust modeling between human reviewer and agent over time is out of scope | `asi09_trust_exploit` |
-| ASI10 Rogue Agents | Partial | Markov drift catches behavioral deviation from baseline, output leakage scanner detects injection-echo (corrupted-model signal), policy floor rules enforce hard limits regardless of score. Detection of subtle long-term drift across sessions is out of scope | `asi10_rogue_agent` |
+| ASI10 Rogue Agents | Partial | session drift raises later actions after a session reaches sensitive data or a high band (it keeps no baseline), output leakage scanner detects injection-echo (corrupted-model signal), policy floor rules enforce hard limits regardless of score. Detection of subtle long-term drift across sessions is out of scope | `asi10_rogue_agent` |
 
 ---
 
