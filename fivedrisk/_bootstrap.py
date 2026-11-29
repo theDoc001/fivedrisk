@@ -14,10 +14,9 @@ def _verified_distribution() -> tuple[str, Path]:
     """Return the supported version and package root, or raise before dispatch."""
     distribution = metadata.distribution("fivedrisk")
     version = distribution.version
-    match = re.fullmatch(r"0\.7\.(\d+)", version)
-    if match is None or int(match.group(1)) < 1:
+    if re.fullmatch(r"0\.8\.\d+", version) is None:
         raise RuntimeError(
-            f"unsupported fivedrisk version {version!r}; require stable >=0.7.1,<0.8.0"
+            f"unsupported fivedrisk version {version!r}; require stable >=0.8.0,<0.9.0"
         )
     if __version__ != version:
         raise RuntimeError(

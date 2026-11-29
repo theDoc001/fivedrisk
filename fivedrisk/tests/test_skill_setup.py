@@ -201,7 +201,7 @@ def test_skill_manifest_uses_supported_frontmatter_and_five_ordered_phases():
         if (match := re.match(r"^([a-z][a-z0-9_-]*):", line))
     }
     assert top_level <= {"name", "description", "license", "metadata"}
-    assert "  version: 0.7.3" in frontmatter
+    assert "  version: 0.8.0" in frontmatter
 
     phases = [
         "## Step 0: Deployment consultation",
@@ -555,7 +555,7 @@ def test_skill_stops_when_distribution_installation_is_unavailable():
     assert "moving ref such as `main`" in text
     assert "Never\nsilently substitute VCS or latest-main" in text
     assert "metadata.version` is the setup-skill artifact version" in text
-    assert "fivedrisk>=0.7.1,<0.8.0" in text
+    assert "fivedrisk>=0.8.0,<0.9.0" in text
     assert "verifier enforces the same compatibility\nwindow" in text
     assert "does not verify RECORD hashes, all\ninstalled files" in text
     assert "user approval, repository trust, or commit/ref approval history" in text
@@ -595,9 +595,9 @@ def test_instruction_population_gate_has_controlled_red_fixtures(tmp_path, relat
 
 
 @pytest.mark.parametrize("content", [
-    '"$PYTHON_BIN" -m pip install "fivedrisk>=0.7.1,<0.8.0"',
+    '"$PYTHON_BIN" -m pip install "fivedrisk>=0.8.0,<0.9.0"',
     '"$PYTHON_BIN" -I -m fivedrisk._bootstrap validate policy.yaml',
-    '<SELECTED_PYTHON> -m pip install "fivedrisk>=0.7.1,<0.8.0"',
+    '<SELECTED_PYTHON> -m pip install "fivedrisk>=0.8.0,<0.9.0"',
 ])
 def test_instruction_population_gate_accepts_selected_interpreter(content, tmp_path):
     target = tmp_path / "reference.md"
@@ -676,7 +676,7 @@ def _run_verify(
 
 
 def _fake_distribution(
-    root: Path, *, editable: bool, with_metadata: bool = True, version: str = "0.7.1"
+    root: Path, *, editable: bool, with_metadata: bool = True, version: str = "0.8.0"
 ) -> None:
     package = root / "fivedrisk"
     package.mkdir()
@@ -711,11 +711,12 @@ def _fake_distribution(
 @pytest.mark.parametrize(("version", "accepted"), [
     ("0.1.0", False),
     ("0.6.0", False),
-    ("0.7.0rc1", False),
-    ("0.7.0", False),
-    ("0.7.1", True),
-    ("0.7.9", True),
-    ("0.8.0", False),
+    ("0.7.1", False),
+    ("0.7.9", False),
+    ("0.8.0rc1", False),
+    ("0.8.0", True),
+    ("0.8.7", True),
+    ("0.9.0", False),
 ])
 def test_verify_install_enforces_supported_stable_version(tmp_path, version, accepted):
     env_dir = tmp_path / "version env"

@@ -113,12 +113,22 @@ test("transport (b): wrong protocol_version → block", need, async () => {
   assert.equal(v.sentinel, "block");
 });
 for (const mode of ["missing-protocol", "missing-engine", "wrong-engine", "missing-version",
-                    "old-version", "prerelease-version", "future-version"]) {
+                    "old-version", "previous-minor-version", "prerelease-version",
+                    "future-version"]) {
   test(`transport: unsupported handshake ${mode} → block`, need, async () => {
     const v = await expectBlock(mode);
     assert.equal(v.sentinel, "block");
   });
 }
+test("transport: a later 0.8 patch version (0.8.7) is accepted", need, async () => {
+  const g = gw("patch-version");
+  try {
+    const v = await g.score({ toolName: "Read", toolInput: { file_path: "/tmp/a" } });
+    assert.equal(v.blocked, false, JSON.stringify(v));
+  } finally {
+    g.close();
+  }
+});
 test("transport (c): gateway exits mid-request → block", need, async () => {
   await expectBlock("exit-midrequest");
 });
@@ -225,7 +235,8 @@ test("closed gateway → block, never reject", need, async () => {
 });
 test("score never REJECTS on any hostile mode (Promise resolves to block)", need, async () => {
   for (const mode of ["bad-protocol", "missing-protocol", "missing-engine", "wrong-engine",
-                      "missing-version", "old-version", "prerelease-version", "future-version",
+                      "missing-version", "old-version", "previous-minor-version",
+                      "prerelease-version", "future-version",
                       "exit-midrequest", "error", "malformed", "unknown-band", "wrong-id"]) {
     const g = gw(mode);
     try {

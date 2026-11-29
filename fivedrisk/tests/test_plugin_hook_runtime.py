@@ -125,11 +125,12 @@ def test_interpreter_without_fivedrisk_blocks(tmp_path):
 @pytest.mark.parametrize(("version", "accepted"), [
     ("0.1.0", False),
     ("0.6.0", False),
-    ("0.7.0rc1", False),
-    ("0.7.0", False),
-    ("0.7.1", True),
-    ("0.7.9", True),
-    ("0.8.0", False),
+    ("0.7.1", False),
+    ("0.7.9", False),
+    ("0.8.0rc1", False),
+    ("0.8.0", True),
+    ("0.8.7", True),
+    ("0.9.0", False),
 ])
 def test_hook_launcher_enforces_stable_supported_version(tmp_path, version, accepted):
     python = _make_fake_environment(tmp_path / "version env", version)
@@ -195,7 +196,7 @@ def test_malformed_hook_input_is_converted_to_blocking_exit_2(tmp_path, phase):
     ("PostToolUse", '{"decision":"block","reason":"leak","hookSpecificOutput":{"hookEventName":"PostToolUse"}}'),
 ])
 def test_hook_launcher_rejects_invalid_or_ambiguous_child_output(tmp_path, phase, child_output):
-    python = _make_fake_environment(tmp_path / "fake env", "0.7.1")
+    python = _make_fake_environment(tmp_path / "fake env", "0.8.0")
     out = _run_hook(
         phase, {"tool_name": "Read", "tool_input": {}}, tmp_path,
         env_updates={
@@ -215,7 +216,7 @@ def test_hook_launcher_rejects_invalid_or_ambiguous_child_output(tmp_path, phase
     ("PostToolUse", '{"decision":"block","reason":"leak"}', "block"),
 ])
 def test_hook_launcher_canonicalizes_valid_child_output(tmp_path, phase, child_output, expected):
-    python = _make_fake_environment(tmp_path / "fake env", "0.7.1")
+    python = _make_fake_environment(tmp_path / "fake env", "0.8.0")
     out = _run_hook(
         phase, {"tool_name": "Read", "tool_input": {}}, tmp_path,
         env_updates={
@@ -268,7 +269,7 @@ def test_isolated_bootstrap_ignores_hostile_cwd_and_pythonpath_shadow(tmp_path):
     marker = tmp_path / "shadow-ran"
     shadow = tmp_path / "fivedrisk"
     shadow.mkdir()
-    (shadow / "__init__.py").write_text('__version__ = "0.7.1"\n')
+    (shadow / "__init__.py").write_text('__version__ = "0.8.0"\n')
     (shadow / "_bootstrap.py").write_text(
         "from pathlib import Path\n"
         f"Path({str(marker)!r}).write_text('ran')\n"

@@ -126,10 +126,9 @@ def main(argv: list[str] | None = None) -> int:
         version = metadata.version("fivedrisk")
     except metadata.PackageNotFoundError:
         return _block("fivedrisk distribution is not installed")
-    version_match = re.fullmatch(r"0\.7\.(\d+)", version)
-    if version_match is None or int(version_match.group(1)) < 1:
+    if re.fullmatch(r"0\.8\.\d+", version) is None:
         return _block(
-            f"unsupported fivedrisk version {version!r}; require stable >=0.7.1,<0.8.0"
+            f"unsupported fivedrisk version {version!r}; require stable >=0.8.0,<0.9.0"
         )
 
     policy_args = _validated_policy_argument(mode)
