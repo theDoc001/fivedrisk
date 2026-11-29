@@ -241,7 +241,8 @@ def test_public_markdown_relative_links_resolve_and_new_reference_is_releasable(
 
 def test_public_docs_make_no_compositional_attack_claim():
     """Session drift is a high-water mark; no measurement backs a sequence-attack claim."""
-    docs = [DEV_DIR / "README.md", *sorted((DEV_DIR / "docs").rglob("*.md"))]
+    docs = [DEV_DIR / "README.md", PKG_DIR / "README.md",
+            *sorted((DEV_DIR / "docs").rglob("*.md"))]
     hits = [str(p.relative_to(DEV_DIR)) for p in docs
             if "compositional attacks" in p.read_text(encoding="utf-8")]
     assert hits == []
@@ -254,6 +255,7 @@ def test_readme_drift_values_match_the_default_table():
     probs = compute_absorption_probabilities(make_default_transition_matrix())
     assert probs[state_to_index(3, 0)] >= 0.3   # data tier 3, GREEN
     assert probs[state_to_index(2, 1)] >= 0.3   # data tier 2, YELLOW
-    readme = (DEV_DIR / "README.md").read_text(encoding="utf-8")
-    assert "## Session drift" in readme
-    assert "No detection rate for sequence attacks is measured or claimed." in readme
+    for readme in (DEV_DIR / "README.md", PKG_DIR / "README.md"):   # the PyPI page is the second
+        text = readme.read_text(encoding="utf-8")
+        assert "## Session drift" in text
+        assert "No detection rate for sequence attacks is measured or claimed." in text

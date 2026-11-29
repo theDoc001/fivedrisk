@@ -74,7 +74,7 @@ markers = [
     "llm06_sensitive_disclosure: tests covering OWASP LLM06 (Sensitive Information Disclosure)",
     "llm07_insecure_plugin: tests covering OWASP LLM07 (Insecure Plugin Design)",
     "llm08_excessive_agency: tests covering OWASP LLM08 (Excessive Agency)",
-    "safety_drift: tests covering compositional / session-level drift (fivedrisk-specific)",
+    "safety_drift: tests covering session drift (fivedrisk-specific)",
     # OWASP Agentic Top 10 coverage markers (see owasp-agentic-top10-coverage.md)
     "asi01_goal_hijack: tests covering ASI01 Agent Goal Hijack",
     "asi02_tool_misuse: tests covering ASI02 Tool Misuse and Exploitation",

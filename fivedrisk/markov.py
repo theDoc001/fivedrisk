@@ -1,7 +1,8 @@
 """SafetyDrift Markov chain utilities and tracker.
 
-This module adds a compact 16-state absorbing Markov model for estimating
-whether a session is drifting toward dangerous compositional behavior.
+A compact 16-state absorbing Markov model over two per-session high-water marks: the
+highest data sensitivity and the highest band reached. See README "Session drift" for what
+it does and does not detect.
 """
 
 from __future__ import annotations

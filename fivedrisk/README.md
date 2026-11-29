@@ -33,7 +33,7 @@ agent action
 
 ### What fivedrisk is
 
-A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, 16-state Markov SafetyDrift for compositional attacks, identity passthrough, NDJSON event stream for SIEM. Think OPA for AI agents.
+A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, session drift (a 16-state Markov high-water mark), identity passthrough, NDJSON event stream for SIEM. Think OPA for AI agents.
 
 ### What fivedrisk is not
 
@@ -97,10 +97,11 @@ fivedrisk is one layer in a defence-in-depth AI governance stack.
 
 ## Features
 
-- **5D scoring engine** — deterministic, ~40µs per action (p50) on M1, no LLM calls
-- **Markov SafetyDrift** — 16-state Markov chain detects cumulative risk across action sequences; catches compositional attacks that individual scoring misses
+- **5D scoring engine**: deterministic, about 60µs per action (p50) on Apple silicon, no LLM calls
+- **Session drift**: raises later actions in a session after it has reached sensitive data or a high band. See [Session drift](#session-drift).
 - **Session accumulator** — O(1) counter-based drift tracking for the common case
-- **Injection scanner** — 24+ regex patterns covering GPT-5/Opus-era evasion (Base64, zero-width Unicode, role hijacks, encoded exec calls)
+- **Injection scanner**: regex patterns for instruction override, role hijack, encoded payloads and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input.
+- **Input normalization**: a `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A copy can raise a band, never lower one; the tool receives the original input. See `docs/input-normalization.md` in the repository, including what it cannot see.
 - **Output leakage scanner** — PII, credentials, crypto keys, injection-echo detection
 - **`@gate` decorator** — wrap any sync or async function with full 5D gating
 - **Agent SDK hooks** — `fivedrisk_pre_tool` / `fivedrisk_post_tool` for Anthropic Agent SDK
@@ -170,9 +171,9 @@ from fivedrisk.langgraph_node import fivedrisk_gate_node
 
 ---
 
-## SafetyDrift — why sequence risk matters
+## Session drift
 
-A single READ of a config file scores GREEN. But 10 GREENs followed by a write to an external API using credentials extracted two steps earlier is a RED sequence. Most tools miss this.
+Each action is scored on its own. Session drift adds one rule on top. In one process, for each session id, it keeps two high-water marks: the highest data sensitivity reached and the highest band reached. A fixed table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. A counter fallback raises one band after fixed counts, for example three distinct data classes. It does not follow data from one call to the next, and it does not look at order. It keeps no state across processes: the Claude Code plugin starts a new process for each call, so drift does not build up there. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
 
 fivedrisk tracks cumulative session state via a **16-state Markov chain** over `(data_exposure_tier × activity_risk_tier)`. When absorption probability into a dangerous state crosses 0.3, the next action is escalated to ORANGE. At 0.7, it's escalated to RED.
 
@@ -229,19 +230,20 @@ Deployment profiles can add `semantic_review_patterns` to escalate content class
 
 ## Performance
 
-Measured on Apple M1, single-thread. Reproducible from `benchmarks/bench_minimal.py`.
+Measured on 2026-11-29 on Apple silicon (arm64, macOS), CPython 3.14.6, single-thread. Reproducible from `benchmarks/bench_minimal.py` and `benchmarks/bench_ci.py`.
 
 | Operation | p50 | p99 |
 |---|---|---|
-| **5D core (classify + score)** | **40µs** | **42µs** |
-| Injection scan, 30 char clean | 11µs | 12µs |
-| Injection scan, 3000 char clean | 669µs | 685µs |
-| Leakage scan, 200 char clean | 23µs | 23µs |
-| 5D + injection + leakage scan | 64µs | 65µs |
-| 5D + Markov drift | 43µs | 44µs |
-| 5D + SQLite audit-log write (I/O) | 440µs | 1ms |
-| `@gate` sync overhead (incl. log write) | 439µs | 1.1ms |
-| `@gate` async overhead | 421µs | 660µs |
+| **5D core (classify + score)** | **62µs** | **74µs** |
+| Injection scan, 30 char clean | 17µs | 17µs |
+| Injection scan, 3000 char clean | 1.05ms | 1.11ms |
+| Leakage scan, 200 char clean | 35µs | 44µs |
+| 5D + injection + leakage scan | 100µs | 111µs |
+| 5D + Markov drift | 65µs | 74µs |
+| 5D + SQLite audit-log write (I/O) | 382µs | 948µs |
+| `@gate` sync overhead (incl. log write) | 574µs | 3.0ms |
+| `@gate` async overhead | 574µs | 3.0ms |
+| `decide()`, quoted Bash command, normaliser on / off | 763µs / 575µs | 3.3ms / 1.1ms |
 
 The numbers above are fivedrisk's own. This project publishes no timing for any other tool: measure your chosen semantic scanner on your own traffic.
 

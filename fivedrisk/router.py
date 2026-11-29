@@ -32,9 +32,8 @@ Risk-based routing rules:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
+from typing import Any, Dict, Optional
 
 from .schema import Band, ModelClass, RoutingDecision
 

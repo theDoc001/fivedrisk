@@ -962,9 +962,6 @@ def _resolve_gate_session_id(
         session_id = bound.arguments.get("session_id")
         if type(session_id) is str and session_id:
             return session_id
-
-    if _require_session_id:
-        return None
     return None
 
 
