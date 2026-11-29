@@ -62,8 +62,8 @@ when scored code, benchmarks, or `pyproject.toml` change.
 3. Create and push an annotated tag on that commit during an open window:
 
 ```bash
-git tag -a v0.7.3 -m "fivedrisk 0.7.3"
-git push origin v0.7.3
+git tag -a v0.8.0 -m "fivedrisk 0.8.0"
+git push origin v0.8.0
 ```
 
 4. **Publish release** starts from the tag. The owner approves the `release`

@@ -820,7 +820,7 @@ class AxisPredicate:
     negate_cues: tuple[str, ...] = ()  # cue tokens that suppress a nearby pattern hit
 
 
-#: Fields added after 0.7.3, left out of `Policy.content_hash` while they hold their default, so
+#: Fields added after 0.7.2, left out of `Policy.content_hash` while they hold their default, so
 #: a policy that does not use them keeps the digest it had. Keyed by (class name, field name).
 _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("FieldValuePredicate", "normalize"): ("case", "space"),

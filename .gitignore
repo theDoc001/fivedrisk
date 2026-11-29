@@ -68,7 +68,7 @@ docs/*
 !docs/release-controls.md
 # Exception: public contract for the non-Python JSON-lines gateway.
 !docs/gateway-protocol.md
-# Scripted tool calls: what the gate sees and what a text scan cannot (0.7.3).
+# Scripted tool calls: what the gate sees and what a text scan cannot (0.8.0).
 !docs/scripted-tool-calls.md
 # Request binding: what an in_context rule checks and what it cannot (0.8.0).
 !docs/request-binding.md

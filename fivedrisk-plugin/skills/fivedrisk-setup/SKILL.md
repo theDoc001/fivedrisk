@@ -11,7 +11,7 @@ description: >
   authoring, adapter wiring, permit/hold/block verification, and recovery.
 license: Apache-2.0
 metadata:
-  version: 0.7.3
+  version: 0.8.0
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
@@ -54,7 +54,7 @@ produce the design/instructions and ask the operator to run verification there; 
 claim installation or enforcement was verified remotely.
 
 The frontmatter `metadata.version` is the setup-skill artifact version, not the Python
-package version. This playbook supports stable `fivedrisk>=0.7.1,<0.8.0`; 0.6.x and
+package version. This playbook supports stable `fivedrisk>=0.8.0,<0.9.0`; 0.6.x and
 earlier contain known floor fail-opens. The verifier enforces the same compatibility
 window and rejects prereleases.
 
@@ -136,7 +136,7 @@ The package name is the literal
 upgrade a working installation unless the user requested an upgrade.
 
 ```bash
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.7.1,<0.8.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
 FIVEDRISK_SURFACE=framework PYTHON_BIN="$PYTHON_BIN" \
   bash "$SKILL_ROOT/scripts/verify-install.sh"
 ```
@@ -259,7 +259,7 @@ actual agent path blocks the denied case before its executor runs and records th
 decision. If any check fails, do not report a partial setup as complete.
 
 The packaged verifier requires Bash and a POSIX environment. Native Windows without
-WSL is outside the 0.7.3 script contract.
+WSL is outside the 0.8.0 script contract.
 
 ## Step 4: Failure recovery
 
@@ -287,7 +287,7 @@ would weaken RED/ORANGE handling, stop and ask the user.
 | Every call blocks (all RED) | tool facts are wrong, or a floor rule is scoped too broadly | inspect `"$PYTHON_BIN" -I -m fivedrisk._bootstrap --format json score '<call>'`; correct the deployment facts or floor scope, never broadly weaken thresholds |
 | ORANGE actions never run | framework adapters hold pending human review | implement human review and authorized continuation in the host; the deprecated static flag cannot bypass the hold |
 | Adapter import error at block time | the framework SDK isn't installed | adapters lazy-import their SDK; install it, or use the `@gate` decorator |
-| Manual host integration fails output verification | incompatible payload or runtime | use the matching host-specific guide and supported stable `>=0.7.1,<0.8.0` runtime; do not transplant another host's protocol |
+| Manual host integration fails output verification | incompatible payload or runtime | use the matching host-specific guide and supported stable `>=0.8.0,<0.9.0` runtime; do not transplant another host's protocol |
 | Audit logger warns that fallback is active | configured log path is not writable | stop relying on that path; configure an explicit writable durable path, then reverify |
 
 **Debugging a single decision.** The CLI scores one call and prints the full rationale +

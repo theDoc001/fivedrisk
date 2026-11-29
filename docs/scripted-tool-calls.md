@@ -14,7 +14,7 @@ Some agent hosts let the model write one script that makes many tool calls. This
 Put the gate where each call executes. A gate on the host side of a tool function scores every call that reaches the function, whoever wrote the call. In a host that sends each call from a script back through its tool hooks, the hook scores each nested call under the tool's usual name. In Claude Code 2.1.332 with Code Mode on, we ran this once: the pre-tool hook fired for each call made from a script, under the tool's usual name, and a hook that refused one call stopped that call only. One session is not a guarantee, and the feature is experimental. Check your host's documentation, then test it: run a script that makes one call the policy must stop, and read the decision log.
 
 ## The script as text
-From 0.7.3, a shell command written out in a `code` or `script` field scores as it does in `Bash`. This reads the text of the script and nothing else.
+From 0.8.0, a shell command written out in a `code` or `script` field scores as it does in `Bash`. This reads the text of the script and nothing else.
 
 The scan matches text, not meaning. A harmless script that only mentions a dangerous command, for example in a comment or a string, scores as high as a script that runs it. The same text in a `Bash` command scores the same way. Expect such a script to be held or denied, and keep command text out of comments in scripts that must pass.
 

@@ -12,7 +12,7 @@ Standard output is protocol data only. Read and validate the first line before s
 actions:
 
 ```json
-{"ready":true,"protocol_version":1,"engine":"fivedrisk","engine_version":"0.7.1"}
+{"ready":true,"protocol_version":1,"engine":"fivedrisk","engine_version":"0.8.0"}
 ```
 
 Reject the process unless `ready` is exactly `true`, `protocol_version` is `1`, `engine`

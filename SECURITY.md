@@ -7,7 +7,8 @@ is worth reporting bugs in, so this file says how.
 
 | Version | Supported |
 |---|---|
-| 0.7.1 and later 0.7.x | Yes |
+| 0.8.x | Yes |
+| 0.7.1 and 0.7.2 | No. They have neither the fail-closed plugin launcher nor the input normalizer. Upgrade to 0.8.x. |
 | 0.7.0 | No. Its floor engine contains the four fixes below, but `@gate`, the setup workflow, and the bundled Claude/TypeScript integrations have provenance, receiver/argv trust, score/execute-identity, proxy-execution, package-content, and response-validation defects fixed in 0.7.1. |
 | 0.6.x and earlier | No. See the floor advisory below. |
 
@@ -39,15 +40,15 @@ in full at the top of [CHANGELOG.md](CHANGELOG.md).
   A soft floor listed earlier could swallow a hard red line firing on the same action, so
   list position decided a verdict.
 * **SEC-3, catastrophic operator regexes could hang a RED/ORANGE floor.** The input-size
-  cap was not a regex execution-time bound. Stable 0.7.x rejects mechanically unsafe hard-
+  cap was not a regex execution-time bound. Stable 0.7.1 and later reject mechanically unsafe hard-
   floor regexes during validation and fails closed if direct construction bypasses loading.
 * **SEC-4, token-window negation could suppress a hard-floor match across clauses or
-  sentences.** Stable 0.7.x rejects negation on RED/ORANGE block floors and evaluates a
+  sentences.** Stable 0.7.1 and later reject negation on RED/ORANGE block floors and evaluates a
   directly constructed hard-floor pattern without suppression.
 
 SEC-1 and SEC-2 need no configuration change to be exposed. SEC-3 and SEC-4 apply when an
 operator authors regex or token-window-negation floor controls. In every case, install a
-supported stable release `>=0.7.1,<0.8.0` and validate the policy before enabling the gate.
+supported stable release `>=0.8.0,<0.9.0` and validate the policy before enabling the gate.
 
 ## Reporting a vulnerability
 

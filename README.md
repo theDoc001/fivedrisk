@@ -52,7 +52,7 @@ fivedrisk assesses whether an action is **safe to run** (dangerous, out-of-polic
 
 ```bash
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.7.1,<0.8.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
 "$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
 ```
 
@@ -117,7 +117,7 @@ Install the advisory setup skill directly from this public repository with the
 [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.7.3 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.8.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
@@ -209,11 +209,11 @@ Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_
 
 ```bash
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.7.1,<0.8.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
 "$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
 
 # With LangGraph integration
-"$PYTHON_BIN" -I -m pip install "fivedrisk[langgraph]>=0.7.1,<0.8.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk[langgraph]>=0.8.0,<0.9.0"
 "$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
 ```
 
@@ -627,7 +627,7 @@ The following symbols are stable for the 0.x series. Breaking changes to these r
 
 The framework adapters, the Claude Code hook, and the TypeScript gateway client added in 0.6.0 are stabilising; their entry-point names are expected to hold, but treat them as 0.x-provisional until 1.0.
 
-Everything else (internal modules, undocumented helpers, future modules added in patch versions) may change between minor versions. Pin to a supported patch version (for example `fivedrisk==0.7.1`) if you embed fivedrisk into a downstream project.
+Everything else (internal modules, undocumented helpers, future modules added in patch versions) may change between minor versions. Pin to a supported patch version (for example `fivedrisk==0.8.0`) if you embed fivedrisk into a downstream project.
 
 ---
 
