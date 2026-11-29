@@ -825,9 +825,12 @@ class AxisPredicate:
 _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("FieldValuePredicate", "normalize"): ("case", "space"),
     ("Policy", "script_scan"): "score",
+    ("Policy", "normalize_input"): True,
+    ("Policy", "input_findings"): "record",
 }
 
 SCRIPT_SCAN_MODES = ("score", "ask", "off")
+INPUT_FINDINGS_MODES = ("record", "ask")
 
 
 def _hash_neutral(obj: Any, name: str) -> bool:
@@ -985,6 +988,10 @@ class Policy:
     # How a command written in a script (`code` / `script`, any tool but Bash) scores:
     # score = as in Bash; ask = at most ORANGE from the script text alone; off = not read.
     script_scan: str = "score"
+    # Read a normalized copy of the tool input beside the raw input (deny path only), and
+    # whether a disguise finding alone holds the call (ask) or is only recorded.
+    normalize_input: bool = True
+    input_findings: str = "record"
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -1731,6 +1738,19 @@ def _parse_script_scan(value: Any) -> str:
     return value
 
 
+def _parse_normalize_input(value: Any) -> bool:
+    if type(value) is not bool:
+        raise ValueError(f"normalize_input must be true or false; got {value!r}")
+    return value
+
+
+def _parse_input_findings(value: Any) -> str:
+    if type(value) is not str or value not in INPUT_FINDINGS_MODES:
+        raise ValueError(f"input_findings must be one of {', '.join(INPUT_FINDINGS_MODES)}; "
+                         f"got {value!r}")
+    return value
+
+
 def load_policy(path: Optional[str | Path] = None) -> Policy:
     """Load a Policy from a YAML file, a packaged preset name, or return defaults.
 
@@ -1784,6 +1804,8 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
         },
         retry_budget=raw.get("retry_budget"),
         script_scan=_parse_script_scan(raw.get("script_scan", "score")),
+        normalize_input=_parse_normalize_input(raw.get("normalize_input", True)),
+        input_findings=_parse_input_findings(raw.get("input_findings", "record")),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),
         max_tool_call_budget_tokens=raw.get("max_tool_call_budget_tokens"),

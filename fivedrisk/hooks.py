@@ -67,6 +67,7 @@ from .events import (
 )
 from .logger import DecisionLog
 from .markov import MarkovDriftTracker, make_default_transition_matrix
+from .normalize import text_view
 from .policy import Policy, load_policy
 from .schema import ActingIdentity, Band, PrincipalType
 from .scorer import _route_model, score
@@ -497,7 +498,22 @@ def check_destination_policy(
     return None
 
 
-def scan_input_for_injection(text: str, source: str = "unknown") -> Optional[str]:
+def _first_hit(patterns: Iterable[tuple[str, str]], text: str, normalize: bool) -> Optional[str]:
+    """The first pattern that matches the text, or else its normalized copy."""
+    texts = [text]
+    if normalize:
+        view = text_view(text)[0]
+        if view != text:
+            texts.append(view)
+    for candidate in texts:
+        for pattern, label in patterns:
+            if re.search(pattern, candidate):
+                return f"[{label}] Matched: {pattern[:50]}..."
+    return None
+
+
+def scan_input_for_injection(text: str, source: str = "unknown", *,
+                             normalize: bool = True) -> Optional[str]:
     """Scan raw input text for prompt injection patterns.
 
     Call BEFORE passing any text to an LLM.
@@ -512,31 +528,29 @@ def scan_input_for_injection(text: str, source: str = "unknown") -> Optional[str
     Sources that are generally safe (but can still be scanned):
     - Operator-authored content in a trusted local store
     - Versioned system prompts loaded from trusted configuration
+
+    With `normalize` (the default) a normalized copy of the text is scanned too: invisible
+    characters removed, Unicode compatibility form, spaces folded. A copy only adds a match.
     """
-    for pattern, label in INJECTION_PATTERNS:
-        if re.search(pattern, text):
-            return f"[{label}] Matched: {pattern[:50]}..."
-    return None
+    return _first_hit(INJECTION_PATTERNS, text, normalize)
 
 
-def scan_output_for_leakage(text: str) -> Optional[str]:
+def scan_output_for_leakage(text: str, *, normalize: bool = True) -> Optional[str]:
     """Scan LLM output or tool result for sensitive data or injection echoes.
 
     Call AFTER receiving any LLM response, BEFORE acting on it or returning
     it to the user.
 
     Returns None if clean, or a string describing the match if suspicious.
+    `normalize` as in `scan_input_for_injection`.
     """
-    for pattern, label in EGRESS_PATTERNS:
-        match = re.search(pattern, text)
-        if match:
-            return f"[{label}] Matched: {pattern[:50]}..."
-    return None
+    return _first_hit(EGRESS_PATTERNS, text, normalize)
 
 
-def scan_retrieved_content(text: str, source: str = "retrieved") -> Optional[str]:
+def scan_retrieved_content(text: str, source: str = "retrieved", *,
+                           normalize: bool = True) -> Optional[str]:
     """Scan fetched/read content for indirect prompt-injection instructions."""
-    injection = scan_input_for_injection(text, source=source)
+    injection = scan_input_for_injection(text, source=source, normalize=normalize)
     if injection:
         return f"retrieved-content {injection}"
     return None
@@ -545,18 +559,17 @@ def scan_retrieved_content(text: str, source: str = "retrieved") -> Optional[str
 def scan_semantic_review(
     text: str,
     patterns: Optional[Iterable[tuple[str, str]]] = None,
+    *,
+    normalize: bool = True,
 ) -> Optional[str]:
     """Return a profile semantic-review hit, if configured.
 
     This is deliberately not a broad semantic classifier. It is a
     deployment-profile cue that says: this agent's mission treats this content
-    class as requiring observer/HITL review.
+    class as requiring observer/HITL review. `normalize` as in `scan_input_for_injection`.
     """
     active_patterns = tuple(patterns) if patterns is not None else _semantic_review_patterns
-    for pattern, label in active_patterns:
-        if re.search(pattern, text):
-            return f"[{label}] Matched: {pattern[:50]}..."
-    return None
+    return _first_hit(active_patterns, text, normalize)
 
 
 def _scan_tool_input(
@@ -564,12 +577,15 @@ def _scan_tool_input(
     tool_input: Dict[str, Any],
     semantic_patterns: Iterable[tuple[str, str]] = (),
 ) -> Optional[tuple[str, str]]:
-    """Return a pure pre-score input finding shared by every runtime surface."""
+    """Return a pure pre-score input finding shared by every runtime surface.
+
+    The core calls this once per view of the input, so it reads the text it is given."""
     input_text = str(tool_input)
-    injection = scan_input_for_injection(input_text, source=f"tool:{tool_name}")
+    injection = scan_input_for_injection(input_text, source=f"tool:{tool_name}",
+                                         normalize=False)
     if injection:
         return "injection", f"injection detected in tool input: {injection}"
-    semantic = scan_semantic_review(input_text, patterns=semantic_patterns)
+    semantic = scan_semantic_review(input_text, patterns=semantic_patterns, normalize=False)
     if semantic:
         return "semantic_review", f"semantic review required: {semantic}"
     return None
@@ -1118,16 +1134,18 @@ async def fivedrisk_post_tool(
             result.update(extra)
         return result
 
+    normalize = _policy.normalize_input
     if tool_name in RETRIEVAL_TOOLS:
-        retrieved_injection = scan_retrieved_content(output, source=f"tool:{tool_name}")
+        retrieved_injection = scan_retrieved_content(output, source=f"tool:{tool_name}",
+                                                     normalize=normalize)
         if retrieved_injection:
             return _block(f"5D retrieved-content block: {retrieved_injection}")
 
-    leak = scan_output_for_leakage(output)
+    leak = scan_output_for_leakage(output, normalize=normalize)
     if leak:
         return _block(f"5D egress block: {leak}")
 
-    semantic_review = scan_semantic_review(output)
+    semantic_review = scan_semantic_review(output, normalize=normalize)
     if semantic_review:
         return _block(
             f"5D ASK: semantic review required in tool output: {semantic_review}",

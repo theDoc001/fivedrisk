@@ -275,6 +275,8 @@ _KNOWN_TOP_LEVEL_KEYS = frozenset({
     "max_tool_call_budget_tokens",
     "retry_budget",
     "script_scan",
+    "normalize_input",
+    "input_findings",
 })
 
 # Keys the loader still accepts but which no code path enforces. Declaring one

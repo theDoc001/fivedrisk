@@ -131,8 +131,11 @@ def _pre_change_hash(prev, row) -> str:
 
 def test_a_row_without_call_fields_hashes_as_before(tmp_path):
     log = DecisionLog(tmp_path / "c.db")
-    to_verdict("Read", {"file_path": "a"}, log=log)
-    to_verdict("Bash", {"command": "rm -rf /"}, log=log)
+    # 0.8.0 (spec N6, N9): with the normaliser on, a row sets input_normalization, which is
+    # chained when set. Off, the row carries no field added after 26b08ab.
+    off = Policy(normalize_input=False)
+    to_verdict("Read", {"file_path": "a"}, off, log=log)
+    to_verdict("Bash", {"command": "rm -rf /"}, off, log=log)
     conn = sqlite3.connect(log.path)
     conn.row_factory = sqlite3.Row
     rows = [dict(r) for r in conn.execute("SELECT * FROM decisions ORDER BY id")]

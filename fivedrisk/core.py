@@ -1,8 +1,11 @@
 """One decision core. Every runtime surface turns a tool call into a decision through `decide()`.
 
-Layer order on every surface: validate, session required, admission, input scan, destination
-lists, classify and score, retry count, drift, log. Every return writes exactly one audit row
-before it returns.
+Layer order on every surface: validate, session required, admission, normalize, input scan,
+destination lists, classify and score, normalizer holds, retry count, drift, log. Every return
+writes exactly one audit row before it returns.
+
+The scans, the destination lists and the score read the raw input and each normalized view; a
+view can only raise. What the tool receives, the input hash and the call context stay raw.
 
 `decide`, `Decision`, `Surface` and `Admission` are internal. The public socket is
 `fivedrisk.adapters.to_verdict`.
@@ -18,8 +21,10 @@ from typing import Any, Callable, Dict, Mapping, Optional
 
 from .classifier import classify_tool_call as _default_classify
 from .logger import DecisionLog
+from .normalize import Normalized, normalize_call
 from .policy import Policy
 from .schema import ActingIdentity, Band, ScoredAction
+from .scorer import _BAND_ORDER, _route_model
 from .scorer import _score as _score_with_context
 from .scorer import score as _default_score
 
@@ -256,6 +261,18 @@ class _Call:
         self.context = context
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
+        self.norm: Optional[Normalized] = None
+
+    def inputs(self, tool_input: Dict[str, Any]):
+        """(view name, input): the raw input first, then each normalized view."""
+        yield None, tool_input
+        if self.norm is not None:
+            yield from self.norm.views
+
+    def raised(self, view: Optional[str]) -> None:
+        """Record on the row which view, if any, raised the band."""
+        if self.norm is not None:
+            self.config["input_normalization"] = self.norm.record(view)
 
     def cancel(self) -> None:
         accumulators = self.hooks._budget_accumulators
@@ -332,14 +349,75 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
     blocked = _admit(call, admission)
     if blocked:
         return blocked
-    finding = hooks._scan_tool_input(tool_name, tool_input, semantic_patterns)
-    if finding:
-        return call.block("scan", finding[1], surface.scan_prefix + finding[1],
-                          semantic_review=finding[0] == "semantic_review")
-    check = hooks.check_destination_policy(tool_name, tool_input)
-    if check and check.decision == "block":
-        return call.block("destination", check.reason, destinations=check.destinations)
+    if call.policy.normalize_input:
+        try:
+            call.norm = normalize_call(tool_name, tool_input)
+        except Exception as exc:  # fail closed: a normaliser error is an audited block
+            return call.failed(exc)
+        call.raised(None)
+    for view, value in call.inputs(tool_input):
+        try:
+            finding = hooks._scan_tool_input(tool_name, value, semantic_patterns)
+            check = None if finding else hooks.check_destination_policy(tool_name, value)
+        except Exception as exc:
+            if view is None:
+                raise
+            return call.failed(exc)
+        if finding:
+            call.raised(view)
+            return call.block("scan", finding[1], surface.scan_prefix + finding[1],
+                              semantic_review=finding[0] == "semantic_review")
+        if check and check.decision == "block":
+            call.raised(view)
+            return call.block("destination", check.reason, destinations=check.destinations)
     return None
+
+
+def _score_input(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
+                 admission: Optional[Admission], classify: Callable[..., Any],
+                 score: Callable[..., ScoredAction]) -> ScoredAction:
+    action = classify(tool_name=call.tool_name, tool_input=tool_input, policy=call.policy,
+                      autonomy_context=autonomy, source=call.surface.name)
+    for key, value in call.trace.items():
+        if value is not None:
+            action.metadata[key] = value
+    if admission is not None and admission.acting_identity is not None:
+        action.acting_identity = admission.acting_identity
+    # No context keeps the renderer's own `score`; a context needs the private path.
+    return (score(action, call.policy) if call.context is None
+            else _score_with_context(action, call.policy, call.context))
+
+
+def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
+                 admission: Optional[Admission], classify: Callable[..., Any],
+                 score: Callable[..., ScoredAction]) -> ScoredAction:
+    """Score the raw input and each view; the highest band wins and a tie goes to raw."""
+    best_view, best = None, None
+    for view, value in call.inputs(tool_input):
+        scored = _score_input(call, value, autonomy, admission, classify, score)
+        if best is None or _BAND_ORDER.index(scored.band) > _BAND_ORDER.index(best.band):
+            best_view, best = view, scored
+    norm = call.norm
+    if best_view is not None and norm is not None:
+        best.action.tool_input = tool_input  # the row and the retry count read the raw input
+        best.rationale += (f" [normalized view: {best_view}; findings: "
+                           f"{', '.join(norm.findings) or 'none'}]")
+        call.raised(best_view)
+    if norm is not None and norm.bound:
+        _hold(best, call.policy, "normalizer_bound: the input is past a normalizer limit "
+                                 "(1,000,000 characters, nesting 32, or a Bash command over "
+                                 "100,000 characters or past its expansion limits)")
+    elif norm is not None and norm.findings and call.policy.input_findings == "ask":
+        _hold(best, call.policy, f"input_findings=ask: {', '.join(norm.findings)}")
+    return best
+
+
+def _hold(scored: ScoredAction, policy: Policy, note: str) -> None:
+    """Raise to at least ORANGE and say why. Never lowers."""
+    if _BAND_ORDER.index(scored.band) < _BAND_ORDER.index(Band.ORANGE):
+        scored.band = Band.ORANGE
+        scored.routing = _route_model(Band.ORANGE, scored.action.data_class, policy=policy)
+    scored.rationale += f" [{note}; held at ORANGE or above]"
 
 
 def decide(
@@ -374,19 +452,7 @@ def decide(
     if blocked:
         return blocked
     try:
-        action = classify(tool_name=tool_name, tool_input=tool_input, policy=policy,
-                          autonomy_context=autonomy, source=surface.name)
-    except Exception as exc:
-        return call.failed(exc)
-    for key, value in call.trace.items():
-        if value is not None:
-            action.metadata[key] = value
-    if admission is not None and admission.acting_identity is not None:
-        action.acting_identity = admission.acting_identity
-    try:
-        # No context keeps the renderer's own `score`; a context needs the private path.
-        scored = (score(action, policy) if context is None
-                  else _score_with_context(action, policy, context))
+        scored = _score_views(call, tool_input, autonomy, admission, classify, score)
     except Exception as exc:
         return call.failed(exc)
 

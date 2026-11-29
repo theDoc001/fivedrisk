@@ -84,7 +84,10 @@ CREATE TABLE IF NOT EXISTS decisions (
     call_id TEXT,
     call_origin TEXT,
     -- sha256 of the CallContext a request-binding rule read; the context text is never stored.
-    context_hash TEXT
+    context_hash TEXT,
+    -- What the input normaliser found and which normalized copy raised the band (JSON).
+    -- NULL when the policy turns it off and on rows blocked before it ran.
+    input_normalization TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_decisions_band ON decisions(band);
@@ -226,6 +229,7 @@ class DecisionLog:
         ("policy_preset", "TEXT"),
         ("prev_hash", "TEXT"), ("record_hash", "TEXT"),
         ("call_id", "TEXT"), ("call_origin", "TEXT"), ("context_hash", "TEXT"),
+        ("input_normalization", "TEXT"),
     )
 
     #: What a pre-0.7.0 row cannot answer, in the words a reader needs. Exposed as an
@@ -287,7 +291,7 @@ class DecisionLog:
     #: hashes exactly as it did before they existed, so an older log still verifies; a value
     #: set at write time cannot later be edited or nulled without breaking the chain.
     #: `metadata` stays outside the chain: adding it would change the hash of existing rows.
-    _CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash")
+    _CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash", "input_normalization")
 
     @staticmethod
     def _chain_hash(prev_hash: Optional[str], values: dict) -> str:
@@ -313,6 +317,7 @@ class DecisionLog:
         call_id: Optional[str] = None,
         call_origin: Optional[str] = None,
         context_hash: Optional[str] = None,
+        input_normalization: Optional[str] = None,
     ) -> int:
         """Append a scored action to the log.
 
@@ -365,6 +370,7 @@ class DecisionLog:
                 "call_id": call_id,
                 "call_origin": call_origin,
                 "context_hash": context_hash,
+                "input_normalization": input_normalization,
             }
             prev = conn.execute(
                 "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
@@ -433,6 +439,7 @@ class DecisionLog:
         call_id: Optional[str] = None,
         call_origin: Optional[str] = None,
         context_hash: Optional[str] = None,
+        input_normalization: Optional[str] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -476,6 +483,7 @@ class DecisionLog:
                 "call_id": call_id,
                 "call_origin": call_origin,
                 "context_hash": context_hash,
+                "input_normalization": input_normalization,
             }
             prev = conn.execute(
                 "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
