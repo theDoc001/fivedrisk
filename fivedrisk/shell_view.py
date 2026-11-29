@@ -1,9 +1,7 @@
 """Read one Bash command the way a POSIX shell reads it, without running anything.
 
-Quote removal, `${IFS}` as a space, other expansions as empty, simple brace lists, one round
-of escape decoding in `$'...'` and in `printf` and `echo` arguments, and `$(...)` or a
-backquote pair whose whole body is a literal `printf` or `echo`. Out of scope: assignment,
-arithmetic, `eval`, aliases, decoding pipelines, anything that needs execution.
+Out of scope: assignment, arithmetic, `eval`, aliases, decoding pipelines, and anything that
+needs execution. See docs/input-normalization.md for what each step reads.
 """
 
 from __future__ import annotations
@@ -23,6 +21,7 @@ _TRIGGERS = ("'", '"', "\\", "$", "`", "{")
 _SEPARATORS = frozenset(";|&\n()<>")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _FLAGS = re.compile(r"-[neE]+")
+_CONVERSION = re.compile(r"(%.?)", re.S)
 _SIMPLE = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n", "r": "\r",
            "t": "\t", "v": "\v", "\\": "\\", "'": "'", '"': '"', "?": "?"}
 _ESCAPE = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}"
@@ -30,7 +29,7 @@ _ESCAPE = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}"
 
 
 class _Bound(Exception):
-    pass
+    """A bound was reached: no view, and the call is held."""
 
 
 def _alnum(ch: str) -> bool:
@@ -39,14 +38,10 @@ def _alnum(ch: str) -> bool:
 
 class _State:
     def __init__(self, raw: str) -> None:
-        self.found: set = set()
-        self.substitutions = 0
-        self.depth = 0
+        self.found, self.substitutions, self.depth = set(), 0, 0
         self.budget = GROWTH * len(raw)
         self.no_brace: dict[str, int] = {}
 
-
-# ─── Escapes ─────────────────────────────────────────────────────
 
 def _decode(text: str, st: _State) -> str:
     if "\\" not in text:
@@ -71,18 +66,19 @@ def _decode(text: str, st: _State) -> str:
     return _ESCAPE.sub(one, text)
 
 
-# ─── Brace lists (before every other step, as the shell does) ───
+def _quote_end(s: str, i: int, ansi: bool = False) -> int:
+    """Index of the quote closing the one at s[i]; len(s) if it is not closed."""
+    if s[i] == "'" and not ansi:
+        j = s.find("'", i + 1)
+        return len(s) if j < 0 else j
+    k = i + 1
+    while k < len(s) and s[k] != s[i]:
+        k += 2 if s[k] == "\\" else 1
+    return min(k, len(s))
+
 
 def _skip_quoted(s: str, i: int) -> int:
-    """Index after the quoted part that starts at s[i]; the end of s if it is not closed."""
-    n = len(s)
-    if s[i] == "'" and not (i and s[i - 1] == "$"):
-        j = s.find("'", i + 1)
-        return n if j < 0 else j + 1
-    k = i + 1
-    while k < n and s[k] != s[i]:
-        k += 2 if s[k] == "\\" else 1
-    return min(k + 1, n)
+    return _quote_end(s, i, i > 0 and s[i - 1] == "$") + 1
 
 
 def _brace_pairs(word: str) -> dict[int, int]:
@@ -90,11 +86,8 @@ def _brace_pairs(word: str) -> dict[int, int]:
     pairs, stack, i, n = {}, [], 0, len(word)
     while i < n:
         c = word[i]
-        if c in "'\"":
-            i = _skip_quoted(word, i)
-            continue
-        if c == "\\":
-            i += 2
+        if c in "'\"\\":
+            i = i + 2 if c == "\\" else _skip_quoted(word, i)
             continue
         if c == "{":
             stack.append(i)
@@ -132,17 +125,12 @@ def _expand_word(word: str, spans: list[tuple[int, int]], st: _State) -> str:
     pieces.append(word[last:])
     if any(len(items) > BRACE_ITEMS for items in lists):
         raise _Bound
-    combos = 1
-    for items in lists:
-        combos *= len(items)
-    fixed = sum(map(len, pieces))
-    length = combos * fixed + combos - 1 + sum(
-        sum(map(len, items)) * (combos // len(items)) for items in lists)
-    if length > st.budget:
-        raise _Bound
-    words = []
+    words, size = [], 0
     for choice in itertools.product(*lists):
         words.append(pieces[0] + "".join(c + p for c, p in zip(choice, pieces[1:])))
+        size += len(words[-1]) + 1
+        if size > st.budget:
+            raise _Bound
     return " ".join(words)
 
 
@@ -173,29 +161,20 @@ def _braces(s: str, st: _State) -> str:
                 command_position = True
             i += 1
             start = i
-        elif c in "'\"":
-            i = _skip_quoted(s, i)
-        elif c == "\\":
-            i += 2
         else:
-            i += 1
+            i = i + 2 if c == "\\" else _skip_quoted(s, i) if c in "'\"" else i + 1
     if n > start:
         word_end(n)
     return "".join(out)
 
-
-# ─── Scanner ─────────────────────────────────────────────────────
 
 def _find_close(s: str, i: int) -> int:
     """Index of the `)` closing a substitution whose body starts at s[i]; len(s) if none."""
     depth, n = 1, len(s)
     while i < n:
         c = s[i]
-        if c in "'\"":
-            i = _skip_quoted(s, i)
-            continue
-        if c == "\\":
-            i += 2
+        if c in "'\"\\":
+            i = i + 2 if c == "\\" else _skip_quoted(s, i)
             continue
         if c == "(":
             depth += 1
@@ -207,19 +186,10 @@ def _find_close(s: str, i: int) -> int:
     return n
 
 
-def _find_backquote(s: str, i: int) -> int:
-    n = len(s)
-    while i < n and s[i] != "`":
-        i += 2 if s[i] == "\\" else 1
-    return min(i, n)
-
-
 class _Word:
     def __init__(self) -> None:
-        self.chars: list[str] = []
-        self.marks: list[tuple[str, int]] = []   # (finding, position) between two characters
-        self.literal = True
-        self.started = False
+        # marks: (finding, position) of a quote, backslash or expansion between two characters
+        self.chars, self.marks, self.literal, self.started = [], [], True, False
 
     def mark(self, finding: str) -> None:
         self.marks.append((finding, len(self.chars)))
@@ -227,10 +197,8 @@ class _Word:
 
 
 def _empty_pair(s: str, open_at: int, close_at: int, st: _State) -> None:
-    if close_at == open_at + 1 or (s[open_at] == "$" and close_at == open_at + 2):
-        before = s[open_at - 1] if open_at else ""
-        after = s[close_at + 1] if close_at + 1 < len(s) else ""
-        if (before and _alnum(before)) or (after and _alnum(after)):
+    if close_at - open_at == 1 + (s[open_at] == "$"):
+        if _alnum(s[open_at - 1:open_at] or " ") or _alnum(s[close_at + 1:close_at + 2] or " "):
             st.found.add("shell_quote_in_word")
 
 
@@ -270,7 +238,7 @@ def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
 
 
 def _backquote(s: str, i: int, w: _Word, st: _State) -> int:
-    end = _find_backquote(s, i + 1)
+    end = _quote_end(s, i, ansi=True)
     w.chars.append(_substitute(s[i + 1:end], "`", "`" if end < len(s) else "", st))
     w.literal = False
     return end + 1
@@ -316,42 +284,27 @@ def _scan(s: str, st: _State) -> list:
     i, n = 0, len(s)
     while i < n:
         c = s[i]
-        if c in " \t":
+        if c in " \t" or c in _SEPARATORS:
             flush()
-            segments.append(["space", c])
+            segments.append(["space" if c in " \t" else "sep", c])
             i += 1
-        elif c in _SEPARATORS:
-            flush()
-            segments.append(["sep", c])
-            i += 1
-        elif c == "'":
-            end = s.find("'", i + 1)
-            end = n if end < 0 else end
+        elif c == "'" or s[i:i + 2] == "$'":
+            ansi = c == "$"   # $'...' decodes escapes
+            end = _quote_end(s, i + ansi, ansi)
             _empty_pair(s, i, end, st)
             w.mark("shell_quote_in_word")
-            w.chars.append(s[i + 1:end])
+            body = s[i + 1 + ansi:end]
+            w.chars.append(_decode(body, st) if ansi else body)
             w.mark("shell_quote_in_word")
             i = end + 1
         elif c == '"':
             i = _double(s, i, w, st)
-        elif c == "$" and s[i + 1:i + 2] == "'":
-            end = i + 2
-            while end < n and s[end] != "'":
-                end += 2 if s[end] == "\\" else 1
-            end = min(end, n)
-            _empty_pair(s, i, end, st)
-            w.mark("shell_quote_in_word")
-            w.chars.append(_decode(s[i + 2:end], st))
-            w.mark("shell_quote_in_word")
-            i = end + 1
-        elif c == "$" and s[i + 1:i + 2] == '"':
-            i = _double(s, i + 1, w, st)
         elif c == "$":
-            i = _dollar(s, i, w, st)
+            i = _double(s, i + 1, w, st) if s[i + 1:i + 2] == '"' else _dollar(s, i, w, st)
         elif c == "`":
             i = _backquote(s, i, w, st)
         elif c == "\\":
-            if s[i + 1:i + 2] != "\n":
+            if s[i + 1:i + 2] != "\n":   # backslash-newline drops
                 w.mark("shell_quote_in_word")
                 w.chars.append(s[i + 1:i + 2] or "\\")
             i += 2
@@ -362,33 +315,25 @@ def _scan(s: str, st: _State) -> list:
     return segments
 
 
-# ─── printf, echo, and the view ─────────────────────────────────
-
 def _printf(args: list[str], st: _State) -> Optional[str]:
     if not args:
         return None
     fmt, rest, out, size = _decode(args[0], st), list(args[1:]), [], 0
+    parts = _CONVERSION.split(fmt)            # text, conversion, text, ...
+    if any(p not in ("%s", "%b", "%%") for p in parts[1::2]):
+        return None
+    consumes = any(p != "%%" for p in parts[1::2])
     while True:
-        used, k = 0, 0
-        while k < len(fmt):
-            if fmt[k] != "%":
-                out.append(fmt[k])
-                k += 1
-                continue
-            conv = fmt[k + 1:k + 2]
-            if conv == "%":
-                out.append("%")
-            elif conv in ("s", "b"):
-                arg = rest.pop(0) if rest else ""
-                used += 1
-                out.append(_decode(arg, st) if conv == "b" else arg)
+        for k, part in enumerate(parts):
+            if k % 2 == 0 or part == "%%":
+                out.append(part[1:] if k % 2 else part)
             else:
-                return None
-            k += 2
+                arg = rest.pop(0) if rest else ""
+                out.append(_decode(arg, st) if part == "%b" else arg)
         size += len(fmt)
         if size > st.budget:
             raise _Bound
-        if not rest or not used:
+        if not rest or not consumes:
             return "".join(out)
 
 
@@ -405,11 +350,7 @@ def _resolve(segments: list, st: _State) -> Optional[str]:
     if not words or any(seg[0] != "word" or not seg[2] for seg in words):
         return None
     name, args = words[0][1], [seg[1] for seg in words[1:]]
-    if name == "printf":
-        return _printf(args, st)
-    if name == "echo":
-        return _echo(args, st)
-    return None
+    return {"printf": _printf, "echo": _echo}.get(name, lambda *_: None)(args, st)
 
 
 def _render(segments: list, st: _State) -> str:
