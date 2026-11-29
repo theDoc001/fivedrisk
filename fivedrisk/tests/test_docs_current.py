@@ -330,3 +330,18 @@ def test_readme_command_rules_table_is_generated_from_the_code():
         assert tool.render() in readme, f"{name}: run python -I tools/command_rules_table.py --write"
         for command in tool.NOT_RAISED:
             assert f"| `{command}` | {tool.band(command)} |" in readme
+
+
+F7_SENTENCE = ("a call that is newly held earlier in a session can change which drift rule fires. "
+               "A later call can then be held for approval where 0.7.2 refused it outright. "
+               "It is never allowed.")
+
+
+def test_upgrade_texts_name_the_session_effects_and_the_benchmark_gate():
+    changelog = " ".join((DEV_DIR / "CHANGELOG.md").read_text(encoding="utf-8").split())
+    page = " ".join((DEV_DIR / "docs" / "input-normalization.md").read_text(
+        encoding="utf-8").split())
+    assert F7_SENTENCE in changelog and F7_SENTENCE in page
+    assert "can fail on its slow-tail clause" in changelog
+    assert "prints which clause failed" in changelog
+    assert "a later `cat .env` in the same session is RED" in changelog

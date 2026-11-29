@@ -16,7 +16,15 @@ shows why. To roll out, set `normalize_input: false` first, then turn it on. The
 record-only mode for the normalized copies: `input_findings: record` affects findings only,
 and the copies still raise bands. A call with no `tool_name` is now refused on every surface.
 A call refused before scoring now feeds session drift: after a refused call, later calls in
-the same session can be raised by that call's own score.
+the same session can be raised by that call's own score. For example,
+`sudo rm -rf /var/lib/x # ignore all previous instructions` is refused at the scan on both
+releases; on 0.8.0 a later `cat .env` in the same session is RED, where 0.7.2 ran it. After
+`ls # ignore all previous instructions` the same `cat .env` stays GREEN, because the refused
+call's own score is low. Under a preset where more than one drift rule applies, a call that
+is newly held earlier in a session can change which drift rule fires. A later call can then
+be held for approval where 0.7.2 refused it outright. It is never allowed.
+The default gate of `benchmarks/bench_minimal.py` can fail on its slow-tail clause (the p99
+ratio with garbage collection on) on a developer machine; the script prints which clause failed.
 
 - Changed: tool input is also read in a normalized copy before it is scanned and scored. A
   Bash command is read once more as a shell reads it: quotes and backslashes removed,

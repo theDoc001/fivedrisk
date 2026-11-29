@@ -3,7 +3,7 @@
 From 0.8.0, fivedrisk reads each tool call twice more before it scans and scores it: once as a shell would read a `Bash` command, and once with invisible characters removed and compatibility letters folded. Look-alike letters from other scripts stay as they are. This page says what each copy contains, which checks read it, and what it cannot see.
 
 ## The rule
-For one call, a normalized copy can raise a band and never lower one. Across a session, a call refused before scoring still feeds session drift with its own scores. One session effect remains: a call that no longer runs no longer spends its share of `max_session_budget_tokens`, so a later call can fit the cap.
+For one call, a normalized copy can raise a band and never lower one. Across a session, a call refused before scoring still feeds session drift with its own scores. One session effect remains: a call that no longer runs no longer spends its share of `max_session_budget_tokens`, so a later call can fit the cap. Under a preset where more than one drift rule applies, a call that is newly held earlier in a session can change which drift rule fires. A later call can then be held for approval where 0.7.2 refused it outright. It is never allowed.
 
 - The tool always receives the original input.
 - The audit row stores the hash of the original input. The retry count uses the original input too.
