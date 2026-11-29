@@ -8,8 +8,6 @@ rejected one, because everyone in the approval chain believes the control exists
 import re
 from pathlib import Path
 
-import pytest
-
 from fivedrisk.cli import (
     _KNOWN_TOP_LEVEL_KEYS,
     _ACCEPTED_BUT_UNENFORCED_KEYS,
