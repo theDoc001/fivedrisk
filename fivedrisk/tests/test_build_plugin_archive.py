@@ -179,7 +179,7 @@ def test_public_and_manual_variants_share_one_immutable_reproducible_source(tmp_
         for path in public_names:
             assert public.read(path) == manual.read(path)
         for path in (
-            "hooks/hooks.json", "scripts/run_hook.py", ".claude-plugin/plugin.json",
+            "hooks/hooks.json", "scripts/run_hook.py", "scripts/run_hook.sh", ".claude-plugin/plugin.json",
             "manual/README.md", "policy.yaml",
         ):
             assert f"fivedrisk-plugin/{path}" in manual_names

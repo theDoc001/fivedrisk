@@ -34,6 +34,12 @@ It never falls back to `python`, `python3`, or PATH.
 the launcher blocks when it is absent or invalid. This reviewed hook command requires
 a POSIX shell. Native Windows without WSL is not supported in 0.7.3.
 
+The hooks call one launcher, `scripts/run_hook.sh`, by its plugin-root path. The launcher
+checks the three settings, starts the interpreter, and exits 2 on any failure, which the
+host treats as a refusal. Each hook also sets `onFailure` to `block`, so a hook that times
+out is refused too, on a host that supports that key (Claude Code's documentation gives
+2.1.295 as the first such version; we tested it on 2.1.332).
+
 The outer hook uses isolated Python before importing standard-library modules. The
 launcher then runs the installed package through an isolated bootstrap that checks
 distribution provenance and the supported version. A cwd or `PYTHONPATH` shadow cannot

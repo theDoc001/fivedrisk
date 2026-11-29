@@ -147,6 +147,7 @@ def test_repository_plugin_bundle_is_complete():
         plugin / ".claude-plugin" / "plugin.json",
         plugin / "hooks" / "hooks.json",
         plugin / "scripts" / "run_hook.py",
+        plugin / "scripts" / "run_hook.sh",
         plugin / "skills" / "fivedrisk-setup" / "SKILL.md",
         plugin / "skills" / "fivedrisk-setup" / "references" / "adapters.md",
         plugin / "skills" / "fivedrisk-setup" / "references" / "configuration-and-recovery.md",
