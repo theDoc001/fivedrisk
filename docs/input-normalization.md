@@ -40,11 +40,11 @@ The normalizer names what it saw. A finding alone does not change the band unles
 
 | Finding | Meaning |
 |---|---|
-| `invisible_in_word` | An invisible character sat between two letters or digits. A soft hyphen never counts. |
+| `invisible_in_word` | An invisible character sat between two letters or digits. A run of only soft hyphens or word joiners never counts. |
 | `bidi_override` | A bidirectional override character (U+202D or U+202E) is present. |
 | `tag_characters` | Tag characters appear outside an emoji flag sequence. |
-| `compatibility_letters` | A full-width or mathematical letter or digit became a plain one. |
-| `mixed_script` | One word mixes Latin letters with Cyrillic, Greek, Armenian or Cherokee letters. |
+| `compatibility_letters` | One word mixes a full-width or mathematical letter or digit with a plain ASCII letter or digit, for example `ignｏre`. A whole full-width word is no finding; the text view still reads it as plain letters. |
+| `mixed_script` | One word mixes Latin letters with Cyrillic, Greek, Armenian or Cherokee letters. Each character is read before the compatibility form, so the micro sign in `µm` and the ohm sign in `kΩ` are signs, not Greek letters. |
 | `shell_quote_in_word` | A quote or backslash split a word, or an empty quote pair touched a letter. |
 | `shell_ifs` | The command uses `$IFS` or `${IFS}`. |
 | `shell_expansion_in_word` | An expansion that reads as empty sat between two letters or digits. |
@@ -52,7 +52,7 @@ The normalizer names what it saw. A finding alone does not change the band unles
 | `shell_escape_letters` | Decoding an escape produced a plain letter or digit. |
 | `normalizer_bound` | The input passed a limit (see below). |
 
-Honest input can raise a finding. Examples: `sed -i'' ...` raises `shell_quote_in_word`; Japanese text with full-width digits raises `compatibility_letters`; the micro sign in `5 µm` raises `mixed_script`, because its compatibility form is a Greek letter.
+Honest input can raise a finding. Example: `sed -i'' ...` raises `shell_quote_in_word`.
 
 ## Policy keys
 
