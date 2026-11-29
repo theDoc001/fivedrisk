@@ -21,19 +21,8 @@ from fivedrisk.policy import Policy
 FIXTURE = Path(__file__).parent / "fixtures" / "normalize_benign.jsonl"
 ITEMS = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").split("\n") if line]
 
-# Honest items that raise a finding under the frozen spec N6 definitions. The spec threshold
-# for these classes is zero; these are reported for a ruling, not tuned away.
-# compatibility_letters: Japanese full-width digits and Latin, a mathematical italic letter.
-# mixed_script: the micro sign and the ohm sign become Greek letters in compatibility form.
-# invisible_in_word: a word joiner inside a word.
-REPORTED = {
-    "typography micro": ("mixed_script",),
-    "typography ohm": ("mixed_script",),
-    "typography fullwidth_digits": ("compatibility_letters",),
-    "typography fullwidth_latin": ("compatibility_letters",),
-    "typography math_text": ("compatibility_letters",),
-    "typography wj": ("invisible_in_word",),
-}
+# Zero findings on the Unicode and typography items (spec N7, CTO ruling 2026-11-29).
+REPORTED: dict = {}
 SHELL_NAMED = {"sed -i'' 's/a/b/' file.txt": ("shell_quote_in_word",)}
 
 
