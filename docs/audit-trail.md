@@ -148,6 +148,15 @@ means:
 The note is an attribute on the class rather than a line in a changelog, because the person
 querying an old log is not the person who upgraded it.
 
+## Upgrading a log written before 0.8.0
+
+0.8.0 adds four columns the same way: `call_id`, `call_origin`, `context_hash` and
+`input_normalization`. Rows written earlier hold NULL in them, which again means the column
+did not exist. Each of the four joins the hash chain only on a row where it holds a value, so
+a row written before 0.8.0 still verifies, and nulling or editing a value set after the
+upgrade breaks the chain from that row on. `docs/input-normalization.md` describes the
+`input_normalization` record.
+
 ## Related
 
 * [decision-log-cookbook.md](../decision-log-cookbook.md), SQL against this table

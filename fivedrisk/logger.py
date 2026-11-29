@@ -242,7 +242,9 @@ class DecisionLog:
         "intact'. These cannot be back-filled: the identity and the policy content are not "
         "recoverable from the stored row, and a hash chain computed now over rows written "
         "earlier would attest to nothing. Treat the first row carrying a record_hash as the "
-        "start of the verifiable chain."
+        "start of the verifiable chain. Rows written before 0.8.0 have NULL in call_id, "
+        "call_origin, context_hash and input_normalization, for the same reason. These four join "
+        "the hash chain only on a row where they hold a value, so an older row still verifies."
     )
 
     def _ensure_schema(self) -> None:

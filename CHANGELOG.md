@@ -5,31 +5,84 @@ All notable changes to **fivedrisk** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
-## [0.7.3] - 2026-11-28
+## [0.8.0] - 2026-11-29
 
-- Scoring fix: a shell command written out in a script scores as it does in `Bash`. For
-  any tool, a string under `code` or `script` now gets the Bash overrides and the network
-  patterns. Before, the same command scored T4 R4 E2 in `Bash` and T0 R0 E0 inside a
-  script. No dimension is ever lowered by this change, and `command` keeps its Bash-only
-  meaning for other tools. The scan matches text: a harmless script that only mentions
-  such a command, for example in a comment, now scores as high as one that runs it, as
-  the same text does in `Bash`.
+One release carries everything built after 0.7.2. 0.7.3 was prepared and never released; its
+changes are part of 0.8.0.
+
+- Changed: tool input is also read in a normalized copy before it is scanned and scored. A
+  Bash command is read once more as a shell reads it: quotes and backslashes removed,
+  `${IFS}` as a space, other expansions as empty, simple brace lists expanded, escapes in
+  `$'...'`, `printf` and `echo` decoded. Every string is read once more with invisible and
+  format characters removed, in Unicode compatibility form, with spaces folded. A copy can
+  raise a band, never lower one. The tool always receives the original input. Turn it off
+  with `normalize_input: false`. See `docs/input-normalization.md`, including what it cannot
+  see.
+- Changed: the public scan functions also scan the normalized copy of the text they receive.
+  New keyword `normalize`, default `True`.
+- Changed: a call too large to normalize (over 1,000,000 characters, nesting over 32, or a
+  Bash command over 100,000 characters or past the shell view's expansion limits) is held at
+  ORANGE with finding `normalizer_bound`.
+- Added: policy key `input_findings: record | ask`. `ask` holds a call at ORANGE when the
+  normaliser finds a disguise, for example a word that mixes Latin and Cyrillic letters.
+- Added: audit column `input_normalization` (findings, which copy raised the band,
+  normaliser and Unicode versions), chained when set.
+- Scoring fix: a shell command written out in a script scores as it does in `Bash`. For any
+  tool, a string under `code` or `script` now gets the Bash overrides and the network
+  patterns. Before, the same command scored T4 R4 E2 in `Bash` and T0 R0 E0 inside a script.
+  No dimension is ever lowered by this change, and `command` keeps its Bash-only meaning for
+  other tools. The scan matches text: a harmless script that only mentions such a command,
+  for example in a comment, now scores as high as one that runs it, as the same text does in
+  `Bash`.
 - Stated limit: the script is read as text. A command that a script builds, decodes or
   fetches while it runs is not seen, and tests named `known_limit_*` pin that. Gate each
-  nested call where the host executes it. See `docs/scripted-tool-calls.md`, which also
-  gives an opt-in floor rule that holds every call to a code tool for approval.
-- Plugin hooks now call one launcher script, `scripts/run_hook.sh`, by its plugin-root
-  path. The launcher checks the three settings, starts the interpreter and exits 2 on any
-  failure. The hook command adds its own `exit 2`, so a missing launcher is refused on
-  every host version by the shell's own rules, and each hook sets `onFailure` to `block`,
-  so a hook that times out is refused on a host that supports that key. Claude Code's
-  documentation gives 2.1.295 as the first such version; we tested the timeout once, on
-  2.1.332. Results for valid, blocked and malformed
-  inputs are the same as with the inline command it replaces.
-- Plugin listing metadata for the Claude plugin manifest: documentation link, support
-  link and icon. Plugin README states the setup-first rule for the hooks.
-- Shipped plugin text no longer uses the em dash character.
-- Plugin manifests, release ZIP names, and install references move to 0.7.3.
+  nested call where the host executes it. See `docs/scripted-tool-calls.md`, which also gives
+  an opt-in floor rule that holds every call to a code tool for approval.
+- Added: policy key `script_scan: score | ask | off` (default `score`). `ask` lets the script
+  text alone raise a call to ORANGE at most; `off` skips the command scan of the script text.
+  `Bash` is never affected. The rationale names the mode when it changed the band.
+- Changed: every surface (`to_verdict`, `@gate`, the Agent SDK hook, `fivedrisk score`, the
+  gateway, the Claude Code hook) decides through one core, with one layer order and one audit
+  row per decision.
+- Changed: every surface checks `tool_name`, `tool_input`, `autonomy` and `session_id` the same
+  way and turns any classify error into one audited block. `@gate` raises `GateInputError`
+  for an invalid autonomy or tool name; the Agent SDK hook returns a block for them.
+- Changed: `fivedrisk score` runs the input scan and refuses admission controls it cannot
+  enforce, as `to_verdict` does, and exits 2 on any error, because a hook host blocks only on
+  exit 2.
+- Changed: `to_verdict`, the gateway, the Claude Code hook and the framework adapters block a
+  call that the `configure()` destination lists or the session requirement refuse, as
+  `@gate` and the Agent SDK hook already did.
+- Fixed: an async `@gate` whose retry budget is exceeded now awaits an async `on_block`.
+- Added: audit rows and verdicts record `call_id` and `call_origin`. The Claude Code hook
+  marks a `repl_` tool-use id as `nested` and a `toolu_` id as `direct`. The gateway accepts
+  both fields and rejects a malformed one. No rule reads them.
+- Added: request binding. A floor rule with a `value_match` of kind `in_context` checks one
+  named argument against the user's request or the outputs of tools it names. `to_verdict`
+  takes `context=`, `@gate` takes `_fivedrisk_context`, the gateway takes a JSON `context`
+  object and the framework factories take `context_resolver`. With no context the rule
+  fires. The row stores `context_hash`, never the text. `normalize: [case, space, compact]`
+  sets how values compare. `fivedrisk validate` warns that the rule fires wherever no context
+  is passed, the Claude Code plugin included. See `docs/request-binding.md`.
+- Fixed: a policy that does not use a field added in this release keeps its `config_hash`.
+- Fixed: the drift tracker is safe for concurrent calls on one session.
+- Docs: the README no longer says session drift catches compositional attacks. It states what
+  drift does and does not do, and that it does not build up in the Claude Code plugin.
+- Plugin hooks now call one launcher script, `scripts/run_hook.sh`, by its plugin-root path.
+  The launcher checks the three settings, starts the interpreter and exits 2 on any failure.
+  The hook command adds its own `exit 2`, so a missing launcher is refused on every host
+  version by the shell's own rules, and each hook sets `onFailure` to `block`, so a hook that
+  times out is refused on a host that supports that key. Claude Code's documentation gives
+  2.1.295 as the first such version; we tested the timeout once, on 2.1.332. Results for
+  valid, blocked and malformed inputs are the same as with the inline command it replaces.
+- Plugin listing metadata for the Claude plugin manifest: documentation link, support link
+  and icon. Plugin README states the setup-first rule for the hooks. Shipped plugin text no
+  longer uses the em dash character.
+- Audit log: the four columns added after 0.7.2 (`call_id`, `call_origin`, `context_hash`,
+  `input_normalization`) are added when an older log is opened. Older rows read NULL and
+  still verify; `DecisionLog.MIGRATION_NOTE` says what that NULL means.
+- Plugin, launcher, setup verifier and TypeScript client accept `>=0.8.0,<0.9.0` only.
+  `SECURITY.md` supports 0.8.x only.
 
 ## [0.7.2] - 2026-10-25
 
