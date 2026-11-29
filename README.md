@@ -190,6 +190,7 @@ Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_
 - **Session drift**: raises later actions in a session after it has reached sensitive data or a high band. See [Session drift](#session-drift).
 - **Session accumulator** — O(1) counter-based drift tracking for the common case.
 - **Injection scanner**: regex patterns for instruction override, role hijack, encoded payloads and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input.
+- **Input normalization**: a `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A copy can raise a band, never lower one; the tool receives the original input. See [`docs/input-normalization.md`](docs/input-normalization.md), including what it cannot see.
 - **Output leakage scanner** — PII, credentials, crypto keys, injection-echo detection.
 - **`@gate` decorator** — wrap any sync or async function with full 5D gating.
 - **Native host hooks** — Claude Agent SDK, Claude Code, LangGraph, OpenAI Agents SDK, and a language-agnostic gateway. See [Where 5D runs](#where-5d-runs).
