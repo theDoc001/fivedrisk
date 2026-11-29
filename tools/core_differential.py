@@ -478,10 +478,23 @@ def call_bands(run: dict, counts: list | None) -> list:
     return bands
 
 
-def first_changed_call(old: dict, new: dict, o_bands: list, n_bands: list) -> int:
-    o_out, n_out = old.get("outcomes") or [None], new.get("outcomes") or [None]
-    return next((i for i, (o, n, ob, nb) in enumerate(zip(o_out, n_out, o_bands, n_bands))
-                 if o != n or ob != nb), len(o_bands))
+def call_rows(run: dict, counts: list | None) -> list:
+    """The rows each call wrote; a cli run is one call."""
+    rows = run.get("rows") or []
+    if counts is None:
+        return [rows]
+    return [rows[start:end] for start, end in zip([0, *counts], counts)]
+
+
+def first_changed_call(old: dict, new: dict, o_counts: list | None,
+                       n_counts: list | None) -> int:
+    """Index of the first call whose outcome or rows differ; for a cli run, 0 or 1."""
+    if o_counts is None or n_counts is None:
+        return 0 if old != new else 1
+    o_rows, n_rows = call_rows(old, o_counts), call_rows(new, n_counts)
+    return next((i for i, (o, n, orow, nrow) in enumerate(
+        zip(old["outcomes"], new["outcomes"], o_rows, n_rows)) if o != n or orow != nrow),
+        len(o_rows))
 
 
 def lower_label(old: Any, new: Any, o_counts: list | None = None,
@@ -494,7 +507,7 @@ def lower_label(old: Any, new: Any, o_counts: list | None = None,
                if o is not None and n is not None and BAND_ORDER[n] < BAND_ORDER[o]]
     if not lowered:
         return None
-    first = first_changed_call(old, new, o_bands, n_bands)
+    first = first_changed_call(old, new, o_counts, n_counts)
     held = first < len(n_bands) and n_bands[first] in ("ORANGE", "RED")
     return "LOWER-KNOCK" if min(lowered) > first and held else "N-LOWER"
 
@@ -567,7 +580,7 @@ def key_calls(key: str, groups: list) -> list:
 def sc_label(key: str, old: dict, new: dict, o_counts, n_counts, groups: list) -> bool:
     """SC: the first changed call is a script call, and no call's band is lower."""
     o_bands, n_bands = call_bands(old, o_counts), call_bands(new, n_counts)
-    first = first_changed_call(old, new, o_bands, n_bands)
+    first = first_changed_call(old, new, o_counts, n_counts)
     calls = key_calls(key, groups)
     if first >= len(calls) or not script_call(calls[first]):
         return False
