@@ -31,6 +31,7 @@ if str(_pkg_root) not in sys.path:
     sys.path.insert(0, str(_pkg_root))
 
 from fivedrisk import classify_tool_call, score
+from fivedrisk.core import ADAPTER, decide
 from fivedrisk.hooks import scan_input_for_injection, scan_output_for_leakage
 from fivedrisk.logger import DecisionLog
 from fivedrisk.markov import MarkovDriftTracker, make_default_transition_matrix
@@ -44,6 +45,10 @@ def measure(fn, n: int = 2000) -> tuple[float, float, float]:
         t0 = time.perf_counter_ns()
         fn()
         samples.append(time.perf_counter_ns() - t0)
+    return _quantiles(samples)
+
+
+def _quantiles(samples: list[int]) -> tuple[float, float, float]:
     # Low-14: sort a copy; nearest-rank index ceil(q*n)-1 clamped (was one high).
     s = sorted(samples)
     m = len(s)
@@ -52,6 +57,55 @@ def measure(fn, n: int = 2000) -> tuple[float, float, float]:
         return min(m - 1, max(0, math.ceil(q * m) - 1))
 
     return (s[idx(0.50)] / 1000, s[idx(0.95)] / 1000, s[idx(0.99)] / 1000)
+
+
+def measure_pair(fn_on, fn_off, n: int):
+    """Normaliser on and off, alternating sample by sample: (p50, p95, p99) for each."""
+    on, off = [], []
+    for _ in range(n):
+        for fn, out in ((fn_on, on), (fn_off, off)):
+            t0 = time.perf_counter_ns()
+            fn()
+            out.append(time.perf_counter_ns() - t0)
+    return _quantiles(on), _quantiles(off)
+
+
+def normalizer_scenarios() -> None:
+    """decide() with a temp-file log, the input normaliser on and off in the same run."""
+    nonascii = ("Alle Menschen sind frei und gleich an W\u00fcrde und Rechten geboren. "
+                "\u0412\u0441\u0435 \u043b\u044e\u0434\u0438 \u0440\u043e\u0436"
+                "\u0434\u0430\u044e\u0442\u0441\u044f \u0441\u0432\u043e\u0431"
+                "\u043e\u0434\u043d\u044b\u043c\u0438. ")
+    scenarios = [
+        ("decide_bash_quoted", "Bash", {"command": 'git commit -m "Fix the parser for empty files"'},
+         2000, (1.5, 2.0)),
+        ("decide_text_nonascii_3k", "Write", {"file_path": "notes.md",
+                                              "content": (nonascii * 40)[:3000]}, 500, (1.5, 2.0)),
+        ("decide_text_1m", "Write", {"file_path": "big.md",
+                                     "content": (nonascii * 8000)[:1_000_000]}, 7, (2.0, None)),
+    ]
+    on, off = Policy(), Policy(normalize_input=False)
+    db_path = f"/tmp/_fivedrisk_bench_norm_{os.getpid()}.db"
+    try:
+        log = DecisionLog(path=db_path)
+        print()
+        print(f"{'decide(), normaliser on / off':<36} {'p50 on':>10} {'p50 off':>10} "
+              f"{'ratio':>6} {'p99 on':>10} {'p99 off':>10} {'ratio':>6}  pass")
+        print("-" * 104)
+        for name, tool, tool_input, n, (max_p50, max_p99) in scenarios:
+            p_on, p_off = measure_pair(lambda: decide(tool, tool_input, on, log, ADAPTER),
+                                       lambda: decide(tool, tool_input, off, log, ADAPTER), n)
+            r50, r99 = p_on[0] / p_off[0], p_on[2] / p_off[2]
+            ok = r50 <= max_p50 and (max_p99 is None or r99 <= max_p99)
+            print(f"{name + f' (n={n})':<36} {p_on[0]:>8.1f}\u00b5s {p_off[0]:>8.1f}\u00b5s "
+                  f"{r50:>6.2f} {p_on[2]:>8.1f}\u00b5s {p_off[2]:>8.1f}\u00b5s {r99:>6.2f}  "
+                  f"{'yes' if ok else 'NO'}")
+    finally:
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(db_path + suffix)
+            except OSError:
+                pass
 
 
 def main() -> None:
@@ -128,6 +182,8 @@ def main() -> None:
             except OSError:
                 # Cleanup is best-effort; bench numbers were captured.
                 pass
+
+    normalizer_scenarios()
 
     print()
     print("These are fivedrisk's own numbers on this machine. This script prints no")
