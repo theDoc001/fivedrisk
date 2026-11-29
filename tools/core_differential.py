@@ -35,6 +35,8 @@ after the first changed call of its group, when that first changed call is held 
 the new tree. It passes only when named in --allow.
     LOWER-KNOCK-BUDGET  the same, where each lowered call's old row is a budget refusal: a call
         that no longer runs no longer spends its reservation, so a later call fits the cap.
+    DRIFT-FEED  an otherwise unnamed group whose first changed call follows a call refused at the
+        scan or a destination list, with no band lower: the refused call now feeds drift.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
 Exit 0 when every difference is allowed, 1 otherwise.
@@ -593,6 +595,18 @@ def sc_label(key: str, old: dict, new: dict, o_counts, n_counts, groups: list) -
                for o, n in zip(o_bands, n_bands))
 
 
+def drift_feed(old: dict, new: dict, o_counts, n_counts) -> bool:
+    """DRIFT-FEED: an earlier call in the group was refused at the scan or a destination list
+    (the same in both trees), the first changed call comes after it, and no band is lower."""
+    if o_counts is None or n_counts is None:
+        return False
+    first = first_changed_call(old, new, o_counts, n_counts)
+    refused = any((r.get("source") or "").endswith("-input-block")
+                  for rows in call_rows(new, n_counts)[:first] for r in rows)
+    return refused and all(o is None or n is None or BAND_ORDER[n] >= BAND_ORDER[o]
+                           for o, n in zip(call_bands(old, o_counts), call_bands(new, n_counts)))
+
+
 def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, dict]:
     """(counts, first key, counts by surface, keys) per class for two saved runs."""
     counts: dict[str, int] = {}
@@ -618,6 +632,8 @@ def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, 
                 if "other" in labels and sc_label(key, o_run, stripped, o_counts, n_counts,
                                                   groups):
                     labels = [label for label in labels if label != "other"] + ["SC"]
+                elif "other" in labels and drift_feed(o_run, stripped, o_counts, n_counts):
+                    labels = [label for label in labels if label != "other"] + ["DRIFT-FEED"]
         for label in labels:
             counts[label] = counts.get(label, 0) + 1
             examples.setdefault(label, key)

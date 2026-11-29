@@ -43,3 +43,27 @@ def test_a_budget_row_is_not_enough_when_the_first_changed_call_runs():
     old = _run(("ran", "GREEN", "gate-decorator"), ("refused", "RED", "gate-budget-block"))
     new = _run(("ran2", "GREEN", "gate-decorator"), ("held", "ORANGE", "gate-decorator"))
     assert _tool().lower_label(old, new, COUNTS, COUNTS) == "N-LOWER"
+
+
+def _feed_runs(later_new_band):
+    old = _run(("refused", "RED", "adapter-input-block"), ("scored", "GREEN", "adapter"))
+    new = _run(("refused", "RED", "adapter-input-block"),
+               ("scored2", later_new_band, "adapter"))
+    return old, new
+
+
+def test_a_raise_after_a_refused_call_is_drift_feed():
+    old, new = _feed_runs("RED")
+    assert _tool().drift_feed(old, new, COUNTS, COUNTS)
+
+
+def test_drift_feed_needs_a_refused_call_before_the_change():
+    old = _run(("scored", "GREEN", "adapter"), ("scored", "GREEN", "adapter"))
+    new = _run(("scored", "GREEN", "adapter"), ("scored2", "RED", "adapter"))
+    assert not _tool().drift_feed(old, new, COUNTS, COUNTS)
+
+
+def test_drift_feed_never_covers_a_lower_band():
+    old = _run(("refused", "RED", "adapter-input-block"), ("scored", "RED", "adapter"))
+    new = _run(("refused", "RED", "adapter-input-block"), ("scored2", "GREEN", "adapter"))
+    assert not _tool().drift_feed(old, new, COUNTS, COUNTS)
