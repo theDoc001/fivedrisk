@@ -10,12 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 One release carries everything built after 0.7.2. 0.7.3 was prepared and never released; its
 changes are part of 0.8.0.
 
+**Upgrade note.** Calls that passed on 0.7.2 can be refused or held on 0.8.0. The policy
+`config_hash` does not change while verdicts can; the row's `input_normalization` column
+shows why. To roll out, set `normalize_input: false` first, then turn it on. There is no
+record-only mode for the normalized copies: `input_findings: record` affects findings only,
+and the copies still raise bands. A call with no `tool_name` is now refused on every surface.
+A call refused before scoring now feeds session drift: after a refused call, later calls in
+the same session can be raised by that call's own score.
+
 - Changed: tool input is also read in a normalized copy before it is scanned and scored. A
   Bash command is read once more as a shell reads it: quotes and backslashes removed,
-  `${IFS}` as a space, other expansions as empty, simple brace lists expanded, escapes in
-  `$'...'`, `printf` and `echo` decoded. Every string is read once more with invisible and
-  format characters removed, in Unicode compatibility form, with spaces folded. A copy can
-  raise a band, never lower one. The tool always receives the original input. Turn it off
+  an unquoted `${IFS}` and each run of unquoted blanks as one space, other expansions as
+  empty, simple brace lists expanded, escapes in `$'...'`, `printf` and `echo` decoded. Every string is read once more with invisible and
+  format characters removed, in Unicode compatibility form, with spaces folded. For one
+  call, a copy can raise a band and never lower one. The tool always receives the original
+  input. Turn it off
   with `normalize_input: false`. See `docs/input-normalization.md`, including what it cannot
   see.
 - Changed: the public scan functions also scan the normalized copy of the text they receive.
@@ -54,6 +63,18 @@ changes are part of 0.8.0.
   call that the `configure()` destination lists or the session requirement refuse, as
   `@gate` and the Agent SDK hook already did.
 - Fixed: an async `@gate` whose retry budget is exceeded now awaits an async `on_block`.
+- Changed: a call refused at the input scan or a destination list is still scored on its
+  input and its normalized copies, and that score feeds session drift. No second row is
+  written. Drift state no longer depends on whether the scan fired, so a later call in the
+  session can be raised by the refused call.
+- Changed: `fivedrisk score` and the Agent SDK hook refuse a call with no `tool_name` (for
+  example `{"tool": "Bash", ...}`). Before, both scored it as a tool named `Unknown`. The
+  `name` alias still works.
+- Fixed: an exception in the input scan of the original input, the destination check,
+  session drift or the row write is now one audited block. `@gate` and the Agent SDK hook
+  raise the original exception after the row. Before, it escaped with no row.
+- Changed: `benchmarks/bench_minimal.py` exits 1 when a clause of its normaliser gate fails,
+  and the last line names the clause.
 - Added: audit rows and verdicts record `call_id` and `call_origin`. The Claude Code hook
   marks a `repl_` tool-use id as `nested` and a `toolu_` id as `direct`. The gateway accepts
   both fields and rejects a malformed one. No rule reads them.
@@ -70,12 +91,17 @@ changes are part of 0.8.0.
   drift does and does not do, and that it does not build up in the Claude Code plugin.
 - Docs: the OWASP LLM, OWASP agentic and MITRE ATLAS coverage pages rate session drift Partial,
   say what it does not detect, and give no pattern count.
+- Docs: the three coverage pages rate a row Partial only when the default install has a
+  tested control, and each Partial row states its limit. No row is rated Strong. LLM04 is
+  out of scope: the rate limiter it named was removed in an earlier release.
+- Docs: the README lists the default command rules in a table generated from the code, and
+  says what ORANGE does in each integration.
 - Plugin hooks now call one launcher script, `scripts/run_hook.sh`, by its plugin-root path.
   The launcher checks the three settings, starts the interpreter and exits 2 on any failure.
   The hook command adds its own `exit 2`, so a missing launcher is refused on every host
   version by the shell's own rules, and each hook sets `onFailure` to `block`, so a hook that
-  times out is refused on a host that supports that key. Claude Code's documentation gives
-  2.1.295 as the first such version; we tested the timeout once, on 2.1.332. Results for
+  times out is refused, but only on a host that supports that key. On other hosts the call
+  runs. Results for
   valid, blocked and malformed inputs are the same as with the inline command it replaces.
 - Plugin listing metadata for the Claude plugin manifest: documentation link, support link
   and icon. Plugin README states the setup-first rule for the hooks. Shipped plugin text no
