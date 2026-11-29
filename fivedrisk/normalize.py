@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Optional
 
+from .shell_view import shell_view
+
 NORMALIZER_VERSION = "1"
 TEXT_LIMIT = 1_000_000   # characters across all string values of one call
 DEPTH_LIMIT = 32         # nested containers, the tool_input dict included
@@ -160,7 +162,16 @@ def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
         return Normalized(findings=_BOUND, bound=True)
     found: set = set()
     views = []
+    bound = False
+    command = tool_input.get("command")
+    if tool_name == "Bash" and isinstance(command, str):
+        shell, shell_found, bound = shell_view(command)
+        found |= shell_found
+        if shell != command:
+            views.append(("shell", {**tool_input, "command": shell}))
+    if bound:
+        found.add("normalizer_bound")
     text = _map_strings(tool_input, found)
     if text != tool_input:
         views.append(("text", text))
-    return Normalized(views=tuple(views), findings=tuple(sorted(found)))
+    return Normalized(views=tuple(views), findings=tuple(sorted(found)), bound=bound)
