@@ -68,6 +68,8 @@ changes are part of 0.8.0.
 - Fixed: the drift tracker is safe for concurrent calls on one session.
 - Docs: the README no longer says session drift catches compositional attacks. It states what
   drift does and does not do, and that it does not build up in the Claude Code plugin.
+- Docs: the OWASP LLM, OWASP agentic and MITRE ATLAS coverage pages rate session drift Partial,
+  say what it does not detect, and give no pattern count.
 - Plugin hooks now call one launcher script, `scripts/run_hook.sh`, by its plugin-root path.
   The launcher checks the three settings, starts the interpreter and exits 2 on any failure.
   The hook command adds its own `exit 2`, so a missing launcher is refused on every host
