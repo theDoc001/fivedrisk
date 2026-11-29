@@ -53,25 +53,37 @@ def _script(ch: str) -> str:
 
 def _invisible_in_word(s: str) -> bool:
     for run in _REMOVE_RUN.finditer(s):
-        if set(run.group()) == {"\u00ad"}:
-            continue  # a soft hyphen is a line-break hint
+        if set(run.group()) <= {"\u00ad", "\u2060"}:
+            continue  # a soft hyphen or word joiner is a line-break control
         start, end = run.span()
         if start and end < len(s) and _ascii_alnum(s[start - 1]) and _ascii_alnum(s[end]):
             return True
     return False
 
 
-def _mixed_script(view: str) -> bool:
-    for word in _WORD.findall(view):
+def _letter_script(ch: str) -> str:
+    # Read before the compatibility fold, so the micro and ohm signs stay signs.
+    return "LATIN" if _ascii_alnum(ch) else _script(ch)
+
+
+def _mixed_words(removed: str) -> tuple[bool, bool]:
+    """(compatibility_letters, mixed_script), each a mix inside one word of the raw text."""
+    compat = mixed = False
+    for word in _WORD.findall(removed):
         if word.isascii():
             continue
-        scripts = {_script(ch) for ch in word if ch.isalpha()}
-        if "LATIN" in scripts and scripts & _CONFUSABLE_SCRIPTS:
-            return True
-    return False
+        if not compat and _COMPAT.search(word):
+            folded = [_ascii_alnum(m.group()) for m in _COMPAT.finditer(word)]
+            compat = any(folded) and any(ch.isascii() and ch.isalnum() for ch in word)
+        if not mixed:
+            scripts = {_letter_script(ch) for ch in word if ch.isalpha()}
+            mixed = "LATIN" in scripts and bool(scripts & _CONFUSABLE_SCRIPTS)
+        if compat and mixed:
+            break
+    return compat, mixed
 
 
-def _findings(raw: str, view: str) -> frozenset[str]:
+def _findings(raw: str) -> frozenset[str]:
     found = set()
     if _invisible_in_word(raw):
         found.add("invisible_in_word")
@@ -79,9 +91,10 @@ def _findings(raw: str, view: str) -> frozenset[str]:
         found.add("bidi_override")
     if _TAG.search(_TAG_FLAG.sub("", raw)):
         found.add("tag_characters")
-    if any(_ascii_alnum(m.group()) for m in _COMPAT.finditer(raw)):
+    compat, mixed = _mixed_words(raw.translate(_REMOVE))
+    if compat:
         found.add("compatibility_letters")
-    if _mixed_script(view):
+    if mixed:
         found.add("mixed_script")
     return frozenset(found)
 
@@ -90,7 +103,7 @@ def _full_view(s: str) -> tuple[str, frozenset[str]]:
     # Removal first: an invisible between a base letter and its mark blocks composition.
     view = unicodedata.normalize("NFKC", s.translate(_REMOVE)).translate(_REMOVE)
     view = _FOLD.sub(" ", view)
-    return view, _findings(s, view)
+    return view, _findings(s)
 
 
 def text_view(s: str) -> tuple[str, frozenset[str], bool]:
