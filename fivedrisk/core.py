@@ -359,9 +359,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
         try:
             finding = hooks._scan_tool_input(tool_name, value, semantic_patterns)
             check = None if finding else hooks.check_destination_policy(tool_name, value)
-        except Exception as exc:
-            if view is None:
-                raise
+        except Exception as exc:  # fail closed on the raw input and on every view
             return call.failed(exc)
         if finding:
             call.raised(view)
@@ -473,11 +471,16 @@ def decide(
             _feed_drift(call, tool_input, autonomy, admission, classify, score)
         return blocked
     try:
-        scored = _score_views(call, tool_input, autonomy, admission, classify, score)
-    except Exception as exc:
+        return _finish(call, _score_views(call, tool_input, autonomy, admission, classify, score),
+                       drifts)
+    except Exception as exc:  # fail closed: score, retry count, drift or row, one audited block
         return call.failed(exc)
 
-    if surface.admission == "enforce":
+
+def _finish(call: _Call, scored: ScoredAction, drifts: bool) -> Decision:
+    """Retry count, drift and the row, after scoring."""
+    hooks, policy, session_id = call.hooks, call.policy, call.session_id
+    if call.surface.admission == "enforce":
         # Counted after scoring so the fingerprint is the one the log records.
         attempts = hooks._record_attempt(session_id, scored.action.tool_name,
                                          scored.action.tool_input_hash)

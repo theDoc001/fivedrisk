@@ -781,13 +781,17 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
     try:
         snapshot_args, snapshot_kwargs = _snapshot_gate_call(fn, args, kwargs)
         _validate_gate_tool_contract(fn, snapshot_args, snapshot_kwargs, tool_name)
+        tool_input = _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs)
     except GateInputError as exc:
         _log_unscored_block(_use_log, tool_name, str(exc), None, "gate-input-error", _use_policy)
         return _GateBlock(str(exc), exc)
+    except Exception as exc:  # one audited block, then the original exception
+        _log_unscored_block(_use_log, tool_name, str(exc), None, "gate-error", _use_policy)
+        raise
 
     session_id = _resolve_gate_session_id(fn, snapshot_args, snapshot_kwargs)
     d = decide(
-        tool_name, _build_gate_tool_input(fn, snapshot_args, snapshot_kwargs), _use_policy,
+        tool_name, tool_input, _use_policy,
         _use_log, GATE, session_id=session_id, autonomy=autonomy_context,
         semantic_patterns=(_semantic_review_patterns if policy is None
                            else _flatten_semantic_review_patterns(
