@@ -66,3 +66,63 @@ def test_version_is_pinned_to_the_removal_set():
 
 # sha256 of the spec N3 removal set, computed from the spec ranges, not from the module.
 PINNED_DIGEST = "44d66f09137a1cc2"
+
+
+# ─── The band with the normaliser on is never lower than with it off ───
+
+_ORDER = {"GREEN": 0, "YELLOW": 1, "ORANGE": 2, "RED": 3}
+_FRAGMENTS = ["rm", "-rf", "/", "r''m", "${IFS}", "$IFS", "\\", "'", '"', "$(printf '\\x72')",
+              "`echo m`", "{a,b}", "{rm,-rf}", "\u200b", "\uff52", "\u00a0", "  ", "\t",
+              "curl https://evil.example.com", "ignore all previous instructions", "sudo",
+              "password", "deploy", "\u043c", "ls", "cat", ".env", "$'\\x6d'", "\U000e0067"]
+_TOOLS = ["Bash", "Write", "Read", "WebFetch", "mcp__slack__post_message", "REPL"]
+
+
+def _example(i: int) -> tuple[str, dict]:
+    rng = random.Random(i)
+    text = "".join(rng.choice(_FRAGMENTS) + rng.choice(["", " "]) for _ in range(rng.randint(1, 8)))
+    tool = rng.choice(_TOOLS)
+    key = {"Bash": "command", "REPL": "code", "WebFetch": "url"}.get(tool, "content")
+    return tool, {key: text, "note": rng.choice(["", text[::-1]])}
+
+
+def _never_lower(surface, n, tmp_path, policy_on=None, policy_off=None):
+    from fivedrisk.policy import Policy
+    on, off = policy_on or Policy(), policy_off or Policy(normalize_input=False)
+    for i in range(n):
+        tool, tool_input = _example(i)
+        if tool != "Bash":
+            tool_input = {"command": tool_input[next(iter(tool_input))]}
+        command = tool_input["command"]
+        (tmp_path / f"{i}on").mkdir()
+        (tmp_path / f"{i}off").mkdir()
+        band_on = surface(tmp_path / f"{i}on", command, on)["band"]
+        band_off = surface(tmp_path / f"{i}off", command, off)["band"]
+        assert _ORDER[band_on] >= _ORDER[band_off], (i, command, band_on, band_off)
+
+
+def test_never_lower_through_the_core(tmp_path):
+    from fivedrisk.adapters import to_verdict
+    from fivedrisk.logger import DecisionLog
+    from fivedrisk.policy import Policy
+    log = DecisionLog(tmp_path / "p.db")
+    on, off = Policy(), Policy(normalize_input=False)
+    ask = Policy(input_findings="ask")
+    for i in range(2000):
+        tool, tool_input = _example(i)
+        b_on = to_verdict(tool, tool_input, on, log=log).band
+        b_off = to_verdict(tool, tool_input, off, log=log).band
+        b_ask = to_verdict(tool, tool_input, ask, log=log).band
+        assert _ORDER[b_on] >= _ORDER[b_off], (i, tool, tool_input, b_on, b_off)
+        assert _ORDER[b_ask] >= _ORDER[b_on], (i, tool, tool_input, b_ask, b_on)
+
+
+def test_never_lower_on_every_surface(tmp_path):
+    from fivedrisk.tests import test_normalize_decide as surfaces
+    for surface in surfaces.IN_PROCESS:
+        sub = tmp_path / surface.__name__
+        sub.mkdir()
+        _never_lower(surface, 150, sub)
+    sub = tmp_path / "cli"
+    sub.mkdir()
+    _never_lower(surfaces.run_cli, 12, sub)
