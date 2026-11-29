@@ -6,6 +6,7 @@ whether a session is drifting toward dangerous compositional behavior.
 
 from __future__ import annotations
 
+import threading
 from typing import Any, Optional
 
 from .drift import DriftBump, SessionAccumulator
@@ -358,9 +359,15 @@ class MarkovDriftTracker:
         self._current_data_tier = 0
         self._current_activity_tier = 0
         self._absorption_probs = compute_absorption_probabilities(transition_matrix)
+        # One lock per session: record() is a read-modify-write of two tiers and the counters.
+        self._lock = threading.Lock()
 
     def record(self, scored_action: Any) -> Optional[DriftBump]:
         """Update the current state and return a band bump if thresholds are crossed."""
+        with self._lock:
+            return self._record(scored_action)
+
+    def _record(self, scored_action: Any) -> Optional[DriftBump]:
         self._current_data_tier = max(
             self._current_data_tier,
             data_tier_from_action(scored_action),
@@ -419,6 +426,7 @@ class MarkovDriftTracker:
 
     def reset(self) -> None:
         """Reset both the Markov state and the fallback accumulator."""
-        self._current_data_tier = 0
-        self._current_activity_tier = 0
-        self._fallback.reset()
+        with self._lock:
+            self._current_data_tier = 0
+            self._current_activity_tier = 0
+            self._fallback.reset()
