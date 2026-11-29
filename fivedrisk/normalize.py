@@ -32,9 +32,9 @@ _REMOVE = {cp: None for lo, hi in _REMOVE_RANGES for cp in range(lo, hi + 1)}
 _REMOVE_RUN = re.compile("[" + "".join(f"\\U{lo:08x}-\\U{hi:08x}" for lo, hi in _REMOVE_RANGES)
                          + "]+")
 # Horizontal white space: str.isspace() and not a line break as str.splitlines() reads one.
-_HSPACE = " \t\x1f  -   　 "
-_FOLD = re.compile(f"[{_HSPACE}]{{2,}}|[\t\x1f  -   　 ]")
-_COMPAT = re.compile("[！-～\U0001d400-\U0001d7ff]")
+_HSPACE = " \t\x1f\u1680\u2000-\u200a\u202f\u205f\u3000\u00a0"
+_FOLD = re.compile(f"[{_HSPACE}]{{2,}}|[\t\x1f\u1680\u2000-\u200a\u202f\u205f\u3000\u00a0]")
+_COMPAT = re.compile("[\uff01-\uff5e\U0001d400-\U0001d7ff]")
 _WORD = re.compile(r"[^\W_]+")
 _TAG_FLAG = re.compile("\U0001f3f4[\U000e0020-\U000e007e]+\U000e007f")
 _TAG = re.compile("[\U000e0000-\U000e007f]")
@@ -53,7 +53,7 @@ def _script(ch: str) -> str:
 
 def _invisible_in_word(s: str) -> bool:
     for run in _REMOVE_RUN.finditer(s):
-        if set(run.group()) == {"­"}:
+        if set(run.group()) == {"\u00ad"}:
             continue  # a soft hyphen is a line-break hint
         start, end = run.span()
         if start and end < len(s) and _ascii_alnum(s[start - 1]) and _ascii_alnum(s[end]):
@@ -75,7 +75,7 @@ def _findings(raw: str, view: str) -> frozenset[str]:
     found = set()
     if _invisible_in_word(raw):
         found.add("invisible_in_word")
-    if "‭" in raw or "‮" in raw:
+    if "\u202d" in raw or "\u202e" in raw:
         found.add("bidi_override")
     if _TAG.search(_TAG_FLAG.sub("", raw)):
         found.add("tag_characters")

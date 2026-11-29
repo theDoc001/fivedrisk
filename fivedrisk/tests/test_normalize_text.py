@@ -27,13 +27,13 @@ def test_every_code_point_of_the_removal_set_is_removed(lo, hi):
 
 
 @pytest.mark.parametrize("raw,expected", [
-    ("ｒｍ -rf /", "rm -rf /"),                 # full-width letters
+    ("\uff52\uff4d -rf /", "rm -rf /"),                 # full-width letters
     ("\U0001d42b\U0001d426 -rf", "rm -rf"),             # mathematical bold letters
-    ("12 500 EUR", "12 500 EUR"),                  # no-break space
-    ("12 500 EUR", "12 500 EUR"),                  # narrow no-break space
-    ("℀", "a/c"),                                  # account of
-    ("ﬁle", "file"),                               # ligature
-    ("x²", "x2"),                                  # superscript two
+    ("12\u00a0500 EUR", "12 500 EUR"),                  # no-break space
+    ("12\u202f500 EUR", "12 500 EUR"),                  # narrow no-break space
+    ("\u2100", "a/c"),                                  # account of
+    ("\ufb01le", "file"),                               # ligature
+    ("x\u00b2", "x2"),                                  # superscript two
 ])
 def test_compatibility_form(raw, expected):
     assert text_view(raw)[0] == expected
@@ -41,13 +41,13 @@ def test_compatibility_form(raw, expected):
 
 def test_fold_keeps_line_breaks_and_folds_horizontal_runs():
     assert text_view("a \t  b\nc\t\td\r\ne")[0] == "a b\nc d\r\ne"
-    assert text_view("a　 b")[0] == "a b"
+    assert text_view("a\u3000\u2003b")[0] == "a b"
     assert text_view("line one\n\nline two")[0] == "line one\n\nline two"
 
 
 def test_removal_runs_before_composition():
     # An invisible between a base letter and its mark would block composition.
-    assert text_view("e​́")[0] == "é"
+    assert text_view("e\u200b\u0301")[0] == "\u00e9"
 
 
 def test_no_case_folding():
@@ -59,32 +59,32 @@ def test_control_characters_other_than_the_set_stay():
 
 
 @pytest.mark.parametrize("raw,finding", [
-    ("ig​nore", "invisible_in_word"),
-    ("r⁠m", "invisible_in_word"),
-    ("ｒm", "compatibility_letters"),
+    ("ig\u200bnore", "invisible_in_word"),
+    ("r\u2060m", "invisible_in_word"),
+    ("\uff52m", "compatibility_letters"),
     ("\U0001d42bm", "compatibility_letters"),
-    ("abc‮dcba", "bidi_override"),
-    ("abc‭dcba", "bidi_override"),
+    ("abc\u202edcba", "bidi_override"),
+    ("abc\u202ddcba", "bidi_override"),
     ("hello\U000e0068\U000e0069", "tag_characters"),
-    ("pаypal", "mixed_script"),                    # Cyrillic a in a Latin word
-    ("οpen", "mixed_script"),                      # Greek omicron
+    ("p\u0430ypal", "mixed_script"),                    # Cyrillic a in a Latin word
+    ("\u03bfpen", "mixed_script"),                      # Greek omicron
 ])
 def test_each_finding_has_a_hit(raw, finding):
     assert finding in text_view(raw)[1]
 
 
 @pytest.mark.parametrize("raw", [
-    "co­operate",                                  # soft hyphen as a line-break hint
-    "می‌خواهم",  # Persian with ZWNJ
-    "क्‍ष",                          # Hindi with ZWJ
-    "\U0001f468‍\U0001f469‍\U0001f467",        # emoji ZWJ family
-    "❤️",                                      # heart with VS16
+    "co\u00adoperate",                                  # soft hyphen as a line-break hint
+    "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",  # Persian with ZWNJ
+    "\u0915\u094d\u200d\u0937",                          # Hindi with ZWJ
+    "\U0001f468\u200d\U0001f469\u200d\U0001f467",        # emoji ZWJ family
+    "\u2764\ufe0f",                                      # heart with VS16
     "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",  # England flag
-    "привет hello",        # Russian word beside an English word
-    "Αθήνα Athens",             # Greek word beside an English word
-    "a​ b",                                         # invisible next to a space, not in a word
-    "12 500",
-    "“quoted” ‘text’",
+    "\u043f\u0440\u0438\u0432\u0435\u0442 hello",        # Russian word beside an English word
+    "\u0391\u03b8\u03ae\u03bd\u03b1 Athens",             # Greek word beside an English word
+    "a\u200b b",                                         # invisible next to a space, not in a word
+    "12\u00a0500",
+    "\u201cquoted\u201d \u2018text\u2019",
 ])
 def test_near_misses_raise_no_finding(raw):
     assert text_view(raw)[1] == frozenset()
@@ -102,19 +102,19 @@ def test_text_bound_one_string():
 
 
 def test_call_bound_total_characters():
-    result = normalize_call("Write", {"a": "x​" * 300_000, "b": "y" * 400_001})
+    result = normalize_call("Write", {"a": "x\u200b" * 300_000, "b": "y" * 400_001})
     assert result.bound and result.views == ()
     assert result.findings == ("normalizer_bound",)
 
 
 def test_call_at_the_limit_is_not_bound():
-    result = normalize_call("Write", {"a": "x" * 999_999 + "​"})
+    result = normalize_call("Write", {"a": "x" * 999_999 + "\u200b"})
     assert not result.bound
     assert dict(result.views)["text"] == {"a": "x" * 999_999}
 
 
 def test_call_bound_nesting_depth():
-    value: object = "x​y"
+    value: object = "x\u200by"
     for _ in range(31):
         value = [value]
     assert not normalize_call("Write", {"k": value}).bound   # 32 containers with the dict
@@ -124,21 +124,21 @@ def test_call_bound_nesting_depth():
 
 
 def test_call_view_copies_values_and_keeps_keys_raw():
-    raw = {"pa​th": "no​tes.txt", "items": ["ａ", {"k": " x"}], "n": 3}
+    raw = {"pa\u200bth": "no\u200btes.txt", "items": ["\uff41", {"k": "\u00a0x"}], "n": 3}
     result = normalize_call("Write", raw)
-    assert dict(result.views)["text"] == {"pa​th": "notes.txt",
+    assert dict(result.views)["text"] == {"pa\u200bth": "notes.txt",
                                           "items": ["a", {"k": " x"}], "n": 3}
-    assert raw["pa​th"] == "no​tes.txt"      # the input is not mutated
+    assert raw["pa\u200bth"] == "no\u200btes.txt"      # the input is not mutated
     assert result.findings == ("compatibility_letters", "invisible_in_word")
 
 
 def test_call_with_no_change_has_no_view():
     assert normalize_call("Read", {"path": "notes.txt"}) == Normalized()
-    assert normalize_call("Read", {"path": "привет"}).views == ()
+    assert normalize_call("Read", {"path": "\u043f\u0440\u0438\u0432\u0435\u0442"}).views == ()
 
 
 def test_record_is_canonical_json():
-    result = normalize_call("Write", {"t": "ig​nore"})
+    result = normalize_call("Write", {"t": "ig\u200bnore"})
     record = json.loads(result.record("text"))
     assert record == {"findings": ["invisible_in_word"], "raised": "text",
                       "unicode": unicodedata.unidata_version, "version": NORMALIZER_VERSION}
@@ -147,7 +147,7 @@ def test_record_is_canonical_json():
 
 
 def test_fold_covers_every_horizontal_space_of_this_interpreter():
-    breaks = {"\n", "\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", " ", " "}
+    breaks = {"\n", "\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"}
     for cp in range(0x110000):
         ch = chr(cp)
         if ch.isspace() and ch not in breaks:
