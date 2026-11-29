@@ -129,7 +129,7 @@ policy = load_policy("path/to/fivedrisk/policies/presets/read_only.yaml")
 
 Or copy one to `policy.yaml` in your project and edit. The schema is documented inline at the top of every preset.
 
-## 5. Narrow your agent's scope so 5D actually catches what matters
+## 5. Narrow your agent's scope so the rules match what matters
 
 5D is a policy gate, not a magic detector. It works best when the agent's tool surface, autonomy context, and use cases are narrow and explicit. Before you ship:
 
@@ -182,7 +182,7 @@ if scan_input_for_injection(user_message):
 
 - Worked examples (minimal `@gate`, LangGraph per-call routing, and SPIFFE/MCP identity flow): [`examples/`](../examples/).
 - OpenAI Agents SDK wiring: [`fivedrisk-setup` adapter reference](../fivedrisk-plugin/skills/fivedrisk-setup/references/adapters.md#openai-agents-sdk).
-- Markov SafetyDrift for compositional attacks: README "SafetyDrift" section.
+- Session drift: README "Session drift" section.
 - Audit log fields and SIEM export: README "Audit log" section.
 - Coverage: [OWASP LLM Top 10](../owasp-llm-top10-coverage.md),
   [OWASP Agentic Top 10](../owasp-agentic-top10-coverage.md), and

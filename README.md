@@ -40,7 +40,7 @@ A band is severity; a deployment may remap its disposition. Optional observer ro
 is deployment-owned and is not shown as a shipped path. Concrete adapters below state
 where their integration contract deliberately blocks or requests approval.
 
-**What it is.** A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, 16-state Markov SafetyDrift for compositional attacks, identity capture, and an NDJSON event stream for SIEM. Think OPA for AI agents.
+**What it is.** A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, session drift (a 16-state Markov high-water mark), identity capture, and an NDJSON event stream for SIEM. Think OPA for AI agents.
 
 **What it is not.** A general LLM guardrail suite, a semantic content scanner, or a replacement for one. It is the deterministic pre-filter that lets a semantic scanner and your own governance practices (tool and scope narrowing, prompt guardrails, system prompts) scale.
 
@@ -187,9 +187,9 @@ Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_
 ## Features
 
 - **5D scoring engine** — deterministic, ~40µs per action (p50) on M1, no LLM calls. See [Performance](#performance) for full numbers.
-- **Markov SafetyDrift** — 16-state Markov chain detects cumulative risk across action sequences; catches compositional attacks that individual scoring misses.
+- **Session drift**: raises later actions in a session after it has reached sensitive data or a high band. See [Session drift](#session-drift).
 - **Session accumulator** — O(1) counter-based drift tracking for the common case.
-- **Injection scanner** — 24+ regex patterns covering GPT-5/Opus-era evasion (Base64, zero-width Unicode, role hijacks, encoded exec calls).
+- **Injection scanner**: regex patterns for instruction override, role hijack, encoded payloads and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input.
 - **Output leakage scanner** — PII, credentials, crypto keys, injection-echo detection.
 - **`@gate` decorator** — wrap any sync or async function with full 5D gating.
 - **Native host hooks** — Claude Agent SDK, Claude Code, LangGraph, OpenAI Agents SDK, and a language-agnostic gateway. See [Where 5D runs](#where-5d-runs).
@@ -298,9 +298,9 @@ The deterministic scoring engine works for any `Action` shape; tool-call classif
 
 ---
 
-## SafetyDrift — why sequence risk matters
+## Session drift
 
-A single READ of a config file scores GREEN. But 10 GREENs followed by a write to an external API using credentials extracted two steps earlier is a RED sequence. Most tools miss this.
+Each action is scored on its own. Session drift adds one rule on top. In one process, for each session id, it keeps two high-water marks: the highest data sensitivity reached and the highest band reached. A fixed table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. A counter fallback raises one band after fixed counts, for example three distinct data classes. It does not follow data from one call to the next, and it does not look at order. It keeps no state across processes: the Claude Code plugin starts a new process for each call, so drift does not build up there. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
 
 fivedrisk tracks cumulative session state via a **16-state Markov chain** over `(data_exposure_tier × activity_risk_tier)`. When absorption probability into a dangerous state crosses 0.3, the next action is escalated to ORANGE. At 0.7, it is escalated to RED.
 
@@ -580,7 +580,7 @@ This script is for calibration, not CI proof. It exposes which incident patterns
 
 - `llm01_prompt_injection`, `llm02_insecure_output`, `llm04_model_dos`, `llm06_sensitive_disclosure`, `llm07_insecure_plugin`, `llm08_excessive_agency` — OWASP LLM Top 10 coverage. See [`owasp-llm-top10-coverage.md`](owasp-llm-top10-coverage.md).
 - `asi01_goal_hijack` … `asi10_rogue_agent` — OWASP Agentic Top 10 coverage. See [`owasp-agentic-top10-coverage.md`](owasp-agentic-top10-coverage.md).
-- `safety_drift` — compositional / session-level drift tests against the Markov chain.
+- `safety_drift`: session drift tests against the Markov chain.
 
 For the full coverage map across threat catalogues see [Coverage](#coverage).
 

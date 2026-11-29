@@ -237,3 +237,23 @@ def test_public_markdown_relative_links_resolve_and_new_reference_is_releasable(
             cwd=DEV_DIR, capture_output=True, text=True,
         )
         assert ignored.returncode != 0, "configuration-and-recovery.md is ignored and cannot ship"
+
+
+def test_public_docs_make_no_compositional_attack_claim():
+    """Session drift is a high-water mark; no measurement backs a sequence-attack claim."""
+    docs = [DEV_DIR / "README.md", *sorted((DEV_DIR / "docs").rglob("*.md"))]
+    hits = [str(p.relative_to(DEV_DIR)) for p in docs
+            if "compositional attacks" in p.read_text(encoding="utf-8")]
+    assert hits == []
+
+
+def test_readme_drift_values_match_the_default_table():
+    """The README says one action at data sensitivity 3 holds the session at ORANGE or above."""
+    from fivedrisk.markov import (compute_absorption_probabilities,
+                                  make_default_transition_matrix, state_to_index)
+    probs = compute_absorption_probabilities(make_default_transition_matrix())
+    assert probs[state_to_index(3, 0)] >= 0.3   # data tier 3, GREEN
+    assert probs[state_to_index(2, 1)] >= 0.3   # data tier 2, YELLOW
+    readme = (DEV_DIR / "README.md").read_text(encoding="utf-8")
+    assert "## Session drift" in readme
+    assert "No detection rate for sequence attacks is measured or claimed." in readme
