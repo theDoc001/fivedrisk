@@ -1,11 +1,11 @@
-"""Print, or write into README.md, the tables of default command rules.
+"""Print, or write into both README files, the tables of default command rules.
 
 The rule rows come from `fivedrisk.policy.DEFAULT_BASH_OVERRIDES`. Every example is scored
 on `Policy()`, so each band column shows what the code gives today.
 
 Usage:
     python -I tools/command_rules_table.py           # print the block
-    python -I tools/command_rules_table.py --write   # replace the block in README.md
+    python -I tools/command_rules_table.py --write   # replace the block in both READMEs
 """
 
 from __future__ import annotations
@@ -62,10 +62,10 @@ def main() -> int:
     if sys.argv[1:] != ["--write"]:
         print(render())
         return 0
-    readme = ROOT / "README.md"
-    text = readme.read_text(encoding="utf-8")
-    start, end = text.index(START), text.index(END) + len(END)
-    readme.write_text(text[:start] + render() + text[end:], encoding="utf-8")
+    for readme in (ROOT / "README.md", ROOT / "fivedrisk" / "README.md"):   # repo and PyPI
+        text = readme.read_text(encoding="utf-8")
+        start, end = text.index(START), text.index(END) + len(END)
+        readme.write_text(text[:start] + render() + text[end:], encoding="utf-8")
     return 0
 
 

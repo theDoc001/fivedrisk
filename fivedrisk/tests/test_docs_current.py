@@ -288,11 +288,25 @@ def test_coverage_pages_follow_the_rating_rule(name):
     assert "**Measured**" in text and "**Mechanism only**" in text
 
 
-@pytest.mark.parametrize("readme", ["README.md", "fivedrisk/README.md"])
+READMES = ["README.md", "fivedrisk/README.md"]   # the second is the PyPI page
+
+
+@pytest.mark.parametrize("readme", READMES)
 def test_readme_makes_no_absorption_or_compliance_mode_claim(readme):
     text = (DEV_DIR / readme).read_text(encoding="utf-8")
-    for phrase in ("absorption probability", "16-state", "compliance mode"):
+    for phrase in ("absorption probability", "16-state", "compliance mode", "sequence so far",
+                   "HITL approval", "append-only", "post-OSS", "ORANGE ─► HITL"):
         assert phrase not in text, phrase
+
+
+@pytest.mark.parametrize("readme", READMES)
+def test_readme_states_the_ruled_wording(readme):
+    text = (DEV_DIR / readme).read_text(encoding="utf-8")
+    for phrase in ("within one process, the session's drift state",
+                   "ORANGE ─► held (Claude Code: ask; others: block)",
+                   "**Held, per integration.**", "hash-chained",
+                   "The file is not write-protected", "### Default command rules"):
+        assert phrase in text, phrase
 
 
 def _command_rules_tool():
@@ -310,8 +324,9 @@ def test_readme_command_rules_table_is_generated_from_the_code():
     """The table is rendered from DEFAULT_BASH_OVERRIDES and each band is scored on Policy()."""
     from fivedrisk.policy import DEFAULT_BASH_OVERRIDES
     tool = _command_rules_tool()
-    readme = (DEV_DIR / "README.md").read_text(encoding="utf-8")
-    assert tool.render() in readme, "run: python -I tools/command_rules_table.py --write"
     assert set(tool.EXAMPLES) == set(DEFAULT_BASH_OVERRIDES)
-    for command in tool.NOT_RAISED:
-        assert f"| `{command}` | {tool.band(command)} |" in readme
+    for name in READMES:
+        readme = (DEV_DIR / name).read_text(encoding="utf-8")
+        assert tool.render() in readme, f"{name}: run python -I tools/command_rules_table.py --write"
+        for command in tool.NOT_RAISED:
+            assert f"| `{command}` | {tool.band(command)} |" in readme
