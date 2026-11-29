@@ -259,3 +259,13 @@ def test_readme_drift_values_match_the_default_table():
         text = readme.read_text(encoding="utf-8")
         assert "## Session drift" in text
         assert "No detection rate for sequence attacks is measured or claimed." in text
+
+
+def test_coverage_documents_make_no_drift_or_pattern_count_claim():
+    """CTO ruling 2026-11-29: the coverage pages state what drift does, and give no pattern count."""
+    pages = ("owasp-llm-top10-coverage.md", "owasp-agentic-top10-coverage.md",
+             "mitre-atlas-coverage.md")
+    hits = [f"{name}: {phrase}" for name in pages
+            for phrase in ("compositional", "24 patterns", "24 regex")
+            if phrase in (DEV_DIR / name).read_text(encoding="utf-8").lower()]
+    assert hits == []
