@@ -68,7 +68,7 @@ def _score(args: argparse.Namespace) -> None:
     # legitimate "name" key from tool_input even when tool_name was present.
     tool_name = data.pop("tool_name", None)
     if tool_name is None:
-        tool_name = data.pop("name", "Unknown")
+        tool_name = data.pop("name", None)  # absent: the core refuses it
     tool_input = data.pop("tool_input", data)
 
     # The core writes one row per decision; a dry run gives it a throwaway log.

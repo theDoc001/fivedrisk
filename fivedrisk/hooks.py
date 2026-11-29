@@ -911,7 +911,7 @@ def gate(
 
 def _extract_tool_info(input_data: Dict[str, Any]) -> tuple[str, Dict[str, Any]]:
     """Extract tool name and input from Agent SDK hook input_data."""
-    tool_name = input_data.get("tool_name", input_data.get("name", "Unknown"))
+    tool_name = input_data.get("tool_name", input_data.get("name"))  # absent: refused
     tool_input = input_data.get("tool_input", input_data.get("input", {}))
     if isinstance(tool_input, str):
         tool_input = {"command": tool_input}
@@ -1111,6 +1111,8 @@ async def fivedrisk_post_tool(
         )
         return {"decision": "block", "reason": reason, "log_id": row_id}
     tool_name, _ = _extract_tool_info(input_data)
+    if tool_name is None:  # the output is scanned whatever the name; only a bad name refuses
+        tool_name = "Unknown"
     if type(tool_name) is not str or not tool_name.strip():
         reason = "tool_name must be a non-empty string"
         row_id = _log_unscored_block(
