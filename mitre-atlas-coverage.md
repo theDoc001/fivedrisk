@@ -4,11 +4,9 @@
 
 **MITRE ATLAS reference:** [atlas.mitre.org](https://atlas.mitre.org/). Version 5.4.0 (February 2026): 16 tactics, 84 techniques, 56 sub-techniques, 32 mitigations, 42 case studies.
 
-**Document status:** v0.5.0 ships the mapping and status-per-technique PLUS real per-technique pytest markers. 19 dedicated ATLAS tests in `fivedrisk/tests/test_atlas_coverage.py` plus existing OWASP LLM Top 10 tests that share marker coverage. Run any technique's tests with `pytest -m atlas_t0051`. Coverage continues to expand in v0.6.0+.
+**Document status:** v0.5.0 ships the mapping and status-per-technique PLUS real per-technique pytest markers. 19 dedicated ATLAS tests in `fivedrisk/tests/test_atlas_coverage.py` plus existing OWASP LLM Top 10 tests that share marker coverage. Run any technique's tests with `pytest -m atlas_t0051`.
 
-**Status convention:**
-- **Strong**: dedicated controls plus tests today
-- **Partial**: controls present, tests planned for v0.6.0
+**Status convention:** the ratings are defined in [What the ratings mean](#what-the-ratings-mean).
 - **Out of scope**: ATLAS technique sits above (organizational) or below (training-time / model-layer) fivedrisk's runtime-action layer
 
 ---
@@ -19,16 +17,16 @@ ATLAS tactics that map to fivedrisk's runtime-action layer:
 
 | ATLAS tactic | fivedrisk relevance | Status |
 |---|---|---|
-| Reconnaissance (AML.TA0002) | scan_input_for_injection catches reconnaissance prompts; destination policy blocks outbound recon attempts | Partial |
-| ML Model Access (AML.TA0000) | tool_privilege dimension + destination policy gate access to model endpoints | Partial |
-| Initial Access (AML.TA0003) | injection scanner + retrieved-content scanner block injection-as-initial-access | Strong |
-| Execution (AML.TA0005) | `@gate` decorator prevents execution of RED-band actions; classifier flags subprocess/exec patterns | Strong |
-| Persistence (AML.TA0006) | audit log of every action creates persistence-detection surface | Partial |
-| Defense Evasion (AML.TA0007) | injection scanner detects role-hijack, jailbreak, encoded-payload evasion | Strong |
-| Discovery (AML.TA0009) | exfiltration-prompt detection in injection scanner, file-access classification | Partial |
-| Collection (AML.TA0035) | data_sensitivity dimension + leakage scanner detects collection patterns | Partial |
-| Exfiltration (AML.TA0010) | output leakage scanner (PII, credentials, crypto keys); destination policy blocks unauthorized destinations | Strong |
-| Impact (AML.TA0011) | reversibility dimension + RED gate prevents destructive actions | Strong |
+| Reconnaissance (AML.TA0002) | scan_input_for_injection matches prompt-exfiltration phrasings; the `configure()` destination lists block outbound calls. Limit: the scanner matches known phrasings only, and the destination lists are empty until the deployer sets them | Partial |
+| ML Model Access (AML.TA0000) | tool_privilege dimension scores each tool call; the destination lists gate model endpoints. Limit: no default rule knows which endpoints serve a model; only a destination list that the deployer sets names them | Partial |
+| Initial Access (AML.TA0003) | Injection scanner on tool input and retrieved-content scanner on tool output block a matched injection. Limit: they match known phrasings only; a reworded or translated instruction passes | Partial |
+| Execution (AML.TA0005) | `@gate` blocks a RED-band action before it runs; the classifier flags subprocess and exec patterns. Limit: a call scored below RED runs, and a command that a script builds, decodes or fetches while it runs is not seen | Partial |
+| Persistence (AML.TA0006) | The audit log records every decision, so a reviewer can look for persistence. It is a record, not a block | Mechanism only |
+| Defense Evasion (AML.TA0007) | Scanner patterns for role hijack and jailbreak markers. From 0.8.0 a normalized copy removes invisible characters and folds compatibility letters, and a Bash command is also read as a shell reads it. Limit: base64, hex, percent-encoding and HTML entities in ordinary text are not decoded; look-alike letters are not mapped. | Partial |
+| Discovery (AML.TA0009) | Prompt-exfiltration patterns in the injection scanner; file reads scored by path sensitivity. Limit: the scanner matches known phrasings only, and a read is scored by its path and tool, not by its purpose | Partial |
+| Collection (AML.TA0035) | data_sensitivity dimension; the leakage scanner matches credentials, PII and keys in tool output. Limit: the leakage scanner uses fixed patterns; sensitive data in other forms passes | Partial |
+| Exfiltration (AML.TA0010) | Output leakage scanner (PII, credentials, crypto keys); the destination lists block destinations they name. Limit: the leakage scanner uses fixed patterns, and the destination lists are empty until the deployer sets them | Partial |
+| Impact (AML.TA0011) | Reversibility dimension; a RED band blocks the call before it runs. Limit: the default Bash rules raise only the command classes listed in Default command rules; other destructive commands are scored on tool defaults and content rules and can pass below RED. | Partial |
 
 ATLAS tactics that sit outside fivedrisk's layer:
 
@@ -41,29 +39,29 @@ ATLAS tactics that sit outside fivedrisk's layer:
 
 ## Coverage by technique (illustrative subset)
 
-Full per-technique mapping is forthcoming as part of v0.6.0 work. This subset shows the shape of the mapping:
+This subset shows the shape of the mapping. A full per-technique mapping is not written.
 
 | ATLAS technique | fivedrisk control | Status |
 |---|---|---|
-| AML.T0051 LLM Prompt Injection | scan_input_for_injection, regex patterns (override, role-hijack, jailbreak, system-tag, encoded-payload, exfil-data); from 0.8.0 tool input is also scanned in a normalized copy with invisible characters removed. The zero-width-chars pattern fires only when the scanner is called directly on text | Strong |
-| AML.T0051.000 Direct Prompt Injection | Same as above | Strong |
-| AML.T0051.001 Indirect Prompt Injection | scan_retrieved_content runs same patterns on WebFetch/WebSearch/Read outputs | Strong |
-| AML.T0050 Command and Scripting Interpreter | classifier flags subprocess.*, os.system, os.popen, os.exec patterns; Bash override for rm -rf, git push --force, docker | Strong |
-| AML.T0057 LLM Data Leakage | output leakage scanner detects credentials, PII (SSN, credit card), crypto keys, injection-echo, exfiltration commands | Strong |
-| AML.T0048 External Harms | external_impact dimension; classifier flags requests/httpx/aiohttp HTTP writes, boto3/cloud SDKs, payment APIs (stripe, paypal), social platform sends | Strong |
-| AML.T0040 ML Model Inference API Access | destination policy allowlist/denylist for outbound endpoints | Partial |
-| AML.T0049 Tool Misuse | tool_privilege dimension; @gate decorator scores every tool call across all 5 dimensions before execution | Strong |
-| AML.T0024 Exfiltration via ML Inference API | output leakage scanner detects exfiltration patterns in model outputs | Strong |
+| AML.T0051 LLM Prompt Injection | scan_input_for_injection, regex patterns (override, role-hijack, jailbreak, system-tag, the word base64 followed by an encoded string (not decoded), exfil-data); from 0.8.0 tool input is also scanned in a normalized copy with invisible characters removed. The zero-width-chars pattern fires only when the scanner is called directly on text. Limit: it matches known phrasings only; a reworded or translated instruction passes. No detection rate is measured | Partial |
+| AML.T0051.000 Direct Prompt Injection | Same as above. Limit: as above | Partial |
+| AML.T0051.001 Indirect Prompt Injection | scan_retrieved_content runs the same patterns on WebFetch/WebSearch/Read outputs. Limit: known phrasings only, and only where the post-tool hook runs | Partial |
+| AML.T0050 Command and Scripting Interpreter | classifier flags subprocess.*, os.system, os.popen, os.exec patterns; Bash overrides for the command classes in Default command rules. Limit: other commands are scored on tool defaults, and a command that a script builds while it runs is not seen | Partial |
+| AML.T0057 LLM Data Leakage | output leakage scanner matches credentials, PII (SSN, credit card), crypto keys, injection-echo, exfiltration commands. Limit: fixed patterns only; data in other forms passes | Partial |
+| AML.T0048 External Harms | external_impact dimension; classifier flags requests/httpx/aiohttp HTTP writes, boto3/cloud SDKs, payment APIs (stripe, paypal), social platform sends. Limit: it reads library and API names in the input; a call through a client it does not name is scored on tool defaults | Partial |
+| AML.T0040 ML Model Inference API Access | destination policy allowlist/denylist for outbound endpoints. There is no default list | Mechanism only |
+| AML.T0049 Tool Misuse | tool_privilege dimension; @gate decorator scores every tool call across all 5 dimensions before execution. Limit: a call is scored on its tool name and input; whether it fits the user's task is not checked | Partial |
+| AML.T0024 Exfiltration via ML Inference API | output leakage scanner matches exfiltration patterns in model outputs. Limit: fixed patterns only | Partial |
 | AML.T0058 Publish Hallucinated Entities | scope-limited: fivedrisk does not validate model outputs for factual accuracy. Out of scope |
-| AML.T0064 Cascading | Session drift raises later actions in a session after it reaches sensitive data or a high band. It does not detect a sequence or a composition, and no detection rate is measured | Partial |
+| AML.T0064 Cascading | Session drift raises later actions in a session after it reaches sensitive data or a high band. Limit: it does not detect a sequence or a composition, and no detection rate is measured | Partial |
 
 ---
 
-## What "Strong" and "Partial" actually mean
+## What the ratings mean
 
-**Strong**: there is a dedicated control surface AND existing tests exercise that surface (under markers like `llm01_prompt_injection`, `safety_drift`, etc. from the OWASP LLM Top 10 doc). The `atlas_t*` markers are on the tests in `fivedrisk/tests/test_atlas_coverage.py`.
-
-**Partial**: there is a control surface but coverage is narrower than the full ATLAS technique surface. New tests will land in v0.6.0.
+- **Measured**: a detection rate and a false-refusal rate, each with denominator, method and version, are cited on this page. No row is Measured today.
+- **Partial**: the default install has a control for this category, tests under the named marker exercise it, and the row states its limit after "Limit:".
+- **Mechanism only**: the control exists only after the deployer configures it, or the row is a record or signal and not a block (for example the audit log as a persistence surface; destination policy with no default list).
 
 **Out of scope**: the technique sits outside the runtime-action layer.
 
@@ -86,12 +84,4 @@ pytest -m atlas_t0064        # Cascading: session drift
 pytest -m atlas_t0057        # LLM Data Leakage
 ```
 
-## v0.6.0+ roadmap for ATLAS
-
-1. Expand "Partial" coverage to "Strong" by adding new test cases against specific techniques (estimated 15-20 additional cases).
-2. Add real ATLAS case-study reproductions where the public case-study text gives enough detail.
-3. Track ATLAS version updates (currently aligned with v5.4.0, February 2026); refresh markers as MITRE publishes new techniques.
-
----
-
-*Document version: aligned with fivedrisk v0.4.2 codebase and MITRE ATLAS v5.4.0 (February 2026). Updated whenever marker totals or scope decisions change.*
+Open work is tracked in the repository issues.

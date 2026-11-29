@@ -37,8 +37,8 @@ a POSIX shell. Native Windows without WSL is not supported in 0.8.0.
 The hooks call one launcher, `scripts/run_hook.sh`, by its plugin-root path. The launcher
 checks the three settings, starts the interpreter, and exits 2 on any failure, which the
 host treats as a refusal. Each hook also sets `onFailure` to `block`, so a hook that times
-out is refused too, on a host that supports that key (Claude Code's documentation gives
-2.1.295 as the first such version; we tested it on 2.1.332).
+out is refused too, but only on a host that supports that key. On other hosts the call
+runs. Check your host's hook settings.
 
 The outer hook uses isolated Python before importing standard-library modules. The
 launcher then runs the installed package through an isolated bootstrap that checks

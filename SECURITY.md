@@ -12,6 +12,8 @@ is worth reporting bugs in, so this file says how.
 | 0.7.0 | No. Its floor engine contains the four fixes below, but `@gate`, the setup workflow, and the bundled Claude/TypeScript integrations have provenance, receiver/argv trust, score/execute-identity, proxy-execution, package-content, and response-validation defects fixed in 0.7.1. |
 | 0.6.x and earlier | No. See the floor advisory below. |
 
+The plugin launcher refuses a call when the hook fails. A hook that hangs past the host's timeout is refused only where the host treats a timeout as a failure. On other hosts the call runs. Check your host's hook settings.
+
 Fixes land on the latest minor version. There is no backport branch.
 
 The 0.7.1 integration hardening also isolates the outer Claude launcher before

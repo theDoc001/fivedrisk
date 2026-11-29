@@ -269,3 +269,49 @@ def test_coverage_documents_make_no_drift_or_pattern_count_claim():
             for phrase in ("compositional", "24 patterns", "24 regex")
             if phrase in (DEV_DIR / name).read_text(encoding="utf-8").lower()]
     assert hits == []
+
+
+COVERAGE_PAGES = ("owasp-llm-top10-coverage.md", "owasp-agentic-top10-coverage.md",
+                  "mitre-atlas-coverage.md")
+
+
+@pytest.mark.parametrize("name", COVERAGE_PAGES)
+def test_coverage_pages_follow_the_rating_rule(name):
+    """No row is rated Strong; every Partial row states its limit; no stale roadmap."""
+    text = (DEV_DIR / name).read_text(encoding="utf-8")
+    for phrase in ("Strong", "v0.6.0", "forthcoming"):
+        assert phrase.lower() not in text.lower(), phrase
+    partial = [line for line in text.splitlines() if line.startswith("|")
+               and "Partial" in [cell.strip() for cell in line.split("|")]]
+    assert partial, "the page rates rows"
+    assert [line for line in partial if "Limit:" not in line] == []
+    assert "**Measured**" in text and "**Mechanism only**" in text
+
+
+@pytest.mark.parametrize("readme", ["README.md", "fivedrisk/README.md"])
+def test_readme_makes_no_absorption_or_compliance_mode_claim(readme):
+    text = (DEV_DIR / readme).read_text(encoding="utf-8")
+    for phrase in ("absorption probability", "16-state", "compliance mode"):
+        assert phrase not in text, phrase
+
+
+def _command_rules_tool():
+    import importlib.util
+    path = DEV_DIR / "tools" / "command_rules_table.py"
+    if not path.exists():
+        pytest.skip("repository checkout only")
+    spec = importlib.util.spec_from_file_location("command_rules_table", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_readme_command_rules_table_is_generated_from_the_code():
+    """The table is rendered from DEFAULT_BASH_OVERRIDES and each band is scored on Policy()."""
+    from fivedrisk.policy import DEFAULT_BASH_OVERRIDES
+    tool = _command_rules_tool()
+    readme = (DEV_DIR / "README.md").read_text(encoding="utf-8")
+    assert tool.render() in readme, "run: python -I tools/command_rules_table.py --write"
+    assert set(tool.EXAMPLES) == set(DEFAULT_BASH_OVERRIDES)
+    for command in tool.NOT_RAISED:
+        assert f"| `{command}` | {tool.band(command)} |" in readme

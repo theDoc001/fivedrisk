@@ -1,9 +1,9 @@
 # Input normalization: what the gate also reads
 
-From 0.8.0, fivedrisk reads each tool call twice more before it scans and scores it: once as a shell would read a `Bash` command, and once with Unicode disguises removed. This page says what each copy contains, which checks read it, and what it cannot see.
+From 0.8.0, fivedrisk reads each tool call twice more before it scans and scores it: once as a shell would read a `Bash` command, and once with invisible characters removed and compatibility letters folded. Look-alike letters from other scripts stay as they are. This page says what each copy contains, which checks read it, and what it cannot see.
 
 ## The rule
-A normalized copy can raise a band. It can never lower one.
+For one call, a normalized copy can raise a band and never lower one. Across a session, a call refused before scoring still feeds session drift with its own scores. One session effect remains: a call that no longer runs no longer spends its share of `max_session_budget_tokens`, so a later call can fit the cap.
 
 - The tool always receives the original input.
 - The audit row stores the hash of the original input. The retry count uses the original input too.
@@ -14,7 +14,7 @@ A normalized copy can raise a band. It can never lower one.
 
 | Copy | Made from | What changes |
 |---|---|---|
-| Shell view | The `command` of a `Bash` call | Quotes and backslashes are removed as a POSIX shell removes them. `${IFS}` and `$IFS` read as a space. Other expansions (`$name`, `${name}`, `$@`, `$*`, `$1` to `$9`) read as empty. A simple brace list such as `{rm,-rf,/}` is expanded. Escapes in `$'...'` and in the arguments of `printf` and `echo` are decoded once. A `$(...)` or backquote substitution whose whole body is `printf` or `echo` with literal arguments is replaced by its output. |
+| Shell view | The `command` of a `Bash` call | Quotes and backslashes are removed as a POSIX shell removes them. An unquoted `${IFS}` or `$IFS` ends the word, as a blank does, and each run of unquoted blanks reads as one space. Quoted blanks stay. Other expansions (`$name`, `${name}`, `$@`, `$*`, `$1` to `$9`) read as empty. A simple brace list such as `{rm,-rf,/}` is expanded. Escapes in `$'...'` and in the arguments of `printf` and `echo` are decoded once. A `$(...)` or backquote substitution whose whole body is `printf` or `echo` with literal arguments is replaced by its output. |
 | Text view | Every string value of the input, keys excluded | Invisible and format characters are removed (zero-width characters, joiners, bidirectional controls, variation selectors, tag characters, the soft hyphen and others). Text is put in Unicode compatibility form (NFKC), so full-width and mathematical letters become plain letters. Each run of spaces and tabs becomes one space. Line breaks stay. |
 
 A copy exists only when it differs from the original. Letter case never changes in a copy: the built-in patterns ignore case, and your own patterns keep the case you wrote.
@@ -89,6 +89,6 @@ Each row written after the normalizer ran carries `input_normalization`, canonic
 - Percent-encoding, HTML entities, base64 and hex in ordinary text.
 - `eval`, aliases, arithmetic and here-documents beyond their text.
 - Look-alike letters. A Cyrillic or Greek letter that looks Latin stays as it is. It raises `mixed_script`, which is a finding, not a decode: `rм -rf /` with a Cyrillic letter stays GREEN unless you set `input_findings: ask`.
-- A disguise that needs both copies at once, for example a quote split and an invisible character in the same word. Each copy is made from the original.
+- A word that mixes a shell quote with an invisible character, a non-breaking space or a full-width letter. A shell runs such a word as a different command name. It raises a finding, held under `input_findings: ask`.
 
 Gate each nested call where the host runs it. That call carries the arguments after the script has built them.

@@ -33,7 +33,7 @@ agent action
 
 ### What fivedrisk is
 
-A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, session drift (a 16-state Markov high-water mark), identity passthrough, NDJSON event stream for SIEM. Think OPA for AI agents.
+A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, an audit log that is hash-chained (`verify_chain()` detects an edited row; the file is not write-protected), session drift (a high-water mark read through a fixed table), identity passthrough, NDJSON event stream for SIEM. Think OPA for AI agents.
 
 ### What fivedrisk is not
 
@@ -89,7 +89,7 @@ fivedrisk scores every AI agent action on **5 risk dimensions** (0–4 each):
 - **ORANGE** — HITL approval required. fivedrisk signals; your stack handles the LLM choice. No auto model promotion.
 - **RED** — blocked.
 
-**Opt-in 4-band compliance mode** (`enable_yellow_band: true` in `policy.yaml`): surfaces YELLOW as a stable moderate-risk tier for audit queries and dashboards. Optional model escalation within YELLOW via `yellow_model_escalation: true`.
+**Opt-in 4-band mode** (`enable_yellow_band: true` in `policy.yaml`): surfaces YELLOW as a stable moderate-risk tier for audit queries and dashboards. Optional model escalation within YELLOW via `yellow_model_escalation: true`.
 
 fivedrisk is one layer in a defence-in-depth AI governance stack.
 
@@ -174,8 +174,6 @@ from fivedrisk.langgraph_node import fivedrisk_gate_node
 ## Session drift
 
 Each action is scored on its own. Session drift adds one rule on top. In one process, for each session id, it keeps two high-water marks: the highest data sensitivity reached and the highest band reached. A fixed table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. A counter fallback raises one band after fixed counts, for example three distinct data classes. It does not follow data from one call to the next, and it does not look at order. It keeps no state across processes: the Claude Code plugin starts a new process for each call, so drift does not build up there. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
-
-fivedrisk tracks cumulative session state via a **16-state Markov chain** over `(data_exposure_tier × activity_risk_tier)`. When absorption probability into a dangerous state crosses 0.3, the next action is escalated to ORANGE. At 0.7, it's escalated to RED.
 
 ```python
 from fivedrisk.markov import MarkovDriftTracker, make_default_transition_matrix

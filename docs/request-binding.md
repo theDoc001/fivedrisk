@@ -55,7 +55,7 @@ Build a `fivedrisk.CallContext(request=..., outputs={tool_name: (text, ...)})` a
 
 A malformed context is refused with an audit row: a wrong type at any level blocks the call. A resolver that raises or returns the wrong type blocks the call.
 
-The Claude Code plugin passes no context. Its hook payload carries no user request, and the transcript file can be written by the agent's own tools, so it is not a trusted source. An `in_context` rule therefore fires on every matching call there. `fivedrisk validate` warns on each such rule.
+The Claude Code plugin passes no context. Its hook payload carries no user request, and the transcript file can be written by the agent's own tools, so it is not a trusted source. An `in_context` rule therefore fires on every matching call there. `fivedrisk validate` warns on each such rule. The Agent SDK hook also passes no context, so `in_context` rules hold there too.
 
 Put only text the user wrote in `request`. Name a tool in `values` only if you trust every word that tool returns.
 

@@ -15,7 +15,7 @@ Built in Vienna, Austria. Architecturally sovereign: no hyperscaler dependency, 
 
 ## Deterministic first, optional semantic second
 
-The stages answer different questions. fivedrisk asks whether an action is permitted: rules evaluated over the action envelope, its policy, the caller's identity and the sequence so far, with the record naming the policy that decided. A semantic scanner asks whether a span of text is malicious or sensitive, which is a judgment. fivedrisk does not bundle or invoke a semantic scanner. A deployment may add one for explicitly named ambiguity classes, but it may only preserve or raise the deterministic severity, never lower it. YELLOW is opt-in and its score range folds into GREEN by default; ORANGE remains approval-required.
+The stages answer different questions. fivedrisk asks whether an action is permitted: rules evaluated over the action envelope, its policy, the caller's identity and, within one process, the session's drift state, with the record naming the policy that decided. A semantic scanner asks whether a span of text is malicious or sensitive, which is a judgment. fivedrisk does not bundle or invoke a semantic scanner. A deployment may add one for explicitly named ambiguity classes, but it may only preserve or raise the deterministic severity, never lower it. YELLOW is opt-in and its score range folds into GREEN by default; ORANGE remains approval-required.
 
 The order is the design. The deterministic stage runs first and reaches a verdict with no model call, so every action it resolves costs no inference, no round trip and no tokens, and no prompt leaves your estate. An optional semantic stage runs only for ambiguity classes the deployment explicitly routes.
 
@@ -31,7 +31,7 @@ agent action
     │
     ├── GREEN  ─────────────► execute
     ├── YELLOW ───────────► execute / enhanced log  (opt-in band)
-    ├── ORANGE ─► HITL ────────► approve / deny
+    ├── ORANGE ─► held (Claude Code: ask; others: block)
     └── RED    ─────────────► block, audit, alert
 ```
 
@@ -40,7 +40,7 @@ A band is severity; a deployment may remap its disposition. Optional observer ro
 is deployment-owned and is not shown as a shipped path. Concrete adapters below state
 where their integration contract deliberately blocks or requests approval.
 
-**What it is.** A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, append-only audit log, session drift (a 16-state Markov high-water mark), identity capture, and an NDJSON event stream for SIEM. Think OPA for AI agents.
+**What it is.** A runtime action-governance layer for AI agents. Per-action 5D scoring, HITL escalation, an audit log that is hash-chained (`verify_chain()` detects an edited row; the file is not write-protected), session drift (a high-water mark read through a fixed table), identity capture, and an NDJSON event stream for SIEM. Think OPA for AI agents.
 
 **What it is not.** A general LLM guardrail suite, a semantic content scanner, or a replacement for one. It is the deterministic pre-filter that lets a semantic scanner and your own governance practices (tool and scope narrowing, prompt guardrails, system prompts) scale.
 
@@ -64,7 +64,7 @@ from fivedrisk.hooks import gate
 @gate(tool_name="write_to_database", autonomy_context=2)
 async def write_record(table: str, data: dict) -> None:
     ...  # only executes if 5D scores GREEN or YELLOW
-         # Shipped @gate default: ORANGE → approval; RED → block
+         # Shipped @gate default: ORANGE and RED → on_block
 ```
 
 `@gate` snapshots and executes the same detached action data it scores. Action
@@ -173,14 +173,53 @@ A **band** is the audit-stable severity verdict. A **disposition** is what your 
 |---|---|---|
 | **GREEN** | execute, normal logging | Most actions land here. |
 | **YELLOW** | log with full rationale, no HITL | Opt-in moderate-risk tier (see below). |
-| **ORANGE** | human-in-the-loop approval | fivedrisk signals; your stack owns the reviewer or workflow. |
+| **ORANGE** | held | The call does not run. The Claude Code hook asks the user. `@gate`, the gateway and the framework adapters block it with no approval step. Your stack owns any review. |
 | **RED** | blocked | Hard gate or dual control. |
+
+**Held, per integration.** ORANGE is held everywhere; only the Claude Code hook has an approval step.
+
+| Integration | What ORANGE does |
+|---|---|
+| Claude Code hook | asks the user (`ask`) |
+| `@gate` | blocks: calls `on_block`, or raises `BandBlockError` |
+| Agent SDK hook | blocks (`"decision": "block"`) |
+| Framework adapters | block |
+| Gateway | returns `band: ORANGE`; the TypeScript client blocks it |
+| `to_verdict` | returns `sentinel: approve` and `blocked: true` |
+| `fivedrisk score` | exits 2 |
 
 **Default 3-band experience.** GREEN / ORANGE / RED, with YELLOW folded into GREEN. fivedrisk does not auto-promote the model class for ORANGE; it signals, and your stack decides.
 
-**Opt-in 4-band compliance mode.** Set `enable_yellow_band: true` in `policy.yaml` to surface YELLOW as a stable moderate-risk tier between GREEN and ORANGE. YELLOW is the cost-management band: a stable label for audit queries, enhanced logging, no human approval needed. Useful when dashboards or quarterly reports need to track moderate-risk decisions as a population without score-range queries that break when thresholds tune. Within YELLOW, model-class promotion for sensitive data (D2/D3) is a separate opt-in via `yellow_model_escalation: true`; your stack still decides whether to honour it.
+**Opt-in 4-band mode.** Set `enable_yellow_band: true` in `policy.yaml` to surface YELLOW as a stable moderate-risk tier between GREEN and ORANGE. YELLOW is the cost-management band: a stable label for audit queries, enhanced logging, no human approval needed. Useful when dashboards or quarterly reports need to track moderate-risk decisions as a population without score-range queries that break when thresholds tune. Within YELLOW, model-class promotion for sensitive data (D2/D3) is a separate opt-in via `yellow_model_escalation: true`; your stack still decides whether to honour it.
 
 Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_OBSERVER` / `ROUTE_HITL` / `BLOCK`): [`docs/spec/taxonomy.md`](docs/spec/taxonomy.md).
+
+### Default command rules
+
+A default rule raises the listed dimensions of a `Bash` call whose command matches the pattern. The table is generated from `DEFAULT_BASH_OVERRIDES` in `fivedrisk/policy.py`, and each band is scored on `Policy()`. Regenerate it with `python -I tools/command_rules_table.py --write`.
+
+<!-- default-command-rules: generated by tools/command_rules_table.py -->
+| Pattern (regex, case-sensitive) | Raises at least | Example | Band |
+|---|---|---|---|
+| `rm -rf` | tool_privilege 4, reversibility 4 | `rm -rf /tmp/cache` | RED |
+| `docker` | tool_privilege 3, reversibility 2 | `docker run alpine` | ORANGE |
+| `git push --force` | tool_privilege 3, reversibility 4 | `git push --force origin main` | RED |
+| `curl.*POST` | tool_privilege 2, external_impact 3 | `curl -X POST https://api.example.com/v1/items` | ORANGE |
+| `pip install` | tool_privilege 2, reversibility 1 | `pip install requests` | GREEN |
+
+Other destructive commands are not raised by a default rule. Examples, scored by the test suite:
+
+| Command | Band |
+|---|---|
+| `rm -r /var/lib/app` | GREEN |
+| `rm -fr /var/lib/app` | GREEN |
+| `dd if=/dev/zero of=/dev/sda` | GREEN |
+| `mkfs.ext4 /dev/sda1` | GREEN |
+| `chmod -R 777 /` | GREEN |
+| `git push -f origin main` | GREEN |
+| `find / -delete` | ORANGE |
+| `shred -u notes.txt` | ORANGE |
+<!-- end default-command-rules -->
 
 ---
 
@@ -189,13 +228,13 @@ Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_
 - **5D scoring engine**: deterministic, about 60µs per action (p50) on Apple silicon, no LLM calls. See [Performance](#performance) for full numbers.
 - **Session drift**: raises later actions in a session after it has reached sensitive data or a high band. See [Session drift](#session-drift).
 - **Session accumulator** — O(1) counter-based drift tracking for the common case.
-- **Injection scanner**: regex patterns for instruction override, role hijack, encoded payloads and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input.
+- **Injection scanner**: a fixed list of regex patterns for instruction override, role hijack and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input. It does not decode base64 or hex in ordinary text.
 - **Input normalization**: a `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A copy can raise a band, never lower one; the tool receives the original input. See [`docs/input-normalization.md`](docs/input-normalization.md), including what it cannot see.
 - **Output leakage scanner** — PII, credentials, crypto keys, injection-echo detection.
 - **`@gate` decorator** — wrap any sync or async function with full 5D gating.
 - **Native host hooks** — Claude Agent SDK, Claude Code, LangGraph, OpenAI Agents SDK, and a language-agnostic gateway. See [Where 5D runs](#where-5d-runs).
 - **Destination policy** — allowlist / denylist for outbound endpoints.
-- **Audit log** — append-only SQLite decision log plus optional NDJSON event stream for SIEM delivery; every action recorded.
+- **Audit log**: a SQLite decision log, an audit log that is hash-chained; `verify_chain()` detects an edited row. The file is not write-protected. An optional NDJSON event stream feeds SIEM delivery; every action is recorded.
 - **Tamper-evident audit chain** — `verify_chain()` over a per-row hash chain reports the first row that does not recompute, plus six audit columns recording the acting principal, the policy content hash and the full outcome sequence. Evidence, not proof. See [`docs/audit-trail.md`](docs/audit-trail.md).
 - **Security policy** — supported versions, how to report a vulnerability, and the advisory for 0.6.0 and earlier: [`SECURITY.md`](SECURITY.md).
 - **Policy floor enforcement** — floor rules in `policy.yaml` cannot be overridden at runtime.
@@ -303,8 +342,6 @@ The deterministic scoring engine works for any `Action` shape; tool-call classif
 
 Each action is scored on its own. Session drift adds one rule on top. In one process, for each session id, it keeps two high-water marks: the highest data sensitivity reached and the highest band reached. A fixed table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. A counter fallback raises one band after fixed counts, for example three distinct data classes. It does not follow data from one call to the next, and it does not look at order. It keeps no state across processes: the Claude Code plugin starts a new process for each call, so drift does not build up there. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
 
-fivedrisk tracks cumulative session state via a **16-state Markov chain** over `(data_exposure_tier × activity_risk_tier)`. When absorption probability into a dangerous state crosses 0.3, the next action is escalated to ORANGE. At 0.7, it is escalated to RED.
-
 ```python
 from fivedrisk.markov import MarkovDriftTracker, make_default_transition_matrix
 
@@ -384,7 +421,7 @@ identity_required: true
 
 ## Audit log
 
-fivedrisk produces an append-only decision log entry for every agent action. Each entry records:
+fivedrisk writes one decision log entry for every agent action, in an audit log that is hash-chained; `verify_chain()` detects an edited row. The file is not write-protected. Each entry records:
 
 - Risk band and rationale
 - Dimension scores (all 5 axes)
@@ -652,7 +689,7 @@ fivedrisk/
 ├── detectors.py     # Versioned detector corpus
 ├── policy.py        # Policy dataclass + YAML loader
 ├── router.py        # ModelRouter, EscalationSignal
-├── logger.py        # DecisionLog (SQLite, append-only)
+├── logger.py        # DecisionLog (SQLite, hash-chained, not write-protected)
 ├── adapters.py      # to_verdict() — the shared verdict socket + band→sentinel map
 ├── framework_adapters.py # CrewAI / OpenAI / ADK / Pydantic AI / MS Agent Framework shims
 ├── claude_code.py   # Claude Code structured PreToolUse/PostToolUse hook

@@ -6,7 +6,7 @@ Some agent hosts let the model write one script that makes many tool calls. This
 
 | Where | What fivedrisk sees | Strength |
 |---|---|---|
-| Each nested call, where the host runs it | The real tool name and the real arguments, after the script has built them | The control to rely on |
+| Each nested call, where the host runs it | The real tool name and the real arguments, after the script has built them | The stronger point to gate, where the host supports it (an experimental host feature, tested in one session) |
 | The script, as text | A command that is written out in the script | A second, weaker signal |
 | The code tool, by name | Nothing about the content: a rule you write holds every call to that tool | A floor for hosts that run code directly |
 

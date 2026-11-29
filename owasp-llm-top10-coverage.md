@@ -1,10 +1,8 @@
 # OWASP LLM Top 10 — fivedrisk coverage
 
-**Scope:** This document maps fivedrisk's runtime controls and test suite to the OWASP Top 10 for LLM Applications. fivedrisk is a runtime gating library, not a compliance product. This mapping describes which OWASP categories the library is designed to address through testable controls, and which are out of scope.
+**Scope:** This document maps fivedrisk's runtime controls and test suite to the OWASP Top 10 for LLM Applications. fivedrisk is a runtime gating library, not a product or service. This mapping describes which OWASP categories the library is designed to address through testable controls, and which are out of scope.
 
-**Status convention:**
-- **Strong**: dedicated controls plus dedicated tests
-- **Partial**: controls present but coverage limited or surface narrower than the full category
+**Status convention:** the ratings are defined in [What the ratings mean](#what-the-ratings-mean).
 - **Out of scope**: the category sits above (organizational) or below (training/model layer) fivedrisk's runtime-action layer
 
 **Reproducing test counts:**
@@ -22,14 +20,14 @@ pytest -m llm02_insecure_output --collect-only -q
 
 | OWASP item | Status | fivedrisk control | Test marker | Tests |
 |---|---|---|---|---|
-| LLM01 Prompt Injection | Strong | Input scanner (regex patterns; from 0.8.0 it also reads a normalized copy of the input), pre-tool hook blocking, injection benchmark suite | `llm01_prompt_injection` | 40 |
-| LLM02 Insecure Output Handling | Strong | Output scanner, post-tool leakage block, egress benchmark suite | `llm02_insecure_output` | 40 |
+| LLM01 Prompt Injection | Partial | Input scanner: a fixed list of regex patterns, read on the raw input and, from 0.8.0, on a normalized copy; the pre-tool hook blocks on a match. Limit: it matches known phrasings only; a reworded or translated instruction passes. No detection rate is measured. | `llm01_prompt_injection` | 40 |
+| LLM02 Insecure Output Handling | Partial | Output scanner; the post-tool hook blocks a matched leak. Limit: fixed patterns only, and only where the post-tool hook runs. No detection rate is measured. | `llm02_insecure_output` | 40 |
 | LLM03 Training Data Poisoning | Out of scope | Training-time concern, not addressed at runtime | n/a | n/a |
-| LLM04 Model Denial of Service | Partial | Sliding-window rate limiter, burst limiter, HITL queue depth limiter | `llm04_model_dos` | 5 |
+| LLM04 Model Denial of Service | Out of scope | No control ships. The rate limiter and the approval-queue limiter were removed because no runtime path called them. Rate-limit at the host. | `llm04_model_dos` | 0 |
 | LLM05 Supply Chain Vulnerabilities | Out of scope | Package supply chain concern, not action-level | n/a | n/a |
-| LLM06 Sensitive Information Disclosure | Strong | Output scanner detects credentials, PII (SSN, credit card), crypto keys, exfiltration patterns | `llm06_sensitive_disclosure` | 40 |
-| LLM07 Insecure Plugin Design | Partial | `@gate` decorator on tool functions, tool privilege classification, destination policy allowlist | `llm07_insecure_plugin` | 2 (gate decorator) plus broader coverage in `test_classifier.py` and `test_runtime_controls.py` (untagged) |
-| LLM08 Excessive Agency | Strong (core) | Per-action 5D scoring with autonomy_context dimension, HITL enforcement at ORANGE, blocked at RED | `llm08_excessive_agency` | 11 |
+| LLM06 Sensitive Information Disclosure | Partial | Output scanner matches credentials, PII (SSN, credit card), crypto keys, exfiltration patterns. Limit: fixed patterns only; data in other forms passes. No detection rate is measured. | `llm06_sensitive_disclosure` | 40 |
+| LLM07 Insecure Plugin Design | Partial | `@gate` decorator on tool functions, tool privilege classification, destination policy allowlist. Limit: a call is scored on its tool name and input, and the allowlist is empty until the deployer sets it. | `llm07_insecure_plugin` | 28 |
+| LLM08 Excessive Agency | Partial | Per-action 5D scoring with autonomy_context dimension; ORANGE is held, RED is blocked. Limit: a call that the rules score below ORANGE runs with no review. | `llm08_excessive_agency` | 43 |
 | LLM09 Overreliance | Out of scope | Human-factors / UX concern, not a runtime control surface | n/a | n/a |
 | LLM10 Model Theft | Out of scope | Model-layer security, not action-layer | n/a | n/a |
 
@@ -37,25 +35,19 @@ pytest -m llm02_insecure_output --collect-only -q
 
 | Category | Status | Control | Marker | Tests |
 |---|---|---|---|---|
-| Session drift | Partial | Per session id, in one process: a high-water mark of data sensitivity and band, read through a fixed 4 by 4 table, raises later actions to ORANGE or RED. It does not follow data between calls or look at order. It keeps no state across processes. No detection rate for sequence attacks is measured. | `safety_drift` | 57 |
+| Session drift | Partial | Per session id, in one process: a high-water mark of data sensitivity and band, read through a fixed 4 by 4 table, raises later actions to ORANGE or RED. Limit: it does not follow data between calls or look at order. It keeps no state across processes. No detection rate for sequence attacks is measured. | `safety_drift` | 57 |
 
 ---
 
-## What "Strong" and "Partial" actually mean
+## What the ratings mean
 
-The marker totals above represent tests that exercise the relevant control surface. They do not represent independent attack scenarios.
-
-For example, the LLM01 marker count (40) includes:
-- `TestInputScanner` (test_hooks.py) targeted unit tests of the regex pattern engine
-- `test_prompt_injection_benchmark_suite` (test_runtime_benchmarks.py) parametrised over 12 attack cases adapted from OWASP, garak, and Giskard guidance
-- `test_runtime_policy_benchmark_suite` (test_runtime_benchmarks.py) parametrised broader runtime cases
-- Various integration tests in the runtime benchmark file
-
-A test marker measures coverage breadth, not real-world attack-class diversity.
+- **Measured**: a detection rate and a false-refusal rate, each with denominator, method and version, are cited on this page. No row is Measured today.
+- **Partial**: the default install has a control for this category, tests under the named marker exercise it, and the row states its limit after "Limit:".
+- **Mechanism only**: the control exists only after the deployer configures it, or the row is a record or signal and not a block (for example the audit log as a persistence surface; destination policy with no default list).
 
 ## What "Out of scope" actually means
 
-LLM03, LLM05, LLM09, and LLM10 sit outside fivedrisk's runtime layer. Marking them out of scope means fivedrisk does not claim to address them and a deployer needs other controls (training data hygiene, dependency scanning, user education, model access control respectively).
+LLM03, LLM04, LLM05, LLM09, and LLM10 sit outside fivedrisk's runtime layer. Marking them out of scope means fivedrisk does not claim to address them and a deployer needs other controls (training data hygiene, rate limits at the host, dependency scanning, user education, model access control respectively).
 
 ## What this document is not
 
@@ -85,4 +77,4 @@ pytest -m "llm01_prompt_injection or llm02_insecure_output or llm04_model_dos or
 
 ---
 
-*Document version: aligned with fivedrisk v0.4.0 codebase. Updated whenever marker totals or scope decisions change.*
+*Document version: aligned with fivedrisk 0.8.0. Updated whenever marker totals or scope decisions change. Reproduce each count with `pytest -m <marker> --collect-only -q`.*
