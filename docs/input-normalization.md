@@ -90,5 +90,7 @@ Each row written after the normalizer ran carries `input_normalization`, canonic
 - `eval`, aliases, arithmetic and here-documents beyond their text.
 - Look-alike letters. A Cyrillic or Greek letter that looks Latin stays as it is. It raises `mixed_script`, which is a finding, not a decode: `rм -rf /` with a Cyrillic letter stays GREEN unless you set `input_findings: ask`.
 - A word that mixes a shell quote with an invisible character, a non-breaking space or a full-width letter. A shell runs such a word as a different command name. It raises a finding, held under `input_findings: ask`.
+- A brace list whose item is quoted or holds another brace list, for example `{'echo',} hello` or `{{echo,},} hello`. A shell expands it and runs `echo`; the shell view leaves it unexpanded.
+- Command substitution. A `$(...)` or backquote substitution whose body is not `printf` or `echo` with literal arguments stays as text; the command it runs is not read.
 
 Gate each nested call where the host runs it. That call carries the arguments after the script has built them.

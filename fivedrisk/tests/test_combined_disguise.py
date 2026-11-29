@@ -49,3 +49,23 @@ def test_a_non_executing_spelling_keeps_its_band_and_a_finding(tmp_path, command
     held = to_verdict("Bash", {"command": command}, Policy(input_findings="ask"),
                       log=DecisionLog(tmp_path / "a.db"))
     assert held.band == "ORANGE"
+
+
+# Stated limits (docs/input-normalization.md, "What it cannot see"). These pin today's view, so
+# a later fix shows up here as a changed row.
+KNOWN_LIMITS = [("{'ls',} -la", "{ls,} -la"), ('{"ls",} -la', "{ls,} -la"),
+                ("{{ls,},} -la", "{{ls,},} -la"), ("$(whoami) -la", "$(whoami) -la")]
+
+
+@pytest.mark.parametrize("command,view", KNOWN_LIMITS)
+def test_known_limit_quoted_or_nested_brace_item_and_substitution(command, view):
+    assert shell_view(command)[0] == view
+
+
+def test_the_docs_name_the_brace_and_substitution_limits():
+    from pathlib import Path
+    page = Path(__file__).resolve().parents[2] / "docs" / "input-normalization.md"
+    if not page.exists():
+        pytest.skip("repository checkout only")
+    text = page.read_text(encoding="utf-8")
+    assert "{'echo',} hello" in text and "command substitution" in text.lower()
