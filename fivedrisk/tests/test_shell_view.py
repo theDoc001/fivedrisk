@@ -135,6 +135,8 @@ def test_each_shell_finding_has_a_hit(raw, finding):
 
 @pytest.mark.parametrize("raw", [
     "git log --format='%H'",
+    "git commit -m 'Add tests for the parser'",
+    "python3 -c 'print(1)'",
     "mkdir -p {a,b}",
     "cd $HOME",
     'git commit -m "Fix the parser"',

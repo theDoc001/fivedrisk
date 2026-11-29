@@ -38,15 +38,11 @@ def _alnum(ch: str) -> bool:
 
 class _State:
     def __init__(self, raw: str) -> None:
-        self.found, self.substitutions, self.depth = set(), 0, 0
-        self.budget = GROWTH * len(raw)
+        self.found, self.substitutions, self.depth, self.budget = set(), 0, 0, GROWTH * len(raw)
         self.no_brace: dict[str, int] = {}
 
 
 def _decode(text: str, st: _State) -> str:
-    if "\\" not in text:
-        return text
-
     def one(m: "re.Match[str]") -> str:
         body = m.group(1)
         if len(body) == 1 and body in _SIMPLE:
@@ -189,10 +185,14 @@ def _find_close(s: str, i: int) -> int:
 class _Word:
     def __init__(self) -> None:
         # marks: (finding, position) of a quote, backslash or expansion between two characters
-        self.chars, self.marks, self.literal, self.started = [], [], True, False
+        self.chars, self.marks, self.literal, self.started, self.length = [], [], True, False, 0
+
+    def add(self, text: str) -> None:
+        self.chars.append(text)
+        self.length += len(text)
 
     def mark(self, finding: str) -> None:
-        self.marks.append((finding, len(self.chars)))
+        self.marks.append((finding, self.length))
         self.started = True
 
 
@@ -205,19 +205,19 @@ def _empty_pair(s: str, open_at: int, close_at: int, st: _State) -> None:
 def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
     """Read the expansion at s[i] == '$' into the word; return the next index."""
     nxt = s[i + 1:i + 2]
-    if s[i + 1:i + 3] == "((":
-        w.chars.append("$((")
+    if nxt == "(" and s[i + 2:i + 3] == "(":   # arithmetic: out of scope, read as text
+        w.add("$((")
         return i + 3
     if nxt == "(":
         end = _find_close(s, i + 2)
-        w.chars.append(_substitute(s[i + 2:end], "$(", ")" if end < len(s) else "", st))
+        w.add(_substitute(s[i + 2:end], "$(", ")" if end < len(s) else "", st))
         w.literal = False
         return end + 1
     if nxt == "{":
         end = s.find("}", i + 2) if i < st.no_brace.get(s, i + 1) else -1
         if end < 0:
             st.no_brace[s] = i  # no `}` after i: later `${` in s are unclosed too
-            w.chars.append("${")
+            w.add("${")
             return i + 2
         name, after = s[i + 2:end], end + 1
     elif nxt and nxt in "@*123456789":
@@ -225,13 +225,13 @@ def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
     else:
         m = _NAME.match(s, i + 1)
         if not m:
-            w.chars.append("$")
+            w.add("$")
             return i + 1
         name, after = m.group(), m.end()
     w.literal = False
     if name.startswith("IFS") and (nxt == "{" or name == "IFS"):
         st.found.add("shell_ifs")
-        w.chars.append(" ")
+        w.add(" ")
     else:
         w.mark("shell_expansion_in_word")
     return after
@@ -239,7 +239,7 @@ def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
 
 def _backquote(s: str, i: int, w: _Word, st: _State) -> int:
     end = _quote_end(s, i, ansi=True)
-    w.chars.append(_substitute(s[i + 1:end], "`", "`" if end < len(s) else "", st))
+    w.add(_substitute(s[i + 1:end], "`", "`" if end < len(s) else "", st))
     w.literal = False
     return end + 1
 
@@ -252,14 +252,14 @@ def _double(s: str, i: int, w: _Word, st: _State) -> int:
         c = s[k]
         if c == "\\" and k + 1 < n and s[k + 1] in '$`"\\\n':
             if s[k + 1] != "\n":
-                w.chars.append(s[k + 1])
+                w.add(s[k + 1])
             k += 2
         elif c == "$":
             k = _dollar(s, k, w, st)
         elif c == "`":
             k = _backquote(s, k, w, st)
         else:
-            w.chars.append(c)
+            w.add(c)
             k += 1
     _empty_pair(s, i, k, st)
     w.mark("shell_quote_in_word")
@@ -294,7 +294,7 @@ def _scan(s: str, st: _State) -> list:
             _empty_pair(s, i, end, st)
             w.mark("shell_quote_in_word")
             body = s[i + 1 + ansi:end]
-            w.chars.append(_decode(body, st) if ansi else body)
+            w.add(_decode(body, st) if ansi else body)
             w.mark("shell_quote_in_word")
             i = end + 1
         elif c == '"':
@@ -306,10 +306,10 @@ def _scan(s: str, st: _State) -> list:
         elif c == "\\":
             if s[i + 1:i + 2] != "\n":   # backslash-newline drops
                 w.mark("shell_quote_in_word")
-                w.chars.append(s[i + 1:i + 2] or "\\")
+                w.add(s[i + 1:i + 2] or "\\")
             i += 2
         else:
-            w.chars.append(c)
+            w.add(c)
             i += 1
     flush()
     return segments
