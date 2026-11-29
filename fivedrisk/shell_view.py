@@ -237,6 +237,17 @@ def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
     return after
 
 
+def _ifs_end(s: str, i: int, st: _State) -> int:
+    """Index after an unquoted `$IFS` or `${IFS...}` at s[i], else 0. It splits like a blank."""
+    if s.startswith("${IFS", i):
+        end = s.find("}", i + 2) if i < st.no_brace.get(s, i + 1) else -1
+        if end < 0:
+            st.no_brace[s] = i
+        return end + 1
+    m = _NAME.match(s, i + 1)
+    return m.end() if m and m.group() == "IFS" else 0
+
+
 def _backquote(s: str, i: int, w: _Word, st: _State) -> int:
     end = _quote_end(s, i, ansi=True)
     w.add(_substitute(s[i + 1:end], "`", "`" if end < len(s) else "", st))
@@ -299,6 +310,11 @@ def _scan(s: str, st: _State) -> list:
             i = end + 1
         elif c == '"':
             i = _double(s, i, w, st)
+        elif c == "$" and (end := _ifs_end(s, i, st)):
+            st.found.add("shell_ifs")
+            flush()
+            segments.append(["space", " "])
+            i = end
         elif c == "$":
             i = _double(s, i + 1, w, st) if s[i + 1:i + 2] == '"' else _dollar(s, i, w, st)
         elif c == "`":
@@ -354,10 +370,16 @@ def _resolve(segments: list, st: _State) -> Optional[str]:
 
 
 def _render(segments: list, st: _State) -> str:
-    """Join the segments; decode the arguments of a `printf` or `echo` command once."""
+    """Join the segments; decode the arguments of a `printf` or `echo` command once.
+
+    A run of unquoted blanks is one space, as the shell splits words on it."""
     first, decoding, out = True, False, []
-    for seg in segments:
-        if seg[0] == "sep":
+    for k, seg in enumerate(segments):
+        if seg[0] == "space":
+            if k and segments[k - 1][0] == "space":
+                continue
+            seg = seg[:1] + [" "]
+        elif seg[0] == "sep":
             first, decoding = True, False
         elif seg[0] == "word":
             if first:
