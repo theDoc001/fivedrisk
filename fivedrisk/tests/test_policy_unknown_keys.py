@@ -45,7 +45,7 @@ def test_retry_budget_no_longer_warns_because_it_is_now_ENFORCED(tmp_path):
     """This test asserted the OPPOSITE until 2026-08-24, and the inversion is the record.
 
     `retry_budget` was parsed onto the Policy object and read by nothing. It is now enforced
-    (`hooks.check_retry_budget`), so the warning was removed rather than reworded.
+    (`core.decide` on `@gate`), so the warning was removed rather than reworded.
     """
     assert _unknown_key_warnings(_write(tmp_path, "version: 1\nretry_budget: 3\n")) == []
 

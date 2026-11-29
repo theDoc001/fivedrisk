@@ -63,7 +63,6 @@ from .detectors import (
 from .events import (
     NDJSONEventChannel,
     REASON_BUDGET_CAP_EXCEEDED,
-    REASON_IDENTITY_REQUIRED_NOT_SUPPLIED,
 )
 from .logger import DecisionLog
 from .markov import MarkovDriftTracker, make_default_transition_matrix
@@ -450,20 +449,6 @@ def _record_attempt(session_id, tool_name: str, tool_input_hash: str) -> int:
         while len(_retry_counts) > MAX_TRACKED_SESSIONS:
             _retry_counts.pop(next(iter(_retry_counts)))
     return n
-
-
-def check_retry_budget(policy, session_id, tool_name: str, tool_input_hash: str):
-    """Count the attempt and return a denial reason once the budget is exceeded, else None.
-
-    Counting happens on EVERY call, whether or not a budget is declared, so that turning the
-    budget on mid-session does not read a count of zero for actions already attempted.
-    """
-    n = _record_attempt(session_id, tool_name, tool_input_hash)
-    budget = getattr(policy, "retry_budget", None)
-    if budget is None or n <= budget:
-        return None
-    return (f"5D retry budget: attempt {n} at this action in this session exceeds "
-            f"retry_budget={budget}")
 
 
 def check_destination_policy(

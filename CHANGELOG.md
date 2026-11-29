@@ -85,6 +85,8 @@ changes are part of 0.8.0.
   still verify; `DecisionLog.MIGRATION_NOTE` says what that NULL means.
 - Plugin, launcher, setup verifier and TypeScript client accept `>=0.8.0,<0.9.0` only.
   `SECURITY.md` supports 0.8.x only.
+- Removed: `hooks.check_retry_budget`. It was not in `__all__` and no code called it.
+  `retry_budget` is enforced by `@gate` through the decision core, as before.
 
 ## [0.7.2] - 2026-10-25
 

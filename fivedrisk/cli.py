@@ -282,7 +282,7 @@ _KNOWN_TOP_LEVEL_KEYS = frozenset({
 # Keys the loader still accepts but which no code path enforces. Declaring one
 # looks like configuring a control and configures nothing, so `validate` says so
 # rather than passing in silence.
-# Emptied 2026-08-24: `retry_budget` is now ENFORCED (see `hooks.check_retry_budget`), so the
+# Emptied 2026-08-24: `retry_budget` is now ENFORCED (`core.decide` on `@gate`), so the
 # one entry here was removed rather than reworded. This dict stays because the CLASS of defect
 # recurs — a key the loader accepts and nothing enforces — and the next one should be declared
 # here on the day it is found rather than after someone trips over it.

@@ -71,20 +71,25 @@ def test_the_session_map_is_bounded_so_a_long_process_cannot_grow_it():
     assert len(H._retry_counts) <= H.MAX_TRACKED_SESSIONS
 
 
-def test_check_returns_None_until_the_budget_is_exceeded_and_then_a_reason():
+def _gate_reasons(policy, attempts, session_id):
+    """Run one @gate action `attempts` times; the on_block reason per attempt, or None."""
+    @H.gate(tool_name="Read", policy=policy, log=DecisionLog(tempfile.mktemp(suffix=".db")),
+            on_block=lambda reason: reason)
+    def read_file(p: str, session_id: str = None):
+        return None
+    return [read_file(p="/tmp/x", session_id=session_id) for _ in range(attempts)]
+
+
+def test_decide_allows_until_the_budget_is_exceeded_and_then_names_the_attempt():
     H._retry_counts = {}
-    p = Policy(retry_budget=2)
-    assert H.check_retry_budget(p, "s9", "Read", "h") is None   # 1
-    assert H.check_retry_budget(p, "s9", "Read", "h") is None   # 2, at budget
-    reason = H.check_retry_budget(p, "s9", "Read", "h")         # 3, over
-    assert reason and "retry_budget=2" in reason and "attempt 3" in reason
+    reasons = _gate_reasons(Policy(retry_budget=2), 3, "s9")
+    assert reasons[:2] == [None, None]                        # 1, and 2 at budget
+    assert "retry_budget=2" in reasons[2] and "attempt 3" in reasons[2]
 
 
 def test_no_budget_never_denies_however_many_attempts():
     H._retry_counts = {}
-    p = Policy()
-    for _ in range(50):
-        assert H.check_retry_budget(p, "s10", "Read", "h") is None
+    assert _gate_reasons(Policy(), 50, "s10") == [None] * 50
 
 
 def test_the_gate_DENIES_past_the_budget_and_the_denial_is_a_refusal_like_any_other():

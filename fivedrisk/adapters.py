@@ -93,9 +93,11 @@ def to_verdict(
 ) -> Verdict:
     """Score one tool call and return a framework-agnostic :class:`Verdict`.
 
-    The single shared path: validate → injection/semantic scan (block) → classify →
-    score → Markov drift (if ``session_id``) → audit-log. **Fails CLOSED (BLOCK)** on
-    any invalid input or scorer error — an adapter must never EXECUTE on an error.
+    The single shared path: validate → session requirement → admission controls (refused
+    here) → normalize → injection/semantic scan (block) → destination lists (block) →
+    classify and score the raw input and each normalized view → normalizer holds → Markov
+    drift (if ``session_id``) → audit-log. **Fails CLOSED (BLOCK)** on any invalid input or
+    an error in any layer: an adapter must never EXECUTE on an error.
     """
     policy = policy or Policy()
     trace = dict(trace or {})
