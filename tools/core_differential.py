@@ -26,11 +26,14 @@ Named differences that `--allow` may accept:
     N-HOLD   the normaliser held the call at ORANGE (a bound, or input_findings: ask).
     N-SCAN   the input scan or a destination list blocked on a normalized view.
     N-COLUMN a row carries an input_normalization value (a column the old tree lacks).
+    SC  the first changed call carries a script under `code` or `script` on a tool other than
+        Bash, and its band is not lower: the script text now scores as the same command in Bash.
     A D4, D8b or N change in a group also names the later changes in that group (knock-on state).
-Never allowed: N-LOWER, a row whose band is lower in the new tree than in the old one, at or
-before the first call that changed in its group. Reported apart: LOWER-KNOCK, a lower band only
-after an earlier call in the group changed (a call refused earlier no longer feeds drift or spends
-budget). It passes only when named in --allow.
+Never allowed: N-LOWER, a call whose band is lower in the new tree than in the old one. Rows
+and outcomes are aligned by call. Reported apart: LOWER-KNOCK, a call whose band is lower only
+after the first changed call of its group, when that first changed call is held or blocked in
+the new tree (a refused call no longer feeds drift or spends budget). It passes only when named
+in --allow.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
 Exit 0 when every difference is allowed, 1 otherwise.
@@ -200,8 +203,12 @@ class Env:
         self.identity = (fd.schema.ActingIdentity("u-1", fd.schema.PrincipalType.USER)
                          if group["identity"] else None)
 
-    def result(self, outcomes: list) -> dict:
-        return {"outcomes": outcomes, "rows": _rows(self.db), "events": _events(self.events)}
+    def result(self, outcomes: list, row_counts: list) -> dict:
+        return {"outcomes": outcomes, "rows": _rows(self.db), "events": _events(self.events),
+                "row_counts": row_counts}
+
+    def row_count(self) -> int:
+        return len(_rows(self.db))
 
 
 def _call(fn: Any) -> dict:
@@ -258,7 +265,7 @@ GATE_VARIANTS = ["gate_sync", "gate_sync_onblock", "gate_async", "gate_async_onb
 
 
 def run_surface(fd: Any, env: Env, surface: str) -> dict:
-    group, outcomes = env.group, []
+    group, outcomes, row_counts = env.group, [], []
     trace = {"agent_id": "agent-1", "run_id": "run-1"} if group["trace"] else None
     for i, call in enumerate(group["calls"]):
         tool, value, session = call["tool"], call["input"], call["session"]
@@ -292,7 +299,8 @@ def run_surface(fd: Any, env: Env, surface: str) -> dict:
         else:
             raise SystemExit(f"unknown surface {surface}")
         outcomes.append(_call(fn))
-    return env.result(outcomes)
+        row_counts.append(env.row_count())   # rows written up to and including this call
+    return env.result(outcomes, row_counts)
 
 
 IN_PROCESS = ["to_verdict", *GATE_VARIANTS, "pre_tool", "score_action_dict", "pretooluse_hook"]
@@ -374,9 +382,11 @@ def _is_b7(old: dict, new: dict) -> bool:
             and isinstance(new.get("ret"), list) and new["ret"][:1] == ["blocked-async"])
 
 
-def _view_raised(rows: list, i: int) -> bool:
-    """The new tree's row for call i says a normalized view raised it."""
-    record = rows[i].get("input_normalization") if i < len(rows) else None
+def _view_raised(rows: list, i: int, counts: list | None = None) -> bool:
+    """The new tree's last row for call i says a normalized view raised it."""
+    if counts is not None:
+        i = counts[i] - 1 if i < len(counts) else -1
+    record = rows[i].get("input_normalization") if 0 <= i < len(rows) else None
     return bool(record) and '"raised":null' not in record
 
 
@@ -417,7 +427,8 @@ def classify(key: str, old: dict, new: dict, raw_new: dict | None = None) -> lis
     for i, (o, n) in enumerate(zip(o_out, n_out)):
         if o == n:
             continue
-        group_label = _group_label(o, n, _view_raised(new_rows, i))
+        group_label = _group_label(o, n, _view_raised(new_rows, i, (raw_new or {}).get(
+            "row_counts")))
         if group_label:
             # The first changed call is a named unification. Later calls in the same group
             # inherit it: a call refused earlier changes drift, retry and budget state.
@@ -455,20 +466,45 @@ def _group_label(o: dict, n: dict, view_raised: bool = False) -> str | None:
     return None
 
 
-def lower_label(old: Any, new: Any) -> str | None:
-    """N-LOWER or LOWER-KNOCK when a row's band is lower in the new tree, else None."""
+def call_bands(run: dict, counts: list | None) -> list:
+    """The band of the last row each call wrote, or None for a call that wrote no row."""
+    rows = run.get("rows") or []
+    if counts is None:  # one cli call
+        return [rows[-1].get("band") if rows else None]
+    bands, start = [], 0
+    for end in counts:
+        bands.append(rows[end - 1].get("band") if end > start else None)
+        start = end
+    return bands
+
+
+def first_changed_call(old: dict, new: dict, o_bands: list, n_bands: list) -> int:
+    o_out, n_out = old.get("outcomes") or [None], new.get("outcomes") or [None]
+    return next((i for i, (o, n, ob, nb) in enumerate(zip(o_out, n_out, o_bands, n_bands))
+                 if o != n or ob != nb), len(o_bands))
+
+
+def lower_label(old: Any, new: Any, o_counts: list | None = None,
+                n_counts: list | None = None) -> str | None:
+    """N-LOWER or LOWER-KNOCK when a call's band is lower in the new tree, else None."""
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return None
-    o_rows, n_rows = old.get("rows") or [], new.get("rows") or []
-    lowered = [i for i, (o, n) in enumerate(zip(o_rows, n_rows))
-               if BAND_ORDER.get(n.get("band"), 9) < BAND_ORDER.get(o.get("band"), -1)]
+    o_bands, n_bands = call_bands(old, o_counts), call_bands(new, n_counts)
+    lowered = [i for i, (o, n) in enumerate(zip(o_bands, n_bands))
+               if o is not None and n is not None and BAND_ORDER[n] < BAND_ORDER[o]]
     if not lowered:
         return None
-    o_out, n_out = old.get("outcomes"), new.get("outcomes")
-    if o_out is None:  # one cli call: no earlier call in a group
-        return "N-LOWER"
-    first = next((i for i, (o, n) in enumerate(zip(o_out, n_out)) if o != n), len(o_out))
-    return "N-LOWER" if min(lowered) <= first else "LOWER-KNOCK"
+    first = first_changed_call(old, new, o_bands, n_bands)
+    held = first < len(n_bands) and n_bands[first] in ("ORANGE", "RED")
+    return "LOWER-KNOCK" if min(lowered) > first and held else "N-LOWER"
+
+
+def script_call(call: dict | None) -> bool:
+    """SC content: a script under `code` or `script` on a tool other than Bash."""
+    value = call.get("input") if call else None
+    return (isinstance(call.get("tool") if call else None, str) and call["tool"] != "Bash"
+            and isinstance(value, dict)
+            and any(type(value.get(k)) is str for k in ("code", "script")))
 
 
 def _is_d3(old: dict, new: dict) -> bool:
@@ -521,6 +557,58 @@ def _strip_new_fields(old: Any, new: Any) -> tuple[Any, set]:
     return new, set()
 
 
+def key_calls(key: str, groups: list) -> list:
+    if key.startswith("cli/"):
+        flat = [c for g in groups for c in g["calls"]]
+        return [flat[int(key.split("/")[1])]]
+    return groups[int(key.split("/")[1])]["calls"]
+
+
+def sc_label(key: str, old: dict, new: dict, o_counts, n_counts, groups: list) -> bool:
+    """SC: the first changed call is a script call, and no call's band is lower."""
+    o_bands, n_bands = call_bands(old, o_counts), call_bands(new, n_counts)
+    first = first_changed_call(old, new, o_bands, n_bands)
+    calls = key_calls(key, groups)
+    if first >= len(calls) or not script_call(calls[first]):
+        return False
+    return all(o is None or n is None or BAND_ORDER[n] >= BAND_ORDER[o]
+               for o, n in zip(o_bands, n_bands))
+
+
+def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, dict]:
+    """(counts, first key, counts by surface, keys) per class for two saved runs."""
+    counts: dict[str, int] = {}
+    examples: dict[str, str] = {}
+    by_surface: dict[str, dict[str, int]] = {}
+    keys: dict[str, list] = {}
+    for key in sorted(set(old) | set(new)):
+        if key not in old or key not in new:
+            labels = ["other"]
+        else:
+            o_run, n_run = dict(old[key]), dict(new[key])
+            o_counts, n_counts = o_run.pop("row_counts", None), n_run.pop("row_counts", None)
+            stripped, marked = _strip_new_fields(o_run, n_run)
+            lower = lower_label(o_run, stripped, o_counts, n_counts)
+            if lower:
+                marked.add(lower)
+            if o_run == stripped:
+                if not marked:
+                    continue
+                labels = sorted(marked)
+            else:
+                labels = classify(key, o_run, stripped, new[key]) + sorted(marked)
+                if "other" in labels and sc_label(key, o_run, stripped, o_counts, n_counts,
+                                                  groups):
+                    labels = [label for label in labels if label != "other"] + ["SC"]
+        for label in labels:
+            counts[label] = counts.get(label, 0) + 1
+            examples.setdefault(label, key)
+            keys.setdefault(label, []).append(key)
+            where = by_surface.setdefault(label, {})
+            where[key.split("/")[0]] = where.get(key.split("/")[0], 0) + 1
+    return counts, examples, by_surface, keys
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     allow = {a for a in (args.allow or "").split(",") if a}
     results = {}
@@ -533,28 +621,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
                             "--out", str(out), *off], check=True)
             results[side] = json.loads(out.read_text())
     old, new = results["old"], results["new"]
-    counts: dict[str, int] = {}
-    examples: dict[str, str] = {}
-    by_surface: dict[str, dict[str, int]] = {}
-    for key in sorted(set(old) | set(new)):
-        if key not in old or key not in new:
-            labels = ["other"]
-        else:
-            stripped, marked = _strip_new_fields(old[key], new[key])
-            lower = lower_label(old[key], stripped)
-            if lower:
-                marked.add(lower)
-            if old[key] == stripped:
-                if not marked:
-                    continue
-                labels = sorted(marked)
-            else:
-                labels = classify(key, old[key], stripped, new[key]) + sorted(marked)
-        for label in labels:
-            counts[label] = counts.get(label, 0) + 1
-            examples.setdefault(label, key)
-            where = by_surface.setdefault(label, {})
-            where[key.split("/")[0]] = where.get(key.split("/")[0], 0) + 1
+    counts, examples, by_surface, _ = compare_runs(old, new, corpus(args.seed, args.n))
     bad = {k: v for k, v in counts.items() if k not in allow or k == "N-LOWER"}
     for label, count in sorted(counts.items()):
         state = "allowed" if label in allow else "NOT ALLOWED"
