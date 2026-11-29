@@ -32,8 +32,9 @@ Named differences that `--allow` may accept:
 Never allowed: N-LOWER, a call whose band is lower in the new tree than in the old one. Rows
 and outcomes are aligned by call. Reported apart: LOWER-KNOCK, a call whose band is lower only
 after the first changed call of its group, when that first changed call is held or blocked in
-the new tree (a refused call no longer feeds drift or spends budget). It passes only when named
-in --allow.
+the new tree. It passes only when named in --allow.
+    LOWER-KNOCK-BUDGET  the same, where each lowered call's old row is a budget refusal: a call
+        that no longer runs no longer spends its reservation, so a later call fits the cap.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
 Exit 0 when every difference is allowed, 1 otherwise.
@@ -499,7 +500,7 @@ def first_changed_call(old: dict, new: dict, o_counts: list | None,
 
 def lower_label(old: Any, new: Any, o_counts: list | None = None,
                 n_counts: list | None = None) -> str | None:
-    """N-LOWER or LOWER-KNOCK when a call's band is lower in the new tree, else None."""
+    """N-LOWER, LOWER-KNOCK or LOWER-KNOCK-BUDGET when a call's band is lower, else None."""
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return None
     o_bands, n_bands = call_bands(old, o_counts), call_bands(new, n_counts)
@@ -509,7 +510,11 @@ def lower_label(old: Any, new: Any, o_counts: list | None = None,
         return None
     first = first_changed_call(old, new, o_counts, n_counts)
     held = first < len(n_bands) and n_bands[first] in ("ORANGE", "RED")
-    return "LOWER-KNOCK" if min(lowered) > first and held else "N-LOWER"
+    if not (min(lowered) > first and held):
+        return "N-LOWER"
+    o_rows = call_rows(old, o_counts)
+    budget = all(any(r.get("source") == "gate-budget-block" for r in o_rows[i]) for i in lowered)
+    return "LOWER-KNOCK-BUDGET" if budget else "LOWER-KNOCK"
 
 
 def script_call(call: dict | None) -> bool:
