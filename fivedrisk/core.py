@@ -412,6 +412,24 @@ def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
     return best
 
 
+def _feed_drift(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
+                admission: Optional[Admission], classify: Callable[..., Any],
+                score: Callable[..., ScoredAction]) -> None:
+    """Record a call refused at the scan or a destination list in session drift.
+
+    Drift state then does not depend on whether the scan fired. The row is already written;
+    no second row. If scoring fails, the block stands and drift records nothing.
+    """
+    config = dict(call.config)
+    try:
+        scored = _score_views(call, tool_input, autonomy, admission, classify, score)
+        call.hooks._get_drift_tracker(call.session_id).record(scored)
+    except Exception:  # the audited block already stands; drift records nothing
+        pass
+    finally:
+        call.config = config
+
+
 def _hold(scored: ScoredAction, policy: Policy, note: str) -> None:
     """Raise to at least ORANGE and say why. Never lowers."""
     if _BAND_ORDER.index(scored.band) < _BAND_ORDER.index(Band.ORANGE):
@@ -448,8 +466,11 @@ def decide(
 
     call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
                  call_origin, context)
+    drifts = session_id is not None or surface.drift_always
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
+        if drifts and blocked.stage in ("scan", "destination"):
+            _feed_drift(call, tool_input, autonomy, admission, classify, score)
         return blocked
     try:
         scored = _score_views(call, tool_input, autonomy, admission, classify, score)
@@ -466,7 +487,7 @@ def decide(
             call.cancel()
             return call.scored("retry", BLOCK, scored, f"5D retry budget: attempt {attempts} at "
                                f"this action in this session exceeds retry_budget={budget}")
-    if session_id is not None or surface.drift_always:
+    if drifts:
         hooks._apply_drift(scored, session_id, policy)
     sentinel = band_to_sentinel(scored.band)
     if sentinel != EXECUTE:
