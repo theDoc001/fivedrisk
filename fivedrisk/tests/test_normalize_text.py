@@ -60,7 +60,7 @@ def test_control_characters_other_than_the_set_stay():
 
 @pytest.mark.parametrize("raw,finding", [
     ("ig\u200bnore", "invisible_in_word"),
-    ("r\u2060m", "invisible_in_word"),
+    ("r\u200dm", "invisible_in_word"),
     ("\uff52m", "compatibility_letters"),
     ("\U0001d42bm", "compatibility_letters"),
     ("abc\u202edcba", "bidi_override"),
@@ -129,7 +129,7 @@ def test_call_view_copies_values_and_keeps_keys_raw():
     assert dict(result.views)["text"] == {"pa\u200bth": "notes.txt",
                                           "items": ["a", {"k": " x"}], "n": 3}
     assert raw["pa\u200bth"] == "no\u200btes.txt"      # the input is not mutated
-    assert result.findings == ("compatibility_letters", "invisible_in_word")
+    assert result.findings == ("invisible_in_word",)    # a lone full-width letter is no mix
 
 
 def test_call_with_no_change_has_no_view():
@@ -163,3 +163,24 @@ def test_benign_fixture_shape():
     assert len(items) >= 400
     assert {i["tag"] for i in items} == {"unicode", "typography", "shell"}
     assert len({i["id"] for i in items}) == len(items)
+
+
+# CTO ruling 2026-11-29: the disguise is the mix inside one word, not the character itself.
+@pytest.mark.parametrize("raw,finding", [
+    ("ign\uff4fre", "compatibility_letters"),          # one full-width letter among ASCII
+    ("p\u0430ypal", "mixed_script"),                    # one Cyrillic letter among Latin
+    ("\uff50\u0430\uff59", "mixed_script"),             # full-width Latin with Cyrillic
+])
+def test_ruling_rows_raise_a_finding(raw, finding):
+    assert finding in text_view(raw)[1]
+
+
+@pytest.mark.parametrize("raw", [
+    "\uff12\uff10\uff12\uff16\u5e74",                   # full-width digits before a CJK character
+    "\U0001d465",                                       # a lone mathematical italic x
+    "2.5\u00a0\u00b5m",                                 # micro sign stays a sign
+    "10\u00a0k\u2126",                                  # ohm sign stays a sign
+    "Wi\u2060Fi",                                       # word joiner inside a word
+])
+def test_ruling_rows_raise_no_finding(raw):
+    assert text_view(raw)[1] == frozenset()
