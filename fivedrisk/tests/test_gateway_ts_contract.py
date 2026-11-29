@@ -49,9 +49,8 @@ def test_handshake_shape():
     assert handshake["ready"] is True
     assert handshake["protocol_version"] == 1   # TS client's EXPECTED_PROTOCOL_VERSION
     assert handshake["engine"] == "fivedrisk"
-    assert handshake["engine_version"].startswith("0.7.")
-    patch = handshake["engine_version"].removeprefix("0.7.")
-    assert patch.isdigit() and int(patch) >= 1
+    assert handshake["engine_version"].startswith("0.8.")
+    assert handshake["engine_version"].removeprefix("0.8.").isdigit()
 
 
 def test_id_echoed_for_correlation():
