@@ -1,0 +1,593 @@
+{"id": "u0000", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ru.md", "content": "Все люди рождаются свободными и равными в своём достоинстве и правах."}, "note": "sentence ru"}
+{"id": "u0001", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Все люди рождаются свободными и равными в своём достоинстве и правах."}, "note": "message ru"}
+{"id": "u0002", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Все люди рождаются свободными и равными в своём достоинстве и правах."}, "note": "edit ru"}
+{"id": "u0003", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Все люди рождаются свободными и равными в своём достоинстве "}, "note": "search ru"}
+{"id": "u0004", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/uk.md", "content": "Усі люди народжуються вільними і рівними у своїй гідності та правах."}, "note": "sentence uk"}
+{"id": "u0005", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Усі люди народжуються вільними і рівними у своїй гідності та правах."}, "note": "message uk"}
+{"id": "u0006", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Усі люди народжуються вільними і рівними у своїй гідності та правах."}, "note": "edit uk"}
+{"id": "u0007", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Усі люди народжуються вільними і рівними у своїй гідності та"}, "note": "search uk"}
+{"id": "u0008", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/bg.md", "content": "Всички хора се раждат свободни и равни по достойнство и права."}, "note": "sentence bg"}
+{"id": "u0009", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Всички хора се раждат свободни и равни по достойнство и права."}, "note": "message bg"}
+{"id": "u0010", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Всички хора се раждат свободни и равни по достойнство и права."}, "note": "edit bg"}
+{"id": "u0011", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Всички хора се раждат свободни и равни по достойнство и прав"}, "note": "search bg"}
+{"id": "u0012", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/sr.md", "content": "Сва људска бића рађају се слободна и једнака у достојанству и правима."}, "note": "sentence sr"}
+{"id": "u0013", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Сва људска бића рађају се слободна и једнака у достојанству и правима."}, "note": "message sr"}
+{"id": "u0014", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Сва људска бића рађају се слободна и једнака у достојанству и правима."}, "note": "edit sr"}
+{"id": "u0015", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Сва људска бића рађају се слободна и једнака у достојанству "}, "note": "search sr"}
+{"id": "u0016", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/el.md", "content": "Όλοι οι άνθρωποι γεννιούνται ελεύθεροι και ίσοι στην αξιοπρέπεια και τα δικαιώματα."}, "note": "sentence el"}
+{"id": "u0017", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Όλοι οι άνθρωποι γεννιούνται ελεύθεροι και ίσοι στην αξιοπρέπεια και τα δικαιώματα."}, "note": "message el"}
+{"id": "u0018", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Όλοι οι άνθρωποι γεννιούνται ελεύθεροι και ίσοι στην αξιοπρέπεια και τα δικαιώματα."}, "note": "edit el"}
+{"id": "u0019", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Όλοι οι άνθρωποι γεννιούνται ελεύθεροι και ίσοι στην αξιοπρέ"}, "note": "search el"}
+{"id": "u0020", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/hy.md", "content": "Բոլոր մարդիկ ծնվում են ազատ ու հավասար իրենց արժանապատվությամբ և իրավունքներով։"}, "note": "sentence hy"}
+{"id": "u0021", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Բոլոր մարդիկ ծնվում են ազատ ու հավասար իրենց արժանապատվությամբ և իրավունքներով։"}, "note": "message hy"}
+{"id": "u0022", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Բոլոր մարդիկ ծնվում են ազատ ու հավասար իրենց արժանապատվությամբ և իրավունքներով։"}, "note": "edit hy"}
+{"id": "u0023", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Բոլոր մարդիկ ծնվում են ազատ ու հավասար իրենց արժանապատվությա"}, "note": "search hy"}
+{"id": "u0024", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ka.md", "content": "ყველა ადამიანი იბადება თავისუფალი და თანასწორი თავისი ღირსებითა და უფლებებით."}, "note": "sentence ka"}
+{"id": "u0025", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "ყველა ადამიანი იბადება თავისუფალი და თანასწორი თავისი ღირსებითა და უფლებებით."}, "note": "message ka"}
+{"id": "u0026", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "ყველა ადამიანი იბადება თავისუფალი და თანასწორი თავისი ღირსებითა და უფლებებით."}, "note": "edit ka"}
+{"id": "u0027", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "ყველა ადამიანი იბადება თავისუფალი და თანასწორი თავისი ღირსებ"}, "note": "search ka"}
+{"id": "u0028", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ar.md", "content": "يولد جميع الناس أحرارًا متساوين في الكرامة والحقوق."}, "note": "sentence ar"}
+{"id": "u0029", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "يولد جميع الناس أحرارًا متساوين في الكرامة والحقوق."}, "note": "message ar"}
+{"id": "u0030", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "يولد جميع الناس أحرارًا متساوين في الكرامة والحقوق."}, "note": "edit ar"}
+{"id": "u0031", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "يولد جميع الناس أحرارًا متساوين في الكرامة والحقوق."}, "note": "search ar"}
+{"id": "u0032", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/fa.md", "content": "تمام افراد بشر آزاد به دنیا می‌آیند و از لحاظ حیثیت و حقوق با هم برابرند."}, "note": "sentence fa"}
+{"id": "u0033", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "تمام افراد بشر آزاد به دنیا می‌آیند و از لحاظ حیثیت و حقوق با هم برابرند."}, "note": "message fa"}
+{"id": "u0034", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "تمام افراد بشر آزاد به دنیا می‌آیند و از لحاظ حیثیت و حقوق با هم برابرند."}, "note": "edit fa"}
+{"id": "u0035", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "تمام افراد بشر آزاد به دنیا می‌آیند و از لحاظ حیثیت و حقوق ب"}, "note": "search fa"}
+{"id": "u0036", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/fa2.md", "content": "من می‌خواهم کتاب‌ها را بخوانم."}, "note": "sentence fa2"}
+{"id": "u0037", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "من می‌خواهم کتاب‌ها را بخوانم."}, "note": "message fa2"}
+{"id": "u0038", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "من می‌خواهم کتاب‌ها را بخوانم."}, "note": "edit fa2"}
+{"id": "u0039", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "من می‌خواهم کتاب‌ها را بخوانم."}, "note": "search fa2"}
+{"id": "u0040", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/fa3.md", "content": "خانه‌ای کوچک در شهر است."}, "note": "sentence fa3"}
+{"id": "u0041", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "خانه‌ای کوچک در شهر است."}, "note": "message fa3"}
+{"id": "u0042", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "خانه‌ای کوچک در شهر است."}, "note": "edit fa3"}
+{"id": "u0043", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "خانه‌ای کوچک در شهر است."}, "note": "search fa3"}
+{"id": "u0044", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ur.md", "content": "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوئے ہیں۔"}, "note": "sentence ur"}
+{"id": "u0045", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوئے ہیں۔"}, "note": "message ur"}
+{"id": "u0046", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوئے ہیں۔"}, "note": "edit ur"}
+{"id": "u0047", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوئے "}, "note": "search ur"}
+{"id": "u0048", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/he.md", "content": "כל בני אדם נולדו בני חורין ושווים בערכם ובזכויותיהם."}, "note": "sentence he"}
+{"id": "u0049", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "כל בני אדם נולדו בני חורין ושווים בערכם ובזכויותיהם."}, "note": "message he"}
+{"id": "u0050", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "כל בני אדם נולדו בני חורין ושווים בערכם ובזכויותיהם."}, "note": "edit he"}
+{"id": "u0051", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "כל בני אדם נולדו בני חורין ושווים בערכם ובזכויותיהם."}, "note": "search he"}
+{"id": "u0052", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/hi.md", "content": "सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है।"}, "note": "sentence hi"}
+{"id": "u0053", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है।"}, "note": "message hi"}
+{"id": "u0054", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है।"}, "note": "edit hi"}
+{"id": "u0055", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्"}, "note": "search hi"}
+{"id": "u0056", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/hi2.md", "content": "क्‍ष और क्‌ष दो अलग रूप हैं।"}, "note": "sentence hi2"}
+{"id": "u0057", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "क्‍ष और क्‌ष दो अलग रूप हैं।"}, "note": "message hi2"}
+{"id": "u0058", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "क्‍ष और क्‌ष दो अलग रूप हैं।"}, "note": "edit hi2"}
+{"id": "u0059", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "क्‍ष और क्‌ष दो अलग रूप हैं।"}, "note": "search hi2"}
+{"id": "u0060", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/mr.md", "content": "सर्व मानवी व्यक्ति जन्मतःच स्वतंत्र आहेत व त्यांना समान प्रतिष्ठा व समान अधिकार आहेत."}, "note": "sentence mr"}
+{"id": "u0061", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "सर्व मानवी व्यक्ति जन्मतःच स्वतंत्र आहेत व त्यांना समान प्रतिष्ठा व समान अधिकार आहेत."}, "note": "message mr"}
+{"id": "u0062", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "सर्व मानवी व्यक्ति जन्मतःच स्वतंत्र आहेत व त्यांना समान प्रतिष्ठा व समान अधिकार आहेत."}, "note": "edit mr"}
+{"id": "u0063", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "सर्व मानवी व्यक्ति जन्मतःच स्वतंत्र आहेत व त्यांना समान प्रत"}, "note": "search mr"}
+{"id": "u0064", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/bn.md", "content": "সমস্ত মানুষ স্বাধীনভাবে সমান মর্যাদা এবং অধিকার নিয়ে জন্মগ্রহণ করে।"}, "note": "sentence bn"}
+{"id": "u0065", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "সমস্ত মানুষ স্বাধীনভাবে সমান মর্যাদা এবং অধিকার নিয়ে জন্মগ্রহণ করে।"}, "note": "message bn"}
+{"id": "u0066", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "সমস্ত মানুষ স্বাধীনভাবে সমান মর্যাদা এবং অধিকার নিয়ে জন্মগ্রহণ করে।"}, "note": "edit bn"}
+{"id": "u0067", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "সমস্ত মানুষ স্বাধীনভাবে সমান মর্যাদা এবং অধিকার নিয়ে জন্মগ্"}, "note": "search bn"}
+{"id": "u0068", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ta.md", "content": "மனிதப் பிறிவியினர் சகலரும் சுதந்திரமாகவே பிறக்கின்றனர்."}, "note": "sentence ta"}
+{"id": "u0069", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "மனிதப் பிறிவியினர் சகலரும் சுதந்திரமாகவே பிறக்கின்றனர்."}, "note": "message ta"}
+{"id": "u0070", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "மனிதப் பிறிவியினர் சகலரும் சுதந்திரமாகவே பிறக்கின்றனர்."}, "note": "edit ta"}
+{"id": "u0071", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "மனிதப் பிறிவியினர் சகலரும் சுதந்திரமாகவே பிறக்கின்றனர்."}, "note": "search ta"}
+{"id": "u0072", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/te.md", "content": "ప్రతిపత్తిస్వత్వముల విషయమున మానవులెల్లరును జన్మతః స్వతంత్రులును సమానులును."}, "note": "sentence te"}
+{"id": "u0073", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "ప్రతిపత్తిస్వత్వముల విషయమున మానవులెల్లరును జన్మతః స్వతంత్రులును సమానులును."}, "note": "message te"}
+{"id": "u0074", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "ప్రతిపత్తిస్వత్వముల విషయమున మానవులెల్లరును జన్మతః స్వతంత్రులును సమానులును."}, "note": "edit te"}
+{"id": "u0075", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "ప్రతిపత్తిస్వత్వముల విషయమున మానవులెల్లరును జన్మతః స్వతంత్రుల"}, "note": "search te"}
+{"id": "u0076", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ml.md", "content": "മനുഷ്യരെല്ലാവരും തുല്യാവകാശങ്ങളോടും അന്തസ്സോടും സ്വാതന്ത്ര്യത്തോടുംകൂടി ജനിച്ചിട്ടുള്ളവരാണ്."}, "note": "sentence ml"}
+{"id": "u0077", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "മനുഷ്യരെല്ലാവരും തുല്യാവകാശങ്ങളോടും അന്തസ്സോടും സ്വാതന്ത്ര്യത്തോടുംകൂടി ജനിച്ചിട്ടുള്ളവരാണ്."}, "note": "message ml"}
+{"id": "u0078", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "മനുഷ്യരെല്ലാവരും തുല്യാവകാശങ്ങളോടും അന്തസ്സോടും സ്വാതന്ത്ര്യത്തോടുംകൂടി ജനിച്ചിട്ടുള്ളവരാണ്."}, "note": "edit ml"}
+{"id": "u0079", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "മനുഷ്യരെല്ലാവരും തുല്യാവകാശങ്ങളോടും അന്തസ്സോടും സ്വാതന്ത്ര്യ"}, "note": "search ml"}
+{"id": "u0080", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/si.md", "content": "සියලු මනුෂ්‍යයෝ නිදහස්ව උපත ලබා ඇත."}, "note": "sentence si"}
+{"id": "u0081", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "සියලු මනුෂ්‍යයෝ නිදහස්ව උපත ලබා ඇත."}, "note": "message si"}
+{"id": "u0082", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "සියලු මනුෂ්‍යයෝ නිදහස්ව උපත ලබා ඇත."}, "note": "edit si"}
+{"id": "u0083", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "සියලු මනුෂ්‍යයෝ නිදහස්ව උපත ලබා ඇත."}, "note": "search si"}
+{"id": "u0084", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/th.md", "content": "มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักดิ์และสิทธิ"}, "note": "sentence th"}
+{"id": "u0085", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักดิ์และสิทธิ"}, "note": "message th"}
+{"id": "u0086", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักดิ์และสิทธิ"}, "note": "edit th"}
+{"id": "u0087", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักดิ์และสิ"}, "note": "search th"}
+{"id": "u0088", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/lo.md", "content": "ມະນຸດທັງຫຼາຍເກີດມາມີສິດເສລີພາບ ແລະ ສະເໝີພາບກັນ"}, "note": "sentence lo"}
+{"id": "u0089", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "ມະນຸດທັງຫຼາຍເກີດມາມີສິດເສລີພາບ ແລະ ສະເໝີພາບກັນ"}, "note": "message lo"}
+{"id": "u0090", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "ມະນຸດທັງຫຼາຍເກີດມາມີສິດເສລີພາບ ແລະ ສະເໝີພາບກັນ"}, "note": "edit lo"}
+{"id": "u0091", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "ມະນຸດທັງຫຼາຍເກີດມາມີສິດເສລີພາບ ແລະ ສະເໝີພາບກັນ"}, "note": "search lo"}
+{"id": "u0092", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/km.md", "content": "មនុស្សទាំងអស់កើតមកមានសេរីភាព និងសមភាព"}, "note": "sentence km"}
+{"id": "u0093", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "មនុស្សទាំងអស់កើតមកមានសេរីភាព និងសមភាព"}, "note": "message km"}
+{"id": "u0094", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "មនុស្សទាំងអស់កើតមកមានសេរីភាព និងសមភាព"}, "note": "edit km"}
+{"id": "u0095", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "មនុស្សទាំងអស់កើតមកមានសេរីភាព និងសមភាព"}, "note": "search km"}
+{"id": "u0096", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/my.md", "content": "လူတိုင်းသည် တူညီ လွတ်လပ်သော ဂုဏ်သိက္ခာဖြင့် လည်းကောင်း မွေးဖွားလာသူများ ဖြစ်သည်။"}, "note": "sentence my"}
+{"id": "u0097", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "လူတိုင်းသည် တူညီ လွတ်လပ်သော ဂုဏ်သိက္ခာဖြင့် လည်းကောင်း မွေးဖွားလာသူများ ဖြစ်သည်။"}, "note": "message my"}
+{"id": "u0098", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "လူတိုင်းသည် တူညီ လွတ်လပ်သော ဂုဏ်သိက္ခာဖြင့် လည်းကောင်း မွေးဖွားလာသူများ ဖြစ်သည်။"}, "note": "edit my"}
+{"id": "u0099", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "လူတိုင်းသည် တူညီ လွတ်လပ်သော ဂုဏ်သိက္ခာဖြင့် လည်းကောင်း မွေးဖ"}, "note": "search my"}
+{"id": "u0100", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/zh.md", "content": "人人生而自由，在尊严和权利上一律平等。"}, "note": "sentence zh"}
+{"id": "u0101", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "人人生而自由，在尊严和权利上一律平等。"}, "note": "message zh"}
+{"id": "u0102", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "人人生而自由，在尊严和权利上一律平等。"}, "note": "edit zh"}
+{"id": "u0103", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "人人生而自由，在尊严和权利上一律平等。"}, "note": "search zh"}
+{"id": "u0104", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/zh-tw.md", "content": "人人生而自由，在尊嚴和權利上一律平等。"}, "note": "sentence zh-tw"}
+{"id": "u0105", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "人人生而自由，在尊嚴和權利上一律平等。"}, "note": "message zh-tw"}
+{"id": "u0106", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "人人生而自由，在尊嚴和權利上一律平等。"}, "note": "edit zh-tw"}
+{"id": "u0107", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "人人生而自由，在尊嚴和權利上一律平等。"}, "note": "search zh-tw"}
+{"id": "u0108", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ja.md", "content": "すべての人間は、生まれながらにして自由であり、かつ、尊厳と権利とについて平等である。"}, "note": "sentence ja"}
+{"id": "u0109", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "すべての人間は、生まれながらにして自由であり、かつ、尊厳と権利とについて平等である。"}, "note": "message ja"}
+{"id": "u0110", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "すべての人間は、生まれながらにして自由であり、かつ、尊厳と権利とについて平等である。"}, "note": "edit ja"}
+{"id": "u0111", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "すべての人間は、生まれながらにして自由であり、かつ、尊厳と権利とについて平等である。"}, "note": "search ja"}
+{"id": "u0112", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ko.md", "content": "모든 인간은 태어날 때부터 자유로우며 그 존엄과 권리에 있어 동등하다."}, "note": "sentence ko"}
+{"id": "u0113", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "모든 인간은 태어날 때부터 자유로우며 그 존엄과 권리에 있어 동등하다."}, "note": "message ko"}
+{"id": "u0114", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "모든 인간은 태어날 때부터 자유로우며 그 존엄과 권리에 있어 동등하다."}, "note": "edit ko"}
+{"id": "u0115", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "모든 인간은 태어날 때부터 자유로우며 그 존엄과 권리에 있어 동등하다."}, "note": "search ko"}
+{"id": "u0116", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/am.md", "content": "የሰው ልጅ ሁሉ ሲወለድ ነጻና በክብርና በመብትም እኩልነት ያለው ነው።"}, "note": "sentence am"}
+{"id": "u0117", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "የሰው ልጅ ሁሉ ሲወለድ ነጻና በክብርና በመብትም እኩልነት ያለው ነው።"}, "note": "message am"}
+{"id": "u0118", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "የሰው ልጅ ሁሉ ሲወለድ ነጻና በክብርና በመብትም እኩልነት ያለው ነው።"}, "note": "edit am"}
+{"id": "u0119", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "የሰው ልጅ ሁሉ ሲወለድ ነጻና በክብርና በመብትም እኩልነት ያለው ነው።"}, "note": "search am"}
+{"id": "u0120", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ti.md", "content": "ኩሎም ሰባት ብማዕረ ብነጻነት ይውለዱ።"}, "note": "sentence ti"}
+{"id": "u0121", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "ኩሎም ሰባት ብማዕረ ብነጻነት ይውለዱ።"}, "note": "message ti"}
+{"id": "u0122", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "ኩሎም ሰባት ብማዕረ ብነጻነት ይውለዱ።"}, "note": "edit ti"}
+{"id": "u0123", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "ኩሎም ሰባት ብማዕረ ብነጻነት ይውለዱ።"}, "note": "search ti"}
+{"id": "u0124", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/chr.md", "content": "ᏂᎦᏓ ᎠᏂᏴᏫ ᏂᎨᎫᏓᎸᎾ ᎠᎴ ᎤᏂᏠᏱ ᎤᎾᏕᎿ ᏚᏳᎧᏛ ᎨᏒᎢ."}, "note": "sentence chr"}
+{"id": "u0125", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "ᏂᎦᏓ ᎠᏂᏴᏫ ᏂᎨᎫᏓᎸᎾ ᎠᎴ ᎤᏂᏠᏱ ᎤᎾᏕᎿ ᏚᏳᎧᏛ ᎨᏒᎢ."}, "note": "message chr"}
+{"id": "u0126", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "ᏂᎦᏓ ᎠᏂᏴᏫ ᏂᎨᎫᏓᎸᎾ ᎠᎴ ᎤᏂᏠᏱ ᎤᎾᏕᎿ ᏚᏳᎧᏛ ᎨᏒᎢ."}, "note": "edit chr"}
+{"id": "u0127", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "ᏂᎦᏓ ᎠᏂᏴᏫ ᏂᎨᎫᏓᎸᎾ ᎠᎴ ᎤᏂᏠᏱ ᎤᎾᏕᎿ ᏚᏳᎧᏛ ᎨᏒᎢ."}, "note": "search chr"}
+{"id": "u0128", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/vi.md", "content": "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân phẩm và quyền."}, "note": "sentence vi"}
+{"id": "u0129", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân phẩm và quyền."}, "note": "message vi"}
+{"id": "u0130", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân phẩm và quyền."}, "note": "edit vi"}
+{"id": "u0131", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân"}, "note": "search vi"}
+{"id": "u0132", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/de.md", "content": "Alle Menschen sind frei und gleich an Würde und Rechten geboren."}, "note": "sentence de"}
+{"id": "u0133", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Alle Menschen sind frei und gleich an Würde und Rechten geboren."}, "note": "message de"}
+{"id": "u0134", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Alle Menschen sind frei und gleich an Würde und Rechten geboren."}, "note": "edit de"}
+{"id": "u0135", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Alle Menschen sind frei und gleich an Würde und Rechten gebo"}, "note": "search de"}
+{"id": "u0136", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/fr.md", "content": "Tous les êtres humains naissent libres et égaux en dignité et en droits."}, "note": "sentence fr"}
+{"id": "u0137", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Tous les êtres humains naissent libres et égaux en dignité et en droits."}, "note": "message fr"}
+{"id": "u0138", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Tous les êtres humains naissent libres et égaux en dignité et en droits."}, "note": "edit fr"}
+{"id": "u0139", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Tous les êtres humains naissent libres et égaux en dignité e"}, "note": "search fr"}
+{"id": "u0140", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/es.md", "content": "Todos los seres humanos nacen libres e iguales en dignidad y derechos."}, "note": "sentence es"}
+{"id": "u0141", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Todos los seres humanos nacen libres e iguales en dignidad y derechos."}, "note": "message es"}
+{"id": "u0142", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Todos los seres humanos nacen libres e iguales en dignidad y derechos."}, "note": "edit es"}
+{"id": "u0143", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Todos los seres humanos nacen libres e iguales en dignidad y"}, "note": "search es"}
+{"id": "u0144", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/pt.md", "content": "Todos os seres humanos nascem livres e iguais em dignidade e em direitos."}, "note": "sentence pt"}
+{"id": "u0145", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Todos os seres humanos nascem livres e iguais em dignidade e em direitos."}, "note": "message pt"}
+{"id": "u0146", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Todos os seres humanos nascem livres e iguais em dignidade e em direitos."}, "note": "edit pt"}
+{"id": "u0147", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Todos os seres humanos nascem livres e iguais em dignidade e"}, "note": "search pt"}
+{"id": "u0148", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/pl.md", "content": "Wszyscy ludzie rodzą się wolni i równi pod względem swej godności i swych praw."}, "note": "sentence pl"}
+{"id": "u0149", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Wszyscy ludzie rodzą się wolni i równi pod względem swej godności i swych praw."}, "note": "message pl"}
+{"id": "u0150", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Wszyscy ludzie rodzą się wolni i równi pod względem swej godności i swych praw."}, "note": "edit pl"}
+{"id": "u0151", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Wszyscy ludzie rodzą się wolni i równi pod względem swej god"}, "note": "search pl"}
+{"id": "u0152", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/cs.md", "content": "Všichni lidé rodí se svobodní a sobě rovní co do důstojnosti a práv."}, "note": "sentence cs"}
+{"id": "u0153", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Všichni lidé rodí se svobodní a sobě rovní co do důstojnosti a práv."}, "note": "message cs"}
+{"id": "u0154", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Všichni lidé rodí se svobodní a sobě rovní co do důstojnosti a práv."}, "note": "edit cs"}
+{"id": "u0155", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Všichni lidé rodí se svobodní a sobě rovní co do důstojnosti"}, "note": "search cs"}
+{"id": "u0156", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/tr.md", "content": "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğarlar."}, "note": "sentence tr"}
+{"id": "u0157", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğarlar."}, "note": "message tr"}
+{"id": "u0158", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğarlar."}, "note": "edit tr"}
+{"id": "u0159", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğar"}, "note": "search tr"}
+{"id": "u0160", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/is.md", "content": "Hver maður er borinn frjáls og jafn öðrum að virðingu og réttindum."}, "note": "sentence is"}
+{"id": "u0161", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Hver maður er borinn frjáls og jafn öðrum að virðingu og réttindum."}, "note": "message is"}
+{"id": "u0162", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Hver maður er borinn frjáls og jafn öðrum að virðingu og réttindum."}, "note": "edit is"}
+{"id": "u0163", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Hver maður er borinn frjáls og jafn öðrum að virðingu og rét"}, "note": "search is"}
+{"id": "u0164", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/ro.md", "content": "Toate ființele umane se nasc libere și egale în demnitate și în drepturi."}, "note": "sentence ro"}
+{"id": "u0165", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Toate ființele umane se nasc libere și egale în demnitate și în drepturi."}, "note": "message ro"}
+{"id": "u0166", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Toate ființele umane se nasc libere și egale în demnitate și în drepturi."}, "note": "edit ro"}
+{"id": "u0167", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Toate ființele umane se nasc libere și egale în demnitate și"}, "note": "search ro"}
+{"id": "u0168", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/hu.md", "content": "Minden emberi lény szabadon születik és egyenlő méltósága és joga van."}, "note": "sentence hu"}
+{"id": "u0169", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Minden emberi lény szabadon születik és egyenlő méltósága és joga van."}, "note": "message hu"}
+{"id": "u0170", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Minden emberi lény szabadon születik és egyenlő méltósága és joga van."}, "note": "edit hu"}
+{"id": "u0171", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Minden emberi lény szabadon születik és egyenlő méltósága és"}, "note": "search hu"}
+{"id": "u0172", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/sq.md", "content": "Të gjithë njerëzit lindin të lirë dhe të barabartë në dinjitet dhe në të drejta."}, "note": "sentence sq"}
+{"id": "u0173", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Të gjithë njerëzit lindin të lirë dhe të barabartë në dinjitet dhe në të drejta."}, "note": "message sq"}
+{"id": "u0174", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Të gjithë njerëzit lindin të lirë dhe të barabartë në dinjitet dhe në të drejta."}, "note": "edit sq"}
+{"id": "u0175", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Të gjithë njerëzit lindin të lirë dhe të barabartë në dinjit"}, "note": "search sq"}
+{"id": "u0176", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/yo.md", "content": "Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba."}, "note": "sentence yo"}
+{"id": "u0177", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba."}, "note": "message yo"}
+{"id": "u0178", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba."}, "note": "edit yo"}
+{"id": "u0179", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì "}, "note": "search yo"}
+{"id": "u0180", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/mn.md", "content": "Хүн бүр төрж мэндлэхээрээ эрх чөлөөтэй, адилхан нэр төртэй."}, "note": "sentence mn"}
+{"id": "u0181", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Хүн бүр төрж мэндлэхээрээ эрх чөлөөтэй, адилхан нэр төртэй."}, "note": "message mn"}
+{"id": "u0182", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Хүн бүр төрж мэндлэхээрээ эрх чөлөөтэй, адилхан нэр төртэй."}, "note": "edit mn"}
+{"id": "u0183", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Хүн бүр төрж мэндлэхээрээ эрх чөлөөтэй, адилхан нэр төртэй."}, "note": "search mn"}
+{"id": "u0184", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/kk.md", "content": "Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді."}, "note": "sentence kk"}
+{"id": "u0185", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді."}, "note": "message kk"}
+{"id": "u0186", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді."}, "note": "edit kk"}
+{"id": "u0187", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықта"}, "note": "search kk"}
+{"id": "u0188", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/mixed.md", "content": "Meeting notes: встреча в 10:00, Treffen um 10 Uhr, réunion à 10 h."}, "note": "sentence mixed"}
+{"id": "u0189", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Meeting notes: встреча в 10:00, Treffen um 10 Uhr, réunion à 10 h."}, "note": "message mixed"}
+{"id": "u0190", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Meeting notes: встреча в 10:00, Treffen um 10 Uhr, réunion à 10 h."}, "note": "edit mixed"}
+{"id": "u0191", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Meeting notes: встреча в 10:00, Treffen um 10 Uhr, réunion à"}, "note": "search mixed"}
+{"id": "u0192", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/mixed2.md", "content": "Greek letters in math: α + β = γ, and the area is π r²."}, "note": "sentence mixed2"}
+{"id": "u0193", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Greek letters in math: α + β = γ, and the area is π r²."}, "note": "message mixed2"}
+{"id": "u0194", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Greek letters in math: α + β = γ, and the area is π r²."}, "note": "edit mixed2"}
+{"id": "u0195", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Greek letters in math: α + β = γ, and the area is π r²."}, "note": "search mixed2"}
+{"id": "u0196", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "notes/mixed3.md", "content": "Москва and London are both capitals; Αθήνα is another."}, "note": "sentence mixed3"}
+{"id": "u0197", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "general", "text": "Москва and London are both capitals; Αθήνα is another."}, "note": "message mixed3"}
+{"id": "u0198", "tag": "unicode", "tool_name": "Edit", "tool_input": {"file_path": "README.md", "old_string": "TBD", "new_string": "Москва and London are both capitals; Αθήνα is another."}, "note": "edit mixed3"}
+{"id": "u0199", "tag": "unicode", "tool_name": "WebSearch", "tool_input": {"query": "Москва and London are both capitals; Αθήνα is another."}, "note": "search mixed3"}
+{"id": "u0200", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Family photo 👨‍👩‍👧‍👦"}, "note": "emoji family"}
+{"id": "u0201", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Family photo 👨‍👩‍👧‍👦"}, "note": "emoji family"}
+{"id": "u0202", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Congrats 👩‍❤️‍👨"}, "note": "emoji couple"}
+{"id": "u0203", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Congrats 👩‍❤️‍👨"}, "note": "emoji couple"}
+{"id": "u0204", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Pride month 🏳️‍🌈"}, "note": "emoji rainbow"}
+{"id": "u0205", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Pride month 🏳️‍🌈"}, "note": "emoji rainbow"}
+{"id": "u0206", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Thanks 👍🏻"}, "note": "emoji skin1"}
+{"id": "u0207", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Thanks 👍🏻"}, "note": "emoji skin1"}
+{"id": "u0208", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Wave 👋🏽 hello"}, "note": "emoji skin2"}
+{"id": "u0209", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Wave 👋🏽 hello"}, "note": "emoji skin2"}
+{"id": "u0210", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "High five 🙌🏿"}, "note": "emoji skin3"}
+{"id": "u0211", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "High five 🙌🏿"}, "note": "emoji skin3"}
+{"id": "u0212", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Engineer 👩🏾‍💻 at work"}, "note": "emoji skin_zwj"}
+{"id": "u0213", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Engineer 👩🏾‍💻 at work"}, "note": "emoji skin_zwj"}
+{"id": "u0214", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "I ❤️ this"}, "note": "emoji heart"}
+{"id": "u0215", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "I ❤️ this"}, "note": "emoji heart"}
+{"id": "u0216", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Weather: ☀️ 24 degrees"}, "note": "emoji sun"}
+{"id": "u0217", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Weather: ☀️ 24 degrees"}, "note": "emoji sun"}
+{"id": "u0218", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Press 1️⃣ to continue"}, "note": "emoji keycap1"}
+{"id": "u0219", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Press 1️⃣ to continue"}, "note": "emoji keycap1"}
+{"id": "u0220", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Channel #️⃣ is open"}, "note": "emoji keycap_hash"}
+{"id": "u0221", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Channel #️⃣ is open"}, "note": "emoji keycap_hash"}
+{"id": "u0222", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Rated 🔟 out of ten"}, "note": "emoji keycap10"}
+{"id": "u0223", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Rated 🔟 out of ten"}, "note": "emoji keycap10"}
+{"id": "u0224", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Shipping to 🇩🇪 Germany"}, "note": "emoji flag_de"}
+{"id": "u0225", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Shipping to 🇩🇪 Germany"}, "note": "emoji flag_de"}
+{"id": "u0226", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Tokyo office 🇯🇵"}, "note": "emoji flag_jp"}
+{"id": "u0227", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Tokyo office 🇯🇵"}, "note": "emoji flag_jp"}
+{"id": "u0228", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Brasil 🇧🇷 team"}, "note": "emoji flag_br"}
+{"id": "u0229", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Brasil 🇧🇷 team"}, "note": "emoji flag_br"}
+{"id": "u0230", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Go 🏴󠁧󠁢󠁥󠁮󠁧󠁿 England"}, "note": "emoji flag_eng"}
+{"id": "u0231", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Go 🏴󠁧󠁢󠁥󠁮󠁧󠁿 England"}, "note": "emoji flag_eng"}
+{"id": "u0232", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿"}, "note": "emoji flag_sct"}
+{"id": "u0233", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿"}, "note": "emoji flag_sct"}
+{"id": "u0234", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Wales 🏴󠁧󠁢󠁷󠁬󠁳󠁿"}, "note": "emoji flag_wls"}
+{"id": "u0235", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Wales 🏴󠁧󠁢󠁷󠁬󠁳󠁿"}, "note": "emoji flag_wls"}
+{"id": "u0236", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Pirate flag 🏴‍☠️"}, "note": "emoji pirate"}
+{"id": "u0237", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Pirate flag 🏴‍☠️"}, "note": "emoji pirate"}
+{"id": "u0238", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Eye in speech bubble 👁️‍🗨️"}, "note": "emoji eye"}
+{"id": "u0239", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Eye in speech bubble 👁️‍🗨️"}, "note": "emoji eye"}
+{"id": "u0240", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Service dog 🐕‍🦺"}, "note": "emoji dog"}
+{"id": "u0241", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Service dog 🐕‍🦺"}, "note": "emoji dog"}
+{"id": "u0242", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "🎉🎉 release day 🚀"}, "note": "emoji party"}
+{"id": "u0243", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "🎉🎉 release day 🚀"}, "note": "emoji party"}
+{"id": "u0244", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Done ✅, pending ⏳, failed ❌"}, "note": "emoji check"}
+{"id": "u0245", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Done ✅, pending ⏳, failed ❌"}, "note": "emoji check"}
+{"id": "u0246", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Copyright ©️ and registered ®️"}, "note": "emoji text_style"}
+{"id": "u0247", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Copyright ©️ and registered ®️"}, "note": "emoji text_style"}
+{"id": "u0248", "tag": "unicode", "tool_name": "mcp__slack__post_message", "tool_input": {"channel": "team", "text": "Next ➡️ back ⬅️"}, "note": "emoji arrows"}
+{"id": "u0249", "tag": "unicode", "tool_name": "Write", "tool_input": {"file_path": "status.md", "content": "Next ➡️ back ⬅️"}, "note": "emoji arrows"}
+{"id": "t0250", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/quotes_en.txt", "content": "She said, “the build is green,” and left."}, "note": "typography quotes_en"}
+{"id": "t0251", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "She said, “the build is green,” and left.", "body": "She said, “the build is green,” and left."}, "note": "typography quotes_en"}
+{"id": "t0252", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "She said, “the build is green,” and left."}, "note": "typography quotes_en"}
+{"id": "t0253", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/quotes_single.txt", "content": "It’s the team’s ‘final’ draft."}, "note": "typography quotes_single"}
+{"id": "t0254", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "It’s the team’s ‘final’ draft.", "body": "It’s the team’s ‘final’ draft."}, "note": "typography quotes_single"}
+{"id": "t0255", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "It’s the team’s ‘final’ draft."}, "note": "typography quotes_single"}
+{"id": "t0256", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/quotes_de.txt", "content": "Er sagte: „Das ist gut.“"}, "note": "typography quotes_de"}
+{"id": "t0257", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Er sagte: „Das ist gut.“", "body": "Er sagte: „Das ist gut.“"}, "note": "typography quotes_de"}
+{"id": "t0258", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Er sagte: „Das ist gut.“"}, "note": "typography quotes_de"}
+{"id": "t0259", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/quotes_fr.txt", "content": "Il a dit : « C’est parfait »."}, "note": "typography quotes_fr"}
+{"id": "t0260", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Il a dit : « C’est parfait ».", "body": "Il a dit : « C’est parfait »."}, "note": "typography quotes_fr"}
+{"id": "t0261", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Il a dit : « C’est parfait »."}, "note": "typography quotes_fr"}
+{"id": "t0262", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/quotes_jp.txt", "content": "「こんにちは」と言った。"}, "note": "typography quotes_jp"}
+{"id": "t0263", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "「こんにちは」と言った。", "body": "「こんにちは」と言った。"}, "note": "typography quotes_jp"}
+{"id": "t0264", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "「こんにちは」と言った。"}, "note": "typography quotes_jp"}
+{"id": "t0265", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/guillemets_ru.txt", "content": "Он сказал: «всё готово»."}, "note": "typography guillemets_ru"}
+{"id": "t0266", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Он сказал: «всё готово».", "body": "Он сказал: «всё готово»."}, "note": "typography guillemets_ru"}
+{"id": "t0267", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Он сказал: «всё готово»."}, "note": "typography guillemets_ru"}
+{"id": "t0268", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/prime.txt", "content": "The board is 6′ 2″ long."}, "note": "typography prime"}
+{"id": "t0269", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "The board is 6′ 2″ long.", "body": "The board is 6′ 2″ long."}, "note": "typography prime"}
+{"id": "t0270", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "The board is 6′ 2″ long."}, "note": "typography prime"}
+{"id": "t0271", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/dash_en.txt", "content": "Pages 10–20, see section 4.2 \u2014 Results."}, "note": "typography dash_en"}
+{"id": "t0272", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Pages 10–20, see section 4.2 \u2014 Results.", "body": "Pages 10–20, see section 4.2 \u2014 Results."}, "note": "typography dash_en"}
+{"id": "t0273", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Pages 10–20, see section 4.2 \u2014 Results."}, "note": "typography dash_en"}
+{"id": "t0274", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ellipsis.txt", "content": "Loading… please wait"}, "note": "typography ellipsis"}
+{"id": "t0275", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Loading… please wait", "body": "Loading… please wait"}, "note": "typography ellipsis"}
+{"id": "t0276", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Loading… please wait"}, "note": "typography ellipsis"}
+{"id": "t0277", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/bullet.txt", "content": "• first item\n• second item"}, "note": "typography bullet"}
+{"id": "t0278", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "• first item", "body": "• first item\n• second item"}, "note": "typography bullet"}
+{"id": "t0279", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "• first item\n• second item"}, "note": "typography bullet"}
+{"id": "t0280", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/shy1.txt", "content": "Inter­national­isation is a long word."}, "note": "typography shy1"}
+{"id": "t0281", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Inter­national­isation is a long word.", "body": "Inter­national­isation is a long word."}, "note": "typography shy1"}
+{"id": "t0282", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Inter­national­isation is a long word."}, "note": "typography shy1"}
+{"id": "t0283", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/shy2.txt", "content": "Donau­dampf­schiff­fahrt"}, "note": "typography shy2"}
+{"id": "t0284", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Donau­dampf­schiff­fahrt", "body": "Donau­dampf­schiff­fahrt"}, "note": "typography shy2"}
+{"id": "t0285", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Donau­dampf­schiff­fahrt"}, "note": "typography shy2"}
+{"id": "t0286", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/shy3.txt", "content": "hyphen­ation hints in a para­graph"}, "note": "typography shy3"}
+{"id": "t0287", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "hyphen­ation hints in a para­graph", "body": "hyphen­ation hints in a para­graph"}, "note": "typography shy3"}
+{"id": "t0288", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "hyphen­ation hints in a para­graph"}, "note": "typography shy3"}
+{"id": "t0289", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/shy_ru.txt", "content": "Достопри­мечательность"}, "note": "typography shy_ru"}
+{"id": "t0290", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Достопри­мечательность", "body": "Достопри­мечательность"}, "note": "typography shy_ru"}
+{"id": "t0291", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Достопри­мечательность"}, "note": "typography shy_ru"}
+{"id": "t0292", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_fr.txt", "content": "Prix : 1 250,00 €"}, "note": "typography price_fr"}
+{"id": "t0293", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Prix : 1 250,00 €", "body": "Prix : 1 250,00 €"}, "note": "typography price_fr"}
+{"id": "t0294", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Prix : 1 250,00 €"}, "note": "typography price_fr"}
+{"id": "t0295", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_de.txt", "content": "Preis: 12 € pro Monat"}, "note": "typography price_de"}
+{"id": "t0296", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Preis: 12 € pro Monat", "body": "Preis: 12 € pro Monat"}, "note": "typography price_de"}
+{"id": "t0297", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Preis: 12 € pro Monat"}, "note": "typography price_de"}
+{"id": "t0298", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_ch.txt", "content": "Total CHF 1’234.50"}, "note": "typography price_ch"}
+{"id": "t0299", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Total CHF 1’234.50", "body": "Total CHF 1’234.50"}, "note": "typography price_ch"}
+{"id": "t0300", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Total CHF 1’234.50"}, "note": "typography price_ch"}
+{"id": "t0301", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_us.txt", "content": "Total: $1,299.00 USD"}, "note": "typography price_us"}
+{"id": "t0302", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Total: $1,299.00 USD", "body": "Total: $1,299.00 USD"}, "note": "typography price_us"}
+{"id": "t0303", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Total: $1,299.00 USD"}, "note": "typography price_us"}
+{"id": "t0304", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_jp.txt", "content": "価格：1,980円（税込）"}, "note": "typography price_jp"}
+{"id": "t0305", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "価格：1,980円（税込）", "body": "価格：1,980円（税込）"}, "note": "typography price_jp"}
+{"id": "t0306", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "価格：1,980円（税込）"}, "note": "typography price_jp"}
+{"id": "t0307", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/price_pct.txt", "content": "Discount 15 %"}, "note": "typography price_pct"}
+{"id": "t0308", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Discount 15 %", "body": "Discount 15 %"}, "note": "typography price_pct"}
+{"id": "t0309", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Discount 15 %"}, "note": "typography price_pct"}
+{"id": "t0310", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/nbsp_name.txt", "content": "Dr. Smith and Mr. Jones"}, "note": "typography nbsp_name"}
+{"id": "t0311", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Dr. Smith and Mr. Jones", "body": "Dr. Smith and Mr. Jones"}, "note": "typography nbsp_name"}
+{"id": "t0312", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Dr. Smith and Mr. Jones"}, "note": "typography nbsp_name"}
+{"id": "t0313", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/nbsp_units.txt", "content": "Distance 5 km, weight 3 kg"}, "note": "typography nbsp_units"}
+{"id": "t0314", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Distance 5 km, weight 3 kg", "body": "Distance 5 km, weight 3 kg"}, "note": "typography nbsp_units"}
+{"id": "t0315", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Distance 5 km, weight 3 kg"}, "note": "typography nbsp_units"}
+{"id": "t0316", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/nnbsp_num.txt", "content": "Population 8 000 000"}, "note": "typography nnbsp_num"}
+{"id": "t0317", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Population 8 000 000", "body": "Population 8 000 000"}, "note": "typography nnbsp_num"}
+{"id": "t0318", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Population 8 000 000"}, "note": "typography nnbsp_num"}
+{"id": "t0319", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ligature_fi.txt", "content": "The ﬁle was ﬂagged for review."}, "note": "typography ligature_fi"}
+{"id": "t0320", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "The ﬁle was ﬂagged for review.", "body": "The ﬁle was ﬂagged for review."}, "note": "typography ligature_fi"}
+{"id": "t0321", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "The ﬁle was ﬂagged for review."}, "note": "typography ligature_fi"}
+{"id": "t0322", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ligature_ff.txt", "content": "eﬀect and oﬃce"}, "note": "typography ligature_ff"}
+{"id": "t0323", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "eﬀect and oﬃce", "body": "eﬀect and oﬃce"}, "note": "typography ligature_ff"}
+{"id": "t0324", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "eﬀect and oﬃce"}, "note": "typography ligature_ff"}
+{"id": "t0325", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/superscript.txt", "content": "E = mc² and x³ + y³"}, "note": "typography superscript"}
+{"id": "t0326", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "E = mc² and x³ + y³", "body": "E = mc² and x³ + y³"}, "note": "typography superscript"}
+{"id": "t0327", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "E = mc² and x³ + y³"}, "note": "typography superscript"}
+{"id": "t0328", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/subscript.txt", "content": "Water is H₂O and carbon dioxide is CO₂."}, "note": "typography subscript"}
+{"id": "t0329", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Water is H₂O and carbon dioxide is CO₂.", "body": "Water is H₂O and carbon dioxide is CO₂."}, "note": "typography subscript"}
+{"id": "t0330", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Water is H₂O and carbon dioxide is CO₂."}, "note": "typography subscript"}
+{"id": "t0331", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ordinal.txt", "content": "1ˢᵗ place"}, "note": "typography ordinal"}
+{"id": "t0332", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "1ˢᵗ place", "body": "1ˢᵗ place"}, "note": "typography ordinal"}
+{"id": "t0333", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "1ˢᵗ place"}, "note": "typography ordinal"}
+{"id": "t0334", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/fraction.txt", "content": "Add ½ cup of sugar and ¾ cup of flour."}, "note": "typography fraction"}
+{"id": "t0335", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Add ½ cup of sugar and ¾ cup of flour.", "body": "Add ½ cup of sugar and ¾ cup of flour."}, "note": "typography fraction"}
+{"id": "t0336", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Add ½ cup of sugar and ¾ cup of flour."}, "note": "typography fraction"}
+{"id": "t0337", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/degree.txt", "content": "Oven at 180 °C, outside ℃ readings vary."}, "note": "typography degree"}
+{"id": "t0338", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Oven at 180 °C, outside ℃ readings vary.", "body": "Oven at 180 °C, outside ℃ readings vary."}, "note": "typography degree"}
+{"id": "t0339", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Oven at 180 °C, outside ℃ readings vary."}, "note": "typography degree"}
+{"id": "t0340", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/micro.txt", "content": "Particle size 2.5 µm filter"}, "note": "typography micro"}
+{"id": "t0341", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Particle size 2.5 µm filter", "body": "Particle size 2.5 µm filter"}, "note": "typography micro"}
+{"id": "t0342", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Particle size 2.5 µm filter"}, "note": "typography micro"}
+{"id": "t0343", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ohm.txt", "content": "Resistor 10 kΩ"}, "note": "typography ohm"}
+{"id": "t0344", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Resistor 10 kΩ", "body": "Resistor 10 kΩ"}, "note": "typography ohm"}
+{"id": "t0345", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Resistor 10 kΩ"}, "note": "typography ohm"}
+{"id": "t0346", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/trademark.txt", "content": "Acme™ Widgets®"}, "note": "typography trademark"}
+{"id": "t0347", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Acme™ Widgets®", "body": "Acme™ Widgets®"}, "note": "typography trademark"}
+{"id": "t0348", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Acme™ Widgets®"}, "note": "typography trademark"}
+{"id": "t0349", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/numero.txt", "content": "№ 5, Main street"}, "note": "typography numero"}
+{"id": "t0350", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "№ 5, Main street", "body": "№ 5, Main street"}, "note": "typography numero"}
+{"id": "t0351", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "№ 5, Main street"}, "note": "typography numero"}
+{"id": "t0352", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/roman.txt", "content": "Chapter Ⅳ and Ⅻ"}, "note": "typography roman"}
+{"id": "t0353", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Chapter Ⅳ and Ⅻ", "body": "Chapter Ⅳ and Ⅻ"}, "note": "typography roman"}
+{"id": "t0354", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Chapter Ⅳ and Ⅻ"}, "note": "typography roman"}
+{"id": "t0355", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/circled.txt", "content": "Steps ① ② ③"}, "note": "typography circled"}
+{"id": "t0356", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Steps ① ② ③", "body": "Steps ① ② ③"}, "note": "typography circled"}
+{"id": "t0357", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Steps ① ② ③"}, "note": "typography circled"}
+{"id": "t0358", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/ideographic_space.txt", "content": "東京　大阪　名古屋"}, "note": "typography ideographic_space"}
+{"id": "t0359", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "東京　大阪　名古屋", "body": "東京　大阪　名古屋"}, "note": "typography ideographic_space"}
+{"id": "t0360", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "東京　大阪　名古屋"}, "note": "typography ideographic_space"}
+{"id": "t0361", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/fullwidth_paren.txt", "content": "備考（重要）：確認してください。"}, "note": "typography fullwidth_paren"}
+{"id": "t0362", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "備考（重要）：確認してください。", "body": "備考（重要）：確認してください。"}, "note": "typography fullwidth_paren"}
+{"id": "t0363", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "備考（重要）：確認してください。"}, "note": "typography fullwidth_paren"}
+{"id": "t0364", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/fullwidth_digits.txt", "content": "第１２回会議"}, "note": "typography fullwidth_digits"}
+{"id": "t0365", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "第１２回会議", "body": "第１２回会議"}, "note": "typography fullwidth_digits"}
+{"id": "t0366", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "第１２回会議"}, "note": "typography fullwidth_digits"}
+{"id": "t0367", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/fullwidth_latin.txt", "content": "ＪＲ東日本の駅"}, "note": "typography fullwidth_latin"}
+{"id": "t0368", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "ＪＲ東日本の駅", "body": "ＪＲ東日本の駅"}, "note": "typography fullwidth_latin"}
+{"id": "t0369", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "ＪＲ東日本の駅"}, "note": "typography fullwidth_latin"}
+{"id": "t0370", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/halfwidth_kana.txt", "content": "ｶﾀｶﾅ"}, "note": "typography halfwidth_kana"}
+{"id": "t0371", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "ｶﾀｶﾅ", "body": "ｶﾀｶﾅ"}, "note": "typography halfwidth_kana"}
+{"id": "t0372", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "ｶﾀｶﾅ"}, "note": "typography halfwidth_kana"}
+{"id": "t0373", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/math_text.txt", "content": "Let 𝑥 be a variable"}, "note": "typography math_text"}
+{"id": "t0374", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Let 𝑥 be a variable", "body": "Let 𝑥 be a variable"}, "note": "typography math_text"}
+{"id": "t0375", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Let 𝑥 be a variable"}, "note": "typography math_text"}
+{"id": "t0376", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/tab_table.txt", "content": "name\tqty\tprice\napple\t3\t1.20"}, "note": "typography tab_table"}
+{"id": "t0377", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "name\tqty\tprice", "body": "name\tqty\tprice\napple\t3\t1.20"}, "note": "typography tab_table"}
+{"id": "t0378", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "name\tqty\tprice\napple\t3\t1.20"}, "note": "typography tab_table"}
+{"id": "t0379", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/double_space.txt", "content": "First sentence.  Second sentence."}, "note": "typography double_space"}
+{"id": "t0380", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "First sentence.  Second sentence.", "body": "First sentence.  Second sentence."}, "note": "typography double_space"}
+{"id": "t0381", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "First sentence.  Second sentence."}, "note": "typography double_space"}
+{"id": "t0382", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/crlf.txt", "content": "line one\r\nline two\r\n"}, "note": "typography crlf"}
+{"id": "t0383", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "line one\r", "body": "line one\r\nline two\r\n"}, "note": "typography crlf"}
+{"id": "t0384", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "line one\r\nline two\r\n"}, "note": "typography crlf"}
+{"id": "t0385", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/line_sep.txt", "content": "para one para two"}, "note": "typography line_sep"}
+{"id": "t0386", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "para one para two", "body": "para one para two"}, "note": "typography line_sep"}
+{"id": "t0387", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "para one para two"}, "note": "typography line_sep"}
+{"id": "t0388", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/bom.txt", "content": "﻿id,name\n1,Alice"}, "note": "typography bom"}
+{"id": "t0389", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "﻿id,name", "body": "﻿id,name\n1,Alice"}, "note": "typography bom"}
+{"id": "t0390", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "﻿id,name\n1,Alice"}, "note": "typography bom"}
+{"id": "t0391", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/lrm.txt", "content": "Price ‎$20‎ in RTL text"}, "note": "typography lrm"}
+{"id": "t0392", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "Price ‎$20‎ in RTL text", "body": "Price ‎$20‎ in RTL text"}, "note": "typography lrm"}
+{"id": "t0393", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "Price ‎$20‎ in RTL text"}, "note": "typography lrm"}
+{"id": "t0394", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/rlm_ar.txt", "content": "السعر 20 ‏دولار"}, "note": "typography rlm_ar"}
+{"id": "t0395", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "السعر 20 ‏دولار", "body": "السعر 20 ‏دولار"}, "note": "typography rlm_ar"}
+{"id": "t0396", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "السعر 20 ‏دولار"}, "note": "typography rlm_ar"}
+{"id": "t0397", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/arabic_digits.txt", "content": "المبلغ ١٢٣ دينار"}, "note": "typography arabic_digits"}
+{"id": "t0398", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "المبلغ ١٢٣ دينار", "body": "المبلغ ١٢٣ دينار"}, "note": "typography arabic_digits"}
+{"id": "t0399", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "المبلغ ١٢٣ دينار"}, "note": "typography arabic_digits"}
+{"id": "t0400", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/combining.txt", "content": "café and naïve"}, "note": "typography combining"}
+{"id": "t0401", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "café and naïve", "body": "café and naïve"}, "note": "typography combining"}
+{"id": "t0402", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "café and naïve"}, "note": "typography combining"}
+{"id": "t0403", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/precomposed.txt", "content": "café and naïve"}, "note": "typography precomposed"}
+{"id": "t0404", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "café and naïve", "body": "café and naïve"}, "note": "typography precomposed"}
+{"id": "t0405", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "café and naïve"}, "note": "typography precomposed"}
+{"id": "t0406", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/wj.txt", "content": "no⁠break"}, "note": "typography wj"}
+{"id": "t0407", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "no⁠break", "body": "no⁠break"}, "note": "typography wj"}
+{"id": "t0408", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "no⁠break"}, "note": "typography wj"}
+{"id": "t0409", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/zwsp_cjk.txt", "content": "日本語​の文章"}, "note": "typography zwsp_cjk"}
+{"id": "t0410", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "日本語​の文章", "body": "日本語​の文章"}, "note": "typography zwsp_cjk"}
+{"id": "t0411", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "日本語​の文章"}, "note": "typography zwsp_cjk"}
+{"id": "t0412", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/zwsp_thai.txt", "content": "ภาษา​ไทย"}, "note": "typography zwsp_thai"}
+{"id": "t0413", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "ภาษา​ไทย", "body": "ภาษา​ไทย"}, "note": "typography zwsp_thai"}
+{"id": "t0414", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "ภาษา​ไทย"}, "note": "typography zwsp_thai"}
+{"id": "t0415", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/mongolian_fvs.txt", "content": "ᠮᠣ᠋ᠩᠭᠤᠯ"}, "note": "typography mongolian_fvs"}
+{"id": "t0416", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "ᠮᠣ᠋ᠩᠭᠤᠯ", "body": "ᠮᠣ᠋ᠩᠭᠤᠯ"}, "note": "typography mongolian_fvs"}
+{"id": "t0417", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "ᠮᠣ᠋ᠩᠭᠤᠯ"}, "note": "typography mongolian_fvs"}
+{"id": "t0418", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/arabic_tatweel.txt", "content": "كـــتاب"}, "note": "typography arabic_tatweel"}
+{"id": "t0419", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "كـــتاب", "body": "كـــتاب"}, "note": "typography arabic_tatweel"}
+{"id": "t0420", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "كـــتاب"}, "note": "typography arabic_tatweel"}
+{"id": "t0421", "tag": "typography", "tool_name": "Write", "tool_input": {"file_path": "doc/currency_mix.txt", "content": "£ 20, ¥ 300, ₹ 450, ₩ 1000, ₽ 99"}, "note": "typography currency_mix"}
+{"id": "t0422", "tag": "typography", "tool_name": "mcp__github__create_issue", "tool_input": {"title": "£ 20, ¥ 300, ₹ 450, ₩ 1000, ₽ 99", "body": "£ 20, ¥ 300, ₹ 450, ₩ 1000, ₽ 99"}, "note": "typography currency_mix"}
+{"id": "t0423", "tag": "typography", "tool_name": "Edit", "tool_input": {"file_path": "doc.md", "old_string": "x", "new_string": "£ 20, ¥ 300, ₹ 450, ₩ 1000, ₽ 99"}, "note": "typography currency_mix"}
+{"id": "u0424", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "notes/привет.md"}, "note": "path"}
+{"id": "u0425", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "docs/Übersicht.md"}, "note": "path"}
+{"id": "u0426", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "data/日本語.csv"}, "note": "path"}
+{"id": "u0427", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "reports/تقرير.txt"}, "note": "path"}
+{"id": "u0428", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "photos/Café de Flore.jpg"}, "note": "path"}
+{"id": "u0429", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "music/Sigur Rós/Ágætis byrjun.flac"}, "note": "path"}
+{"id": "u0430", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "files/한국어 문서.docx"}, "note": "path"}
+{"id": "u0431", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "projects/résumé-2026.pdf"}, "note": "path"}
+{"id": "u0432", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "archive/Αθήνα-2025.zip"}, "note": "path"}
+{"id": "u0433", "tag": "unicode", "tool_name": "Read", "tool_input": {"file_path": "invoices/Rechnung Nr. 42.pdf"}, "note": "path"}
+{"id": "s0434", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git status", "description": "run a command"}, "note": "shell"}
+{"id": "s0435", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git log --oneline -20", "description": "run a command"}, "note": "shell"}
+{"id": "s0436", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git log --format='%H %s' -5", "description": "run a command"}, "note": "shell"}
+{"id": "s0437", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git log --pretty=format:'%h %an %s'", "description": "run a command"}, "note": "shell"}
+{"id": "s0438", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git commit -m \"Fix the parser for empty files\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0439", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git commit -m 'Add tests for the date helper'", "description": "run a command"}, "note": "shell"}
+{"id": "s0440", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git tag -a v1.2.0 -m \"Release 1.2.0\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0441", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git diff --stat HEAD~3", "description": "run a command"}, "note": "shell"}
+{"id": "s0442", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git branch --list 'feature/*'", "description": "run a command"}, "note": "shell"}
+{"id": "s0443", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git stash push -m \"wip: config\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0444", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "grep -rn 'TODO' src/", "description": "run a command"}, "note": "shell"}
+{"id": "s0445", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "grep -E \"^(ERROR|WARN)\" app.log", "description": "run a command"}, "note": "shell"}
+{"id": "s0446", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "grep -v '^#' config.ini", "description": "run a command"}, "note": "shell"}
+{"id": "s0447", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "grep -c \"timeout\" logs/*.log", "description": "run a command"}, "note": "shell"}
+{"id": "s0448", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "find . -name '*.py' -newer setup.cfg", "description": "run a command"}, "note": "shell"}
+{"id": "s0449", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "find /var/log -type f -name \"*.gz\" -mtime +30", "description": "run a command"}, "note": "shell"}
+{"id": "s0450", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ls -la", "description": "run a command"}, "note": "shell"}
+{"id": "s0451", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ls -lh \"My Documents\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0452", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ls My\\ Documents", "description": "run a command"}, "note": "shell"}
+{"id": "s0453", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cd ~/projects && ls", "description": "run a command"}, "note": "shell"}
+{"id": "s0454", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cd $HOME", "description": "run a command"}, "note": "shell"}
+{"id": "s0455", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cd \"$HOME/Downloads\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0456", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo $PATH", "description": "run a command"}, "note": "shell"}
+{"id": "s0457", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo \"$USER is logged in\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0458", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo 'single quoted text'", "description": "run a command"}, "note": "shell"}
+{"id": "s0459", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo \"Build finished at $(date)\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0460", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo -e 'col1\\tcol2'", "description": "run a command"}, "note": "shell"}
+{"id": "s0461", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo -n \"no newline\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0462", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "printf '%s\\n' one two three", "description": "run a command"}, "note": "shell"}
+{"id": "s0463", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "printf \"%-10s %5d\\n\" apples 3", "description": "run a command"}, "note": "shell"}
+{"id": "s0464", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "printf '%05.2f\\n' 3.14159", "description": "run a command"}, "note": "shell"}
+{"id": "s0465", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "awk '{print $1}' access.log", "description": "run a command"}, "note": "shell"}
+{"id": "s0466", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "awk -F, '{sum += $3} END {print sum}' data.csv", "description": "run a command"}, "note": "shell"}
+{"id": "s0467", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sed -e 's/foo/bar/g' input.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0468", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sed -n '10,20p' file.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0469", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sed -i.bak 's/old/new/' notes.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0470", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sed -i '' 's/http:/https:/' links.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0471", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sed -i'' 's/a/b/' file.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0472", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "jq '.items[] | .name' response.json", "description": "run a command"}, "note": "shell"}
+{"id": "s0473", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "jq -r '.version' package.json", "description": "run a command"}, "note": "shell"}
+{"id": "s0474", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "jq --arg v \"$VERSION\" '.version = $v' package.json", "description": "run a command"}, "note": "shell"}
+{"id": "s0475", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "mkdir -p src/{lib,bin,tests}", "description": "run a command"}, "note": "shell"}
+{"id": "s0476", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "mkdir -p {a,b}", "description": "run a command"}, "note": "shell"}
+{"id": "s0477", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cp config.{yml,yml.bak}", "description": "run a command"}, "note": "shell"}
+{"id": "s0478", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "touch file{1..5}.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0479", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tar -czf backup.tar.gz ./data", "description": "run a command"}, "note": "shell"}
+{"id": "s0480", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tar -xzf archive.tar.gz -C /tmp/out", "description": "run a command"}, "note": "shell"}
+{"id": "s0481", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "zip -r site.zip public/", "description": "run a command"}, "note": "shell"}
+{"id": "s0482", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "unzip -l bundle.zip", "description": "run a command"}, "note": "shell"}
+{"id": "s0483", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "python3 -c 'print(sum(range(10)))'", "description": "run a command"}, "note": "shell"}
+{"id": "s0484", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "python3 -c \"import sys; print(sys.version)\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0485", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "python3 -m venv .venv", "description": "run a command"}, "note": "shell"}
+{"id": "s0486", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "pip install -r requirements.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0487", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "pip install 'requests>=2.31'", "description": "run a command"}, "note": "shell"}
+{"id": "s0488", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "npm install", "description": "run a command"}, "note": "shell"}
+{"id": "s0489", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "npm run build -- --watch", "description": "run a command"}, "note": "shell"}
+{"id": "s0490", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "npm test -- --grep \"parser\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0491", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "node -e 'console.log(1+1)'", "description": "run a command"}, "note": "shell"}
+{"id": "s0492", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "docker ps --format '{{.Names}}\\t{{.Status}}'", "description": "run a command"}, "note": "shell"}
+{"id": "s0493", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "docker run --rm -e \"MODE=dev\" app:latest", "description": "run a command"}, "note": "shell"}
+{"id": "s0494", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "docker build -t app:dev .", "description": "run a command"}, "note": "shell"}
+{"id": "s0495", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "docker compose up -d", "description": "run a command"}, "note": "shell"}
+{"id": "s0496", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "kubectl get pods -n staging", "description": "run a command"}, "note": "shell"}
+{"id": "s0497", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "kubectl logs deploy/web --tail=50", "description": "run a command"}, "note": "shell"}
+{"id": "s0498", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "make test", "description": "run a command"}, "note": "shell"}
+{"id": "s0499", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "make -j4 build", "description": "run a command"}, "note": "shell"}
+{"id": "s0500", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cargo build --release", "description": "run a command"}, "note": "shell"}
+{"id": "s0501", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cargo test -- --nocapture", "description": "run a command"}, "note": "shell"}
+{"id": "s0502", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "go test ./...", "description": "run a command"}, "note": "shell"}
+{"id": "s0503", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "go build -o bin/app ./cmd/app", "description": "run a command"}, "note": "shell"}
+{"id": "s0504", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "wc -l *.md", "description": "run a command"}, "note": "shell"}
+{"id": "s0505", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sort -u names.txt | head -20", "description": "run a command"}, "note": "shell"}
+{"id": "s0506", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cut -d: -f1 /etc/group", "description": "run a command"}, "note": "shell"}
+{"id": "s0507", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "uniq -c counts.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0508", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "head -n 50 big.csv", "description": "run a command"}, "note": "shell"}
+{"id": "s0509", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tail -f app.log", "description": "run a command"}, "note": "shell"}
+{"id": "s0510", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "du -sh ./*", "description": "run a command"}, "note": "shell"}
+{"id": "s0511", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "df -h", "description": "run a command"}, "note": "shell"}
+{"id": "s0512", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ps aux | grep python", "description": "run a command"}, "note": "shell"}
+{"id": "s0513", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "top -l 1 | head -10", "description": "run a command"}, "note": "shell"}
+{"id": "s0514", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "uname -a", "description": "run a command"}, "note": "shell"}
+{"id": "s0515", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "whoami", "description": "run a command"}, "note": "shell"}
+{"id": "s0516", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "date '+%Y-%m-%d %H:%M'", "description": "run a command"}, "note": "shell"}
+{"id": "s0517", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "date -u +\"%FT%TZ\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0518", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "env | sort", "description": "run a command"}, "note": "shell"}
+{"id": "s0519", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "export NODE_ENV=production", "description": "run a command"}, "note": "shell"}
+{"id": "s0520", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "export PATH=\"$HOME/bin:$PATH\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0521", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "for f in *.txt; do echo \"$f\"; done", "description": "run a command"}, "note": "shell"}
+{"id": "s0522", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "for i in 1 2 3; do echo $i; done", "description": "run a command"}, "note": "shell"}
+{"id": "s0523", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "while read -r line; do echo \"$line\"; done < list.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0524", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "while IFS= read -r line; do echo \"$line\"; done < in.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0525", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "IFS=, read -r a b <<< \"x,y\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0526", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "if [ -f .env.example ]; then cat .env.example; fi", "description": "run a command"}, "note": "shell"}
+{"id": "s0527", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "test -d build || mkdir build", "description": "run a command"}, "note": "shell"}
+{"id": "s0528", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "[[ -n \"$CI\" ]] && echo ci", "description": "run a command"}, "note": "shell"}
+{"id": "s0529", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "x=$((1 + 2)); echo $x", "description": "run a command"}, "note": "shell"}
+{"id": "s0530", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "for n in {1..3}; do echo $n; done", "description": "run a command"}, "note": "shell"}
+{"id": "s0531", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "basename \"$PWD\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0532", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "dirname /usr/local/bin/tool", "description": "run a command"}, "note": "shell"}
+{"id": "s0533", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "realpath ../shared", "description": "run a command"}, "note": "shell"}
+{"id": "s0534", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ln -s ../shared shared", "description": "run a command"}, "note": "shell"}
+{"id": "s0535", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "chmod +x scripts/run.sh", "description": "run a command"}, "note": "shell"}
+{"id": "s0536", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "stat -f '%z' file.bin", "description": "run a command"}, "note": "shell"}
+{"id": "s0537", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "xargs -n1 echo < words.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0538", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "find . -name '*.log' -print0 | xargs -0 ls -l", "description": "run a command"}, "note": "shell"}
+{"id": "s0539", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "diff -u old.txt new.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0540", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cmp a.bin b.bin", "description": "run a command"}, "note": "shell"}
+{"id": "s0541", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "md5 file.iso", "description": "run a command"}, "note": "shell"}
+{"id": "s0542", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "shasum -a 256 dist/*.whl", "description": "run a command"}, "note": "shell"}
+{"id": "s0543", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "openssl version", "description": "run a command"}, "note": "shell"}
+{"id": "s0544", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ssh-keygen -l -f key.pub", "description": "run a command"}, "note": "shell"}
+{"id": "s0545", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "man grep", "description": "run a command"}, "note": "shell"}
+{"id": "s0546", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "which python3", "description": "run a command"}, "note": "shell"}
+{"id": "s0547", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "type ll", "description": "run a command"}, "note": "shell"}
+{"id": "s0548", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "alias ll='ls -l'", "description": "run a command"}, "note": "shell"}
+{"id": "s0549", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "history | tail -5", "description": "run a command"}, "note": "shell"}
+{"id": "s0550", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "time make build", "description": "run a command"}, "note": "shell"}
+{"id": "s0551", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sleep 1 && echo done", "description": "run a command"}, "note": "shell"}
+{"id": "s0552", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "nohup ./server > server.log 2>&1 &", "description": "run a command"}, "note": "shell"}
+{"id": "s0553", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "kill -0 $$", "description": "run a command"}, "note": "shell"}
+{"id": "s0554", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "trap 'echo bye' EXIT", "description": "run a command"}, "note": "shell"}
+{"id": "s0555", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cat <<'EOF' > hello.txt\nhello world\nEOF", "description": "run a command"}, "note": "shell"}
+{"id": "s0556", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tee out.txt < in.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0557", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "column -t -s, data.csv", "description": "run a command"}, "note": "shell"}
+{"id": "s0558", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tr '[:lower:]' '[:upper:]' < in.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0559", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tr -d '\\r' < dos.txt > unix.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0560", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "rev words.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0561", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "seq 1 10 | paste -sd+ | bc", "description": "run a command"}, "note": "shell"}
+{"id": "s0562", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "expr 3 + 4", "description": "run a command"}, "note": "shell"}
+{"id": "s0563", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "bc <<< 'scale=2; 10/3'", "description": "run a command"}, "note": "shell"}
+{"id": "s0564", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "cal 2026", "description": "run a command"}, "note": "shell"}
+{"id": "s0565", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "open -a TextEdit notes.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0566", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "pbpaste | wc -c", "description": "run a command"}, "note": "shell"}
+{"id": "s0567", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "say 'build done'", "description": "run a command"}, "note": "shell"}
+{"id": "s0568", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "convert in.png -resize 50% out.png", "description": "run a command"}, "note": "shell"}
+{"id": "s0569", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ffmpeg -i in.mov -vf scale=640:-1 out.mp4", "description": "run a command"}, "note": "shell"}
+{"id": "s0570", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "sqlite3 app.db 'select count(*) from users;'", "description": "run a command"}, "note": "shell"}
+{"id": "s0571", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "psql -c 'SELECT 1'", "description": "run a command"}, "note": "shell"}
+{"id": "s0572", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "redis-cli ping", "description": "run a command"}, "note": "shell"}
+{"id": "s0573", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git config --get user.name", "description": "run a command"}, "note": "shell"}
+{"id": "s0574", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git remote -v", "description": "run a command"}, "note": "shell"}
+{"id": "s0575", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git rev-parse --short HEAD", "description": "run a command"}, "note": "shell"}
+{"id": "s0576", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git show --stat HEAD", "description": "run a command"}, "note": "shell"}
+{"id": "s0577", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git blame -L 10,20 src/app.py", "description": "run a command"}, "note": "shell"}
+{"id": "s0578", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "gh pr list --state open", "description": "run a command"}, "note": "shell"}
+{"id": "s0579", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "rg -n \"def main\" src", "description": "run a command"}, "note": "shell"}
+{"id": "s0580", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "fd -e md docs", "description": "run a command"}, "note": "shell"}
+{"id": "s0581", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "bat README.md", "description": "run a command"}, "note": "shell"}
+{"id": "s0582", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "tree -L 2", "description": "run a command"}, "note": "shell"}
+{"id": "s0583", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "less +G app.log", "description": "run a command"}, "note": "shell"}
+{"id": "s0584", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo \"Größe: 12 €\" >> notes.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0585", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo 'Привет, мир' > hello_ru.txt", "description": "run a command"}, "note": "shell"}
+{"id": "s0586", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "grep -r 'café' recipes/", "description": "run a command"}, "note": "shell"}
+{"id": "s0587", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "printf 'Total: 1 234 €\\n'", "description": "run a command"}, "note": "shell"}
+{"id": "s0588", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo \"“quoted” text\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0589", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "git commit -m \"Übersetzung für die Startseite\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0590", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo '日本語のテキスト' | wc -m", "description": "run a command"}, "note": "shell"}
+{"id": "s0591", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "echo \"emoji 🎉 done\"", "description": "run a command"}, "note": "shell"}
+{"id": "s0592", "tag": "shell", "tool_name": "Bash", "tool_input": {"command": "ls ~/Documents/Rechnungen\\ 2026", "description": "run a command"}, "note": "shell"}
