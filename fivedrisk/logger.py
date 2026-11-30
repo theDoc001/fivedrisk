@@ -335,8 +335,12 @@ class DecisionLog:
             state = {**_state.fresh(), "unverified": True}
         if session_op is None:
             return _state.encode(state)
-        return _state.encode(session_op(state, scored, lambda principal: _state.read_principal(
-            conn, principal, self._chain_hash)))
+        # On the fallback log the configured log's state is unknown: the step holds the call.
+        state = {**state, _state.FALLBACK_FLAG: self.fallback_active}
+        new = session_op(state, scored, lambda principal: _state.read_principal(
+            conn, principal, self._chain_hash))
+        new.pop(_state.FALLBACK_FLAG, None)
+        return _state.encode(new)
 
     def _insert_chained(self, conn: sqlite3.Connection, row: dict) -> int:
         """Chain and insert one row, inside the caller's BEGIN IMMEDIATE transaction, so a

@@ -27,6 +27,8 @@ VERSION = 1
 NO_SESSION_KEY = "agent-sdk:none"
 UNVERIFIED_NOTE = ("session_state_unverifiable: the latest audit row of this session does not "
                    "verify")
+FALLBACK_FLAG = "audit_log_fallback"
+FALLBACK_NOTE = "audit_log_fallback: the configured audit log could not be opened"
 PRINCIPAL_NOTE = ("principal_state_unverifiable: the latest audit row of this caller does not "
                   "verify")
 _INT_KEYS = ("data_tier", "band_tier", "calls", "external", "irreversible", "max_privilege",
@@ -173,6 +175,8 @@ def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None) -> 
             scored.routing = _route_model(scored.band, scored.action.data_class, policy=policy)
         if state["unverified"]:
             hold(scored, policy, UNVERIFIED_NOTE)
+        if state.get(FALLBACK_FLAG):
+            hold(scored, policy, FALLBACK_NOTE)
         if held:
             hold(scored, policy, f"refusal_hold: {top} refused calls in this "
                                  + ("session" if refused >= top else "caller's last calls"))
