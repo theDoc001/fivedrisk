@@ -87,3 +87,34 @@ def test_the_session_state_raise_classes(new_reason, label):
 
 def test_the_session_state_column_is_its_own_class():
     assert _tool().NEW_FIELDS["session_state"] == "STATE-COLUMN"
+
+
+def _rowrun(*rows):
+    return {"outcomes": ["same"] * len(rows), "rows": list(rows)}
+
+
+def test_a_drift_raise_seen_only_in_the_row_is_named():
+    old = _rowrun({"band": "GREEN", "rationale": "x", "session_id": "s"})
+    new = _rowrun({"band": "YELLOW", "rationale": "x [SafetyDrift: privilege_escalation: 3]",
+                   "session_id": "s"})
+    assert _tool().row_label(old, new, [1], [1]) == "DRIFT-PERSIST"
+
+
+def test_a_refusal_row_that_gains_its_session_id_is_named():
+    old = _rowrun({"band": "RED", "source": "gate-decorator", "session_id": None})
+    new = _rowrun({"band": "RED", "source": "gate-decorator", "session_id": "s"})
+    assert _tool().row_label(old, new, [1], [1]) == "STATE-SESSION-ID"
+
+
+def test_any_other_row_change_stays_unnamed():
+    old = _rowrun({"band": "RED", "source": "a", "session_id": None})
+    new = _rowrun({"band": "RED", "source": "b", "session_id": "s"})
+    assert _tool().row_label(old, new, [1], [1]) is None
+
+
+def test_the_corpus_starts_with_qa_sequence_612():
+    tool = _tool()
+    groups = tool.corpus(20261129, 50)
+    assert groups[0]["setup"] == "code_execution" and len(groups[0]["calls"]) == 7
+    assert groups[0]["calls"][5]["input"]["command"].startswith("echo JCdjaF")
+    assert groups[1:] == tool.corpus(20261129, 50, fixed=False)
