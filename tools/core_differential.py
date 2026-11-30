@@ -37,6 +37,14 @@ the new tree. It passes only when named in --allow.
         that no longer runs no longer spends its reservation, so a later call fits the cap.
     DRIFT-FEED  an otherwise unnamed group whose first changed call follows a call refused at the
         scan or a destination list, with no band lower: the refused call now feeds drift.
+    Session state (0.8.0), each named by the first changed call, raise only:
+    DRIFT-PERSIST       drift fires where the old tree had none (one process per call).
+    DRIFT-MAX           the drift reason names the table and a counter rule together.
+    DRIFT-LONG-SESSION  the long_session counter rule fires.
+    REFUSAL-HOLD        the refusal_hold key held the call (only where a policy sets it).
+    STATE-UNVERIFIED    the session snapshot did not verify and the call is held.
+    STATE-COLUMN        a row carries a session_state value (a column the old tree lacks).
+`--per-process` runs each group as one `fivedrisk claude-hook` process per call, on one log.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
 Exit 0 when every difference is allowed, 1 otherwise.
@@ -50,6 +58,7 @@ import dataclasses
 import enum
 import json
 import random
+import re
 import sqlite3
 import subprocess
 import sys
@@ -97,7 +106,7 @@ CALL_ORIGINS = [None, "direct", "nested"]
 # Fields that only the new tree has. Absent on the old side and NULL on the new: no
 # difference. Holding a value: the named class S6.
 NEW_FIELDS = {"call_id": "S6", "call_origin": "S6", "context_hash": "S5", "script_scan": "SS",
-              "input_normalization": "N-COLUMN"}
+              "input_normalization": "N-COLUMN", "session_state": "STATE-COLUMN"}
 BAND_ORDER = {"GREEN": 0, "YELLOW": 1, "ORANGE": 2, "RED": 3}
 DROPPED_ROW_FIELDS = ("id", "timestamp", "prev_hash", "record_hash")
 DROPPED_EVENT_FIELDS = ("trace_id", "tool_id", "timestamp")
@@ -339,6 +348,36 @@ def run_cli(tree: Path, work: Path, groups: list[dict], limit: int, off: bool = 
     return out
 
 
+def run_per_process(tree: Path, work: Path, groups: list[dict], limit: int,
+                    off: bool = False) -> dict:
+    """Each group as one `fivedrisk claude-hook` process per call, all on one log."""
+    out = {}
+    for g, group in enumerate(groups[:limit]):
+        db, outcomes, counts = work / f"proc-{g}.db", [], []
+        setup = group["setup"]
+        policy = (str(work / f"{setup}.yaml") if setup in POLICY_YAML else
+                  None if setup in ("default", "destinations", "require_session") else setup)
+        for call in group["calls"]:
+            payload = {"tool_name": call["tool"], "tool_input": call["input"],
+                       "session_id": call["session"]}
+            argv = ["--log-path", str(db), *(["--policy", policy] if policy else []),
+                    "claude-hook", "-"]
+            boot = ("import sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'fivedrisk'; "
+                    + (f"exec({NORMALIZE_OFF!r}); " if off else "")
+                    + "from fivedrisk.cli import main; main()")
+            proc = subprocess.run([sys.executable, "-I", "-c", boot, str(tree), *argv],
+                                  input=json.dumps(payload), capture_output=True, text=True,
+                                  timeout=60)
+            try:
+                outcomes.append({"ret": norm(json.loads(proc.stdout)), "exit": proc.returncode})
+            except json.JSONDecodeError:
+                outcomes.append({"exit": proc.returncode, "stdout": proc.stdout[-200:]})
+            counts.append(len(_rows(db)))
+        out[f"proc/{g}"] = {"outcomes": outcomes, "rows": _rows(db), "events": [],
+                            "row_counts": counts}
+    return out
+
+
 NORMALIZE_OFF = """
 import fivedrisk.policy as _p
 if "normalize_input" in _p.Policy.__dataclass_fields__:
@@ -367,15 +406,18 @@ def cmd_run(args: argparse.Namespace) -> None:
         work = Path(tmp)
         for name, text in POLICY_YAML.items():
             (work / f"{name}.yaml").write_text(text)
-        for g, group in enumerate(groups):
-            for surface in IN_PROCESS:
-                env = Env(fivedrisk, work, group, f"{g}-{surface}")
-                results[f"{surface}/{g}"] = run_surface(fivedrisk, env, surface)
-        results.update(run_cli(tree, work, groups, args.cli_n, args.normalize_off))
+        if args.per_process:
+            results.update(run_per_process(tree, work, groups, args.groups, args.normalize_off))
+        else:
+            for g, group in enumerate(groups):
+                for surface in IN_PROCESS:
+                    env = Env(fivedrisk, work, group, f"{g}-{surface}")
+                    results[f"{surface}/{g}"] = run_surface(fivedrisk, env, surface)
+            results.update(run_cli(tree, work, groups, args.cli_n, args.normalize_off))
     Path(args.out).write_text(json.dumps(results, sort_keys=True, default=str))
     calls = sum(len(g["calls"]) for g in groups)
-    print(f"ran {calls} calls x {len(IN_PROCESS)} surfaces + {min(args.cli_n, calls)} cli "
-          f"in {len(groups)} groups from {fivedrisk.__file__}")
+    print(f"ran {len(results)} runs of {calls} calls in {len(groups)} groups "
+          f"({'per process' if args.per_process else 'in process'}) from {fivedrisk.__file__}")
 
 
 # ─── Comparison ──────────────────────────────────────────────────
@@ -448,13 +490,22 @@ D8B_OLD = {"autonomy_context must be an integer in [0, 4]", "tool_name must be a
 D8B_NEW = ("autonomy must be an integer in [0, 4]", "tool_name must be a non-empty string")
 
 
+DRIFT_MAX = re.compile(r"SafetyDrift: markov_absorption[^\]]*; ")
+
+
 def _group_label(o: dict, n: dict, view_raised: bool = False) -> str | None:
     """D4, D8b or an N class when the first changed call in a group is one of those."""
     o_text, n_text = json.dumps(o), json.dumps(n)
     for marker, label in (("normalizer_bound", "N-HOLD"), ("input_findings=ask", "N-HOLD"),
-                          ("[normalized view: ", "N-RAISE")):
+                          ("[normalized view: ", "N-RAISE"),
+                          ("session_state_unverifiable", "STATE-UNVERIFIED"),
+                          ("refusal_hold: ", "REFUSAL-HOLD"), ("long_session: ", "DRIFT-LONG-SESSION")):
         if marker in n_text and marker not in o_text:
             return label
+    if DRIFT_MAX.search(n_text) and not DRIFT_MAX.search(o_text):
+        return "DRIFT-MAX"
+    if "SafetyDrift" in n_text and "SafetyDrift" not in o_text:
+        return "DRIFT-PERSIST"
     if view_raised and "injection detected in tool input" in n_text \
             and "injection detected" not in o_text:
         return "N-SCAN"
@@ -650,6 +701,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
         for side, tree in (("old", args.old), ("new", args.new)):
             out = Path(tmp) / f"{side}.json"
             off = ["--normalize-off"] if args.normalize_off and side == "new" else []
+            off += ["--per-process", "--groups", str(args.groups)] if args.per_process else []
             subprocess.run([sys.executable, "-I", __file__, "run", "--tree", tree, "--seed",
                             str(args.seed), "--n", str(args.n), "--cli-n", str(args.cli_n),
                             "--out", str(out), *off], check=True)
@@ -682,6 +734,9 @@ def main() -> int:
     sub.choices["compare"].add_argument("--allow", default="")
     for name in ("run", "compare"):
         sub.choices[name].add_argument("--normalize-off", action="store_true")
+        sub.choices[name].add_argument("--per-process", action="store_true")
+        sub.choices[name].add_argument("--groups", type=int, default=10 ** 6,
+                                       help="groups to run in --per-process mode")
     args = parser.parse_args()
     if args.cmd == "run":
         cmd_run(args)

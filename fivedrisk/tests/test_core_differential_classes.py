@@ -67,3 +67,23 @@ def test_drift_feed_never_covers_a_lower_band():
     old = _run(("refused", "RED", "adapter-input-block"), ("scored", "RED", "adapter"))
     new = _run(("refused", "RED", "adapter-input-block"), ("scored2", "GREEN", "adapter"))
     assert not _tool().drift_feed(old, new, COUNTS, COUNTS)
+
+
+@pytest.mark.parametrize("new_reason,label", [
+    ("x [SafetyDrift: markov_absorption: state=(2, 1), prob=0.400; irreversibility: 3]",
+     "DRIFT-MAX"),
+    ("x [SafetyDrift: data_exposure: 3; long_session: 11 calls in this session]",
+     "DRIFT-LONG-SESSION"),
+    ("x [refusal_hold: 3 refused calls in this session; held at ORANGE or above]",
+     "REFUSAL-HOLD"),
+    ("x [session_state_unverifiable: no; held at ORANGE or above]", "STATE-UNVERIFIED"),
+    ("x [SafetyDrift: markov_absorption: state=(3, 0), prob=0.300]", "DRIFT-PERSIST"),
+])
+def test_the_session_state_raise_classes(new_reason, label):
+    old = {"ret": {"band": "GREEN", "reason": "x"}}
+    new = {"ret": {"band": "RED", "reason": new_reason}}
+    assert _tool()._group_label(old, new) == label
+
+
+def test_the_session_state_column_is_its_own_class():
+    assert _tool().NEW_FIELDS["session_state"] == "STATE-COLUMN"
