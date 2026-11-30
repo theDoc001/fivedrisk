@@ -82,7 +82,9 @@ ratio with garbage collection on) on a developer machine; the script prints whic
 - Fixed: an exception in the input scan of the original input, the destination check,
   session drift or the row write is now one audited block. `@gate` raises the original
   exception after the row; the Agent SDK hook returns a block. Before, it escaped with no
-  row.
+  row. If the audit log itself cannot be written, for example because another process holds
+  it past the busy timeout, no row is written: the Agent SDK hook returns a block with the
+  reason `audit log unavailable`, and the other surfaces raise the database error.
 - Changed: session drift state is stored in the audit log, in the new chained column
   `session_state`, and read from the latest row of the session. Drift now builds up on
   every surface with a session id, the Claude Code plugin included. A latest row that does

@@ -138,3 +138,22 @@ def test_the_sdk_hook_returns_a_block_on_an_internal_error(tmp_path, monkeypatch
         {"tool_name": "Read", "tool_input": {"file_path": "a"}, "session_id": "s"}, "tu-1"))
     assert out["decision"] == "block" and "RuntimeError" in out["reason"]
     assert _rows(db) == [("RED",)]
+
+
+def test_the_sdk_hook_returns_a_block_when_the_log_is_locked(tmp_path):
+    import time
+    db = tmp_path / "locked.db"
+    hooks._log = DecisionLog(db)
+    lock = sqlite3.connect(db, isolation_level=None)
+    lock.execute("BEGIN EXCLUSIVE")
+    try:
+        start = time.monotonic()
+        out = asyncio.run(hooks.fivedrisk_pre_tool(
+            {"tool_name": "Bash", "tool_input": {"command": "ls"}, "session_id": "x"}, "t"))
+        elapsed = time.monotonic() - start
+    finally:
+        lock.execute("ROLLBACK")
+        lock.close()
+    assert out["decision"] == "block" and "audit log unavailable" in out["reason"]
+    assert elapsed < 8.0, elapsed     # one busy timeout (5 s), not two
+    assert _rows(db) == []            # the row could not be written

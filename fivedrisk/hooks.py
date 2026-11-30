@@ -46,6 +46,7 @@ import functools
 import inspect
 import math
 import re
+import sqlite3
 import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, Optional
@@ -1003,11 +1004,14 @@ async def fivedrisk_pre_tool(
         return {"decision": "block", "reason": reason}
     tool_name, tool_input = _extract_tool_info(input_data)
     session_id = _resolve_session_id(input_data, tool_use_id, context)
-    d = decide(
-        tool_name, tool_input, _policy, _effective_log(), SDK, session_id=session_id,
-        autonomy=_autonomy_context, semantic_patterns=_semantic_review_patterns,
-        classify=classify_tool_call, score=score,
-    )
+    try:
+        d = decide(
+            tool_name, tool_input, _policy, _effective_log(), SDK, session_id=session_id,
+            autonomy=_autonomy_context, semantic_patterns=_semantic_review_patterns,
+            classify=classify_tool_call, score=score,
+        )
+    except sqlite3.Error as exc:  # no row could be written: still a block, never a raise
+        return {"decision": "block", "reason": f"5D audit log unavailable: {exc}"}
     if d.stage == "error":  # a returned block does not depend on how the host treats a raise
         return {"decision": "block", "reason": f"5D error ({d.error_type}): {d.finding}",
                 "log_id": d.log_id}

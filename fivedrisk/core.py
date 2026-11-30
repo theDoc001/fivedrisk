@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional
@@ -322,6 +323,8 @@ class _Call:
                         **extra)
 
     def failed(self, exc: BaseException) -> Decision:
+        if getattr(exc, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise exc  # the log itself is busy: a second write would wait out the timeout again
         return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
                           exc=exc)
 
