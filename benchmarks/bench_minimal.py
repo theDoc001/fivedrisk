@@ -169,9 +169,17 @@ def _session_log(path: str, rows: int = 100_000, sessions: int = 1_000) -> Decis
     return log
 
 
-def session_state_scenario(n: int = 500) -> list[dict]:
-    """decide_session_state_100k: added time of a session id, per run, in ms."""
+def session_state_scenario(n: int = 500, principal: bool = False) -> list[dict]:
+    """decide_session_state_100k: added time of a session id, per run, in ms. With `principal`,
+    the calls go through the @gate core path with an identity and `refusal_hold` scope principal."""
+    from fivedrisk.core import GATE, Admission
+    from fivedrisk.schema import ActingIdentity, PrincipalType
     policy, runs = Policy(), []
+    surface, admission = ADAPTER, None
+    if principal:
+        policy = Policy(refusal_hold={"count": 3, "scope": "principal", "last_calls": 50})
+        surface = GATE
+        admission = Admission(ActingIdentity("bench-user", PrincipalType.USER), None, 0)
     db_path = f"/tmp/_fivedrisk_bench_session_{os.getpid()}.db"
     try:
         log = _session_log(db_path)
@@ -181,9 +189,10 @@ def session_state_scenario(n: int = 500) -> list[dict]:
         for k in range(SESSION_RUNS):
             sessions = iter(range(10 ** 9))
             with_id, without = measure_pair(
-                lambda: decide("Read", {"file_path": "a.txt"}, policy, log, ADAPTER,
-                               session_id=f"s{next(sessions) % 1000}"),
-                lambda: decide("Read", {"file_path": "a.txt"}, policy, log, ADAPTER), n)
+                lambda: decide("Read", {"file_path": "a.txt"}, policy, log, surface,
+                               session_id=f"s{next(sessions) % 1000}", admission=admission),
+                lambda: decide("Read", {"file_path": "a.txt"}, policy, log, surface,
+                               admission=admission), n)
             q_on, q_off = _quantiles(with_id), _quantiles(without)
             runs.append({"median_ms": (q_on[0] - q_off[0]) / 1000,
                          "p99_ms": (q_on[2] - q_off[2]) / 1000})
@@ -259,9 +268,11 @@ def main() -> int:
                         help=f"normaliser clause set (default {DEFAULT_GATE})")
     parser.add_argument("--only-session-state", action="store_true",
                         help="run only the session state scenario and its bound")
+    parser.add_argument("--refusal-hold-principal", action="store_true",
+                        help="with --only-session-state: @gate path, refusal_hold scope principal")
     args = parser.parse_args()
     if args.only_session_state:
-        return report_session_bound(session_state_scenario())
+        return report_session_bound(session_state_scenario(principal=args.refusal_hold_principal))
     gate = args.gate
     policy = Policy()
     short_input = "Please summarize this document"
