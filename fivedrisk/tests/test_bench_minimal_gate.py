@@ -70,3 +70,14 @@ def test_the_proposed_gate_needs_five_runs(capsys):
     bench = _bench()
     assert bench.report_gate([_run()], "proposed") == 1
     assert "5 runs" in capsys.readouterr().out
+
+
+def test_the_session_state_bound_passes_and_fails_by_clause(capsys):
+    bench = _bench()
+    ok = [{"median_ms": 0.4, "p99_ms": 1.2}] * 5
+    assert bench.report_session_bound(ok) == 0
+    assert "SESSION STATE: PASS" in capsys.readouterr().out
+    slow = ok[:4] + [{"median_ms": 0.4, "p99_ms": 3.5}]
+    assert bench.report_session_bound(slow) == 1
+    assert "p99 added, at most 3.0 ms" in capsys.readouterr().out
+    assert bench.report_session_bound(ok[:3]) == 1
