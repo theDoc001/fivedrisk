@@ -135,7 +135,13 @@ def test_a_hash_change_from_a_new_policy_key_is_named_only_for_that_setup():
     tool = _tool()
     old = _rowrun({"band": "GREEN", "config_hash": "a"})
     new = _rowrun({"band": "GREEN", "config_hash": "b"})
-    assert tool.new_key_hash(old, new, "principal_hold")
-    assert not tool.new_key_hash(old, new, "default")
-    other = _rowrun({"band": "RED", "config_hash": "b"})
-    assert not tool.new_key_hash(old, other, "principal_hold")
+    assert tool.set_aside_new_key_hash(old, new, "principal_hold") is True
+    assert old["rows"][0] == new["rows"][0] == {"band": "GREEN"}
+    old = _rowrun({"band": "GREEN", "config_hash": "a"})
+    new = _rowrun({"band": "GREEN", "config_hash": "b"})
+    assert tool.set_aside_new_key_hash(old, new, "default") is False
+    assert new["rows"][0]["config_hash"] == "b"
+
+
+def test_the_plugin_policy_mode_sets_a_new_key():
+    assert "plugin" in _tool().NEW_KEY_SETUPS

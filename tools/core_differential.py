@@ -1,9 +1,7 @@
 """Differential check: run one seeded corpus of tool calls through two source trees and compare.
 
-Usage:
-    python -I tools/core_differential.py compare --old OLD_TREE --new NEW_TREE \
-        --seed 20261128 --n 2400 [--cli-n 300] [--allow B5,B6,B7] [--normalize-off]
-    python -I tools/core_differential.py run --tree TREE --seed S --n N --out FILE
+Usage: python -I tools/core_differential.py compare --old OLD --new NEW --seed S --n N
+    [--allow B5,B6] [--normalize-off] [--per-process --groups G [--plugin-policy]]
 
 Each tree runs in its own interpreter, which stops unless `fivedrisk` came from that tree.
 
@@ -41,7 +39,7 @@ the new tree. It passes only when named in --allow.
     processes, or a counter rule the table used to hide), DRIFT-MAX (table and counter rule
     together), DRIFT-LONG-SESSION, REFUSAL-HOLD, REFUSAL-HOLD-PRINCIPAL, STATE-UNVERIFIED.
     STATE-COLUMN a row carries session_state; STATE-SESSION-ID a refusal row only gains its
-    session id; NEW-KEY-HASH only config_hash differs, in a setup that sets refusal_hold.
+    session id; NEW-KEY-HASH config_hash differs where the policy sets a new key.
 `--per-process` runs each group as one `fivedrisk claude-hook` process per call, on one log.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
@@ -208,9 +206,7 @@ class Env:
         self.fd, self.group = fd, group
         setup = group["setup"]
         self.db, self.events = work / f"{label}.db", work / f"{label}.ndjson"
-        policy_arg = str(work / f"{setup}.yaml") if setup in POLICY_YAML else (
-            None if setup in ("default", "destinations", "require_session") else setup)
-        self.policy_arg = policy_arg
+        self.policy_arg = policy_arg = _setup_policy(work, setup)
         autonomy = group["autonomy"]
         fd.hooks.configure(
             policy_path=policy_arg, log_path=str(self.db), event_path=str(self.events),
@@ -327,25 +323,29 @@ def run_surface(fd: Any, env: Env, surface: str) -> dict:
 IN_PROCESS = ["to_verdict", *GATE_VARIANTS, "pre_tool", "score_action_dict", "pretooluse_hook"]
 
 
+def _setup_policy(work: Path, setup: str) -> str | None:
+    return (str(work / f"{setup}.yaml") if setup in POLICY_YAML else
+            None if setup in ("default", "destinations", "require_session") else setup)
+
+
+def _cli(tree: Path, argv: list, off: bool, stdin: str | None = None):
+    """One `fivedrisk` process imported from `tree`."""
+    boot = ("import sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'fivedrisk'; "
+            + (f"exec({NORMALIZE_OFF!r}); " if off else "") + "from fivedrisk.cli import main; main()")
+    return subprocess.run([sys.executable, "-I", "-c", boot, str(tree), *argv], input=stdin,
+                          capture_output=True, text=True, timeout=60)
+
+
 def run_cli(tree: Path, work: Path, groups: list[dict], limit: int, off: bool = False) -> dict:
     calls = [(g, c) for g in groups for c in g["calls"]][:limit]
     out = {}
     for k, (group, call) in enumerate(calls):
-        db = work / f"cli-{k}.db"
-        payload = {"tool_name": call["tool"], "tool_input": call["input"]}
-        setup = group["setup"]
-        policy = (str(work / f"{setup}.yaml") if setup in POLICY_YAML else
-                  None if setup in ("default", "destinations", "require_session") else setup)
-        argv = ["--log-path", str(db), "--format", "json"]
-        argv += ["--policy", policy] if policy else []
-        argv += ["score", json.dumps(payload)]
+        db, policy = work / f"cli-{k}.db", _setup_policy(work, group["setup"])
+        argv = ["--log-path", str(db), "--format", "json", *(["--policy", policy] if policy else []),
+                "score", json.dumps({"tool_name": call["tool"], "tool_input": call["input"]})]
         if type(group["autonomy"]) is int:
             argv += ["--autonomy", str(group["autonomy"])]
-        boot = ("import sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'fivedrisk'; "
-                + (f"exec({NORMALIZE_OFF!r}); " if off else "")
-                + "from fivedrisk.cli import main; main()")
-        proc = subprocess.run([sys.executable, "-I", "-c", boot, str(tree), *argv],
-                              capture_output=True, text=True, timeout=60)
+        proc = _cli(tree, argv, off)
         stdout = proc.stdout
         try:
             stdout = norm(json.loads(stdout))
@@ -358,25 +358,19 @@ def run_cli(tree: Path, work: Path, groups: list[dict], limit: int, off: bool = 
 
 
 def run_per_process(tree: Path, work: Path, groups: list[dict], limit: int,
-                    off: bool = False) -> dict:
-    """Each group as one `fivedrisk claude-hook` process per call, all on one log."""
+                    off: bool = False, plugin: bool = False) -> dict:
+    """Each group as one `fivedrisk claude-hook` process per call, all on one log; with
+    `plugin`, under each tree's own shipped plugin policy."""
     out = {}
     for g, group in enumerate(groups[:limit]):
         db, outcomes, counts = work / f"proc-{g}.db", [], []
-        setup = group["setup"]
-        policy = (str(work / f"{setup}.yaml") if setup in POLICY_YAML else
-                  None if setup in ("default", "destinations", "require_session") else setup)
+        policy = (str(tree / "fivedrisk-plugin" / "policy.yaml") if plugin
+                  else _setup_policy(work, group["setup"]))
         for call in group["calls"]:
             payload = {"tool_name": call["tool"], "tool_input": call["input"],
                        "session_id": call["session"]}
-            argv = ["--log-path", str(db), *(["--policy", policy] if policy else []),
-                    "claude-hook", "-"]
-            boot = ("import sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'fivedrisk'; "
-                    + (f"exec({NORMALIZE_OFF!r}); " if off else "")
-                    + "from fivedrisk.cli import main; main()")
-            proc = subprocess.run([sys.executable, "-I", "-c", boot, str(tree), *argv],
-                                  input=json.dumps(payload), capture_output=True, text=True,
-                                  timeout=60)
+            proc = _cli(tree, ["--log-path", str(db), *(["--policy", policy] if policy else []),
+                               "claude-hook", "-"], off, json.dumps(payload))
             try:
                 outcomes.append({"ret": norm(json.loads(proc.stdout)), "exit": proc.returncode})
             except json.JSONDecodeError:
@@ -416,7 +410,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         for name, text in POLICY_YAML.items():
             (work / f"{name}.yaml").write_text(text)
         if args.per_process:
-            results.update(run_per_process(tree, work, groups, args.groups, args.normalize_off))
+            results.update(run_per_process(tree, work, groups, args.groups, args.normalize_off,
+                                           args.plugin_policy))
         else:
             for g, group in enumerate(groups):
                 for surface in IN_PROCESS:
@@ -693,18 +688,23 @@ def row_label(old: dict, new: dict, o_counts, n_counts) -> str | None:
     return None
 
 
-NEW_KEY_SETUPS = ("principal_hold",)  # setups whose policy sets a key the old tree ignores
+# Setups whose policy sets a key the old tree ignores; "plugin" is --plugin-policy (drift_memory).
+NEW_KEY_SETUPS = ("principal_hold", "plugin")
 
 
-def new_key_hash(old: dict, new: dict, setup: str) -> bool:
-    """NEW-KEY-HASH: the policy sets a key the old tree ignores, so config_hash differs; the
-    outcomes and every other row field are equal."""
-    strip = lambda rows: [{k: v for k, v in r.items() if k != "config_hash"} for r in rows]
-    return (setup in NEW_KEY_SETUPS and old["outcomes"] == new["outcomes"]
-            and strip(old["rows"]) == strip(new["rows"]))
+def set_aside_new_key_hash(old: dict, new: dict, setup: str) -> bool:
+    """For such a setup, drop config_hash from both runs' rows; True when it differed."""
+    if setup not in NEW_KEY_SETUPS:
+        return False
+    differed = [r.get("config_hash") for r in old.get("rows") or []] != [
+        r.get("config_hash") for r in new.get("rows") or []]
+    for run in (old, new):
+        run["rows"] = [{k: v for k, v in r.items() if k != "config_hash"} for r in run.get("rows") or []]
+    return differed
 
 
-def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, dict]:
+def compare_runs(old: dict, new: dict, groups: list,
+                 setup: str | None = None) -> tuple[dict, dict, dict, dict]:
     """(counts, first key, counts by surface, keys) per class for two saved runs."""
     counts: dict[str, int] = {}
     examples: dict[str, str] = {}
@@ -717,6 +717,10 @@ def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, 
             o_run, n_run = dict(old[key]), dict(new[key])
             o_counts, n_counts = o_run.pop("row_counts", None), n_run.pop("row_counts", None)
             stripped, marked = _strip_new_fields(o_run, n_run)
+            group_setup = setup or (None if key.startswith("cli/")
+                                    else groups[int(key.split("/")[1])]["setup"])
+            if set_aside_new_key_hash(o_run, stripped, group_setup):
+                marked.add("NEW-KEY-HASH")
             lower = lower_label(o_run, stripped, o_counts, n_counts)
             if lower:
                 marked.add(lower)
@@ -731,9 +735,6 @@ def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, 
                     labels = [label for label in labels if label != "other"] + ["SC"]
                 elif "other" in labels and drift_feed(o_run, stripped, o_counts, n_counts):
                     labels = [label for label in labels if label != "other"] + ["DRIFT-FEED"]
-                elif "other" in labels and not key.startswith("cli/") and new_key_hash(
-                        o_run, stripped, groups[int(key.split("/")[1])]["setup"]):
-                    labels = [label for label in labels if label != "other"] + ["NEW-KEY-HASH"]
                 elif "other" in labels and row_label(o_run, stripped, o_counts, n_counts):
                     labels = [label for label in labels if label != "other"] + [
                         row_label(o_run, stripped, o_counts, n_counts)]
@@ -754,12 +755,14 @@ def cmd_compare(args: argparse.Namespace) -> int:
             out = Path(tmp) / f"{side}.json"
             off = ["--normalize-off"] if args.normalize_off and side == "new" else []
             off += ["--per-process", "--groups", str(args.groups)] if args.per_process else []
+            off += ["--plugin-policy"] if args.plugin_policy else []
             subprocess.run([sys.executable, "-I", __file__, "run", "--tree", tree, "--seed",
                             str(args.seed), "--n", str(args.n), "--cli-n", str(args.cli_n),
                             "--out", str(out), *off], check=True)
             results[side] = json.loads(out.read_text())
     old, new = results["old"], results["new"]
-    counts, examples, by_surface, _ = compare_runs(old, new, corpus(args.seed, args.n))
+    counts, examples, by_surface, _ = compare_runs(old, new, corpus(args.seed, args.n),
+                                                   "plugin" if args.plugin_policy else None)
     bad = {k: v for k, v in counts.items() if k not in allow or k == "N-LOWER"}
     for label, count in sorted(counts.items()):
         state = "allowed" if label in allow else "NOT ALLOWED"
@@ -774,21 +777,16 @@ def cmd_compare(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("run", "compare"):
+    for name, required in (("run", ("--tree", "--out")), ("compare", ("--old", "--new"))):
         p = sub.add_parser(name)
-        p.add_argument("--seed", type=int, default=20261128)
-        p.add_argument("--n", type=int, default=2400)
-        p.add_argument("--cli-n", type=int, default=300)
-    sub.choices["run"].add_argument("--tree", required=True)
-    sub.choices["run"].add_argument("--out", required=True)
-    sub.choices["compare"].add_argument("--old", required=True)
-    sub.choices["compare"].add_argument("--new", required=True)
+        for flag in required:
+            p.add_argument(flag, required=True)
+        for flag, default in (("--seed", 20261128), ("--n", 2400), ("--cli-n", 300),
+                              ("--groups", 10 ** 6)):  # --groups: for --per-process
+            p.add_argument(flag, type=int, default=default)
+        for flag in ("--normalize-off", "--per-process", "--plugin-policy"):
+            p.add_argument(flag, action="store_true")
     sub.choices["compare"].add_argument("--allow", default="")
-    for name in ("run", "compare"):
-        sub.choices[name].add_argument("--normalize-off", action="store_true")
-        sub.choices[name].add_argument("--per-process", action="store_true")
-        sub.choices[name].add_argument("--groups", type=int, default=10 ** 6,
-                                       help="groups to run in --per-process mode")
     args = parser.parse_args()
     if args.cmd == "run":
         cmd_run(args)
