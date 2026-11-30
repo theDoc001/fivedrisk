@@ -132,9 +132,16 @@ def hold(scored: ScoredAction, policy: Policy, note: str) -> None:
     scored.rationale += f" [{note}; held at ORANGE or above]"
 
 
-def _fold(state: dict, scored: ScoredAction, matrix: list, session_id: str):
-    """(new state, drift bump) after one call, with the call's own band before drift."""
-    tracker = MarkovDriftTracker.from_state(matrix, session_id, state)
+_DRIFT_KEYS = ("data_tier", "band_tier", "calls", "data_classes", "external", "irreversible",
+               "max_privilege", "green_streak")
+
+
+def _fold(state: dict, scored: ScoredAction, matrix: list, session_id: str,
+          memory: str = "session"):
+    """(new state, drift bump) after one call, with the call's own band before drift. With
+    `drift_memory: call` the drift part starts empty; the rest of the state carries on."""
+    start = {**state, **{k: fresh()[k] for k in _DRIFT_KEYS}} if memory == "call" else state
+    tracker = MarkovDriftTracker.from_state(matrix, session_id, start)
     bump = tracker.record(scored)
     return {**state, **tracker.to_state()}, bump
 
@@ -159,7 +166,7 @@ def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None) -> 
         top = max(refused, (recent or "").count("1"))
         held = spec is not None and recent is not None and top >= spec[0] \
             and changes_state(scored, policy)
-        new, bump = _fold(state, scored, matrix, scored.session_id or "")
+        new, bump = _fold(state, scored, matrix, scored.session_id or "", policy.drift_memory)
         if bump is not None:
             scored.band = bump.escalated_band
             scored.rationale = f"{scored.rationale} [SafetyDrift: {bump.reason}]"
@@ -178,11 +185,12 @@ def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None) -> 
 
 
 def refused_op(matrix: list, scored: Optional[ScoredAction], principal: Optional[str] = None,
-               last_calls: int = 50) -> Callable[..., dict]:
+               last_calls: int = 50, memory: str = "session") -> Callable[..., dict]:
     """The step for a call refused at the scan, a destination list or the retry count: its own
     score, when there is one, still feeds drift, and the refusal is counted."""
     def step(state: dict, _row: Any = None, lookup: Any = None) -> dict:
-        new = state if scored is None else _fold(state, scored, matrix, scored.session_id or "")[0]
+        new = state if scored is None else _fold(state, scored, matrix, scored.session_id or "",
+                                                  memory)[0]
         recent = lookup(principal) if principal is not None and lookup is not None else ""
         return _with_recent({**new, "refusals": new["refusals"] + 1}, principal, recent,
                             last_calls, True)

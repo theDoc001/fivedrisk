@@ -312,7 +312,7 @@ class _Call:
         if stage in ("scan", "destination") and self.state_key and self.feed is not None:
             principal = self.principal()
             op = session_state.refused_op(self.matrix(), self.feed(), principal,
-                                          self.last_calls())
+                                          self.last_calls(), self.policy.drift_memory)
         row_id = self.log.log_egress_block(
             name, row_reason or finding, self.state_key, source=self.surface.source(stage),
             session_op=op, acting_principal_id=principal,

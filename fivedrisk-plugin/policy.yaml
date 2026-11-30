@@ -80,3 +80,7 @@ bash_overrides:
   "pip install":
     tool_privilege: 2
     reversibility: 1
+
+# Session drift starts empty on each call, as in 0.7.2, where each plugin call was a new
+# process. Set `session` to keep drift across calls; its rules are not yet tuned for that.
+drift_memory: call

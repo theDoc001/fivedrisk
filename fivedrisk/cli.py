@@ -278,6 +278,7 @@ _KNOWN_TOP_LEVEL_KEYS = frozenset({
     "normalize_input",
     "input_findings",
     "refusal_hold",
+    "drift_memory",
 })
 
 # Keys the loader still accepts but which no code path enforces. Declaring one

@@ -828,6 +828,7 @@ _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("Policy", "normalize_input"): True,
     ("Policy", "input_findings"): "record",
     ("Policy", "refusal_hold"): None,
+    ("Policy", "drift_memory"): "session",
 }
 
 SCRIPT_SCAN_MODES = ("score", "ask", "off")
@@ -997,6 +998,9 @@ class Policy:
     # that session for approval. None (the default) turns it off. The mapping form, kept as
     # written, adds `scope: principal` (an @gate caller across sessions) and `last_calls`.
     refusal_hold: Optional[Any] = None
+    # session: drift state builds up over the session; call: it starts empty on each call (as
+    # in the 0.7.2 plugin, one process per call). The refusal count persists either way.
+    drift_memory: str = "session"
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -1757,6 +1761,14 @@ def _parse_input_findings(value: Any) -> str:
 
 
 REFUSAL_HOLD_SCOPES = ("session", "principal")
+DRIFT_MEMORY_MODES = ("session", "call")
+
+
+def _parse_drift_memory(value: Any) -> str:
+    if type(value) is not str or value not in DRIFT_MEMORY_MODES:
+        raise ValueError(f"drift_memory must be one of {', '.join(DRIFT_MEMORY_MODES)}; "
+                         f"got {value!r}")
+    return value
 
 
 def _parse_refusal_hold(value: Any) -> Optional[Any]:
@@ -1833,6 +1845,7 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
         normalize_input=_parse_normalize_input(raw.get("normalize_input", True)),
         input_findings=_parse_input_findings(raw.get("input_findings", "record")),
         refusal_hold=_parse_refusal_hold(raw.get("refusal_hold")),
+        drift_memory=_parse_drift_memory(raw.get("drift_memory", "session")),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),
         max_tool_call_budget_tokens=raw.get("max_tool_call_budget_tokens"),
