@@ -23,7 +23,18 @@ releases; on 0.8.0 a later `cat .env` in the same session is RED, where 0.7.2 ra
 call's own score is low. Under a preset where more than one drift rule applies, a call that
 is newly held earlier in a session can change which drift rule fires. A later call can then
 be held for approval where 0.7.2 refused it outright. It is never allowed.
-Session drift state is now stored in the audit log, so drift builds up across processes. Users of the Claude Code plugin will now see holds they did not see before, because the plugin starts one process per call. A reused session id continues its session. The counter rule that needed ten consecutive GREEN calls now counts ten calls in the session, so long sessions are raised more often. On an internal error the Agent SDK hook now returns a block instead of raising. A new key, `refusal_hold`, is off by default: with `refusal_hold: 2`, after two calls in a session that the input scan refuses, the next `Write` in that session is held for approval.
+Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK
+hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a
+reused id continues its session. The Claude Code plugin ships with `drift_memory: call`, so
+each call starts with empty drift state, as in 0.7.2. You can set `drift_memory: session` to
+keep drift across plugin calls. The drift rules are not yet tuned for that. In our tests one
+`docker` command made most later calls in a coding session ask, and a second one was denied.
+If the audit log cannot be opened, calls with a session id are held. `refusal_hold` is new
+and off by default. The counter rule that needed ten consecutive GREEN calls now counts ten
+calls in the session, so long sessions are raised more often. On an internal error the Agent
+SDK hook now returns a block instead of raising. With `refusal_hold: 2`, after two calls in
+a session that the input scan refuses, the next `Write` in that session is held for
+approval.
 The default gate of `benchmarks/bench_minimal.py` can fail on its slow-tail clause (the p99
 ratio with garbage collection on) on a developer machine; the script prints which clause failed.
 
@@ -87,8 +98,14 @@ ratio with garbage collection on) on a developer machine; the script prints whic
   reason `audit log unavailable`, and the other surfaces raise the database error.
 - Changed: session drift state is stored in the audit log, in the new chained column
   `session_state`, and read from the latest row of the session. Drift now builds up on
-  every surface with a session id, the Claude Code plugin included. A latest row that does
-  not verify, or a failed read, holds every later call in the session at ORANGE or above.
+  every surface with a session id. A latest row that does not verify, or a failed read,
+  holds every later call in the session at ORANGE or above.
+- Added: policy key `drift_memory: session | call`, default `session`. With `call`, the
+  drift state starts empty on each call. The Claude Code plugin's shipped policy sets
+  `call`.
+- Fixed: while the audit log is on its fallback (the configured file could not be
+  opened), every call with a session id is held at ORANGE or above, reason
+  `audit_log_fallback`.
   The in-process tracker store is removed.
 - Fixed: drift takes the higher of the table result and the counter result. Before, a table
   result at or below the call's band hid a higher counter result.

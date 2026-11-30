@@ -303,7 +303,7 @@ def test_readme_makes_no_absorption_or_compliance_mode_claim(readme):
 @pytest.mark.parametrize("readme", READMES)
 def test_readme_states_the_ruled_wording(readme):
     text = (DEV_DIR / readme).read_text(encoding="utf-8")
-    for phrase in ("within one process, the session's drift state",
+    for phrase in ("the session's drift state, stored in the audit log",
                    "ORANGE ─► held (Claude Code: ask; others: block)",
                    "**Held, per integration.**", "hash-chained",
                    "The file is not write-protected", "### Default command rules"):
@@ -381,7 +381,7 @@ def test_the_audit_trail_page_and_the_upgrade_note_name_session_state():
     trail, changelog = _flat(DEV_DIR / "docs" / "audit-trail.md"), _flat(DEV_DIR / "CHANGELOG.md")
     assert "session_state" in trail and "BEGIN IMMEDIATE" in trail
     assert "forked before 0.8.0" in trail
-    for phrase in ("the Claude Code plugin will now see holds", "ten calls in the session",
+    for phrase in ("drift_memory: call", "ten calls in the session",
                    "the Agent SDK hook now returns a block", "refusal_hold: 2"):
         assert phrase in changelog, phrase
 
@@ -393,3 +393,29 @@ def test_readme_describes_the_principal_scope_and_its_limits(readme):
                    "Only `@gate` supplies an identity", "is not attested",
                    "changes its principal string starts a fresh count"):
         assert phrase in text, phrase
+
+
+UPGRADE_NOTE = (
+    "Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK "
+    "hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a "
+    "reused id continues its session. The Claude Code plugin ships with `drift_memory: call`, so "
+    "each call starts with empty drift state, as in 0.7.2. You can set `drift_memory: session` "
+    "to keep drift across plugin calls. The drift rules are not yet tuned for that. In our tests "
+    "one `docker` command made most later calls in a coding session ask, and a second one was "
+    "denied. If the audit log cannot be opened, calls with a session id are held. "
+    "`refusal_hold` is new and off by default.")
+
+
+@pytest.mark.parametrize("readme", READMES)
+def test_readme_states_drift_memory_and_the_session_limits(readme):
+    text = _flat(DEV_DIR / readme)
+    assert "within one process" not in text
+    for phrase in ("and the session's drift state, stored in the audit log",
+                   "### Drift memory", "drift_memory: call", "Editing the `session_id` of",
+                   "`require_session_id`", "written before 0.7.0", "`code_execution` preset",
+                   "suits investigation", "reset it by changing the string"):
+        assert phrase in text, phrase
+
+
+def test_the_changelog_carries_the_ruled_upgrade_note():
+    assert UPGRADE_NOTE in _flat(DEV_DIR / "CHANGELOG.md")
