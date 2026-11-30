@@ -827,6 +827,7 @@ _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("Policy", "script_scan"): "score",
     ("Policy", "normalize_input"): True,
     ("Policy", "input_findings"): "record",
+    ("Policy", "refusal_hold"): None,
 }
 
 SCRIPT_SCAN_MODES = ("score", "ask", "off")
@@ -992,6 +993,9 @@ class Policy:
     # whether a disguise finding alone holds the call (ask) or is only recorded.
     normalize_input: bool = True
     input_findings: str = "record"
+    # After this many refused calls in one session, hold every later state-changing call in
+    # that session for approval. None (the default) turns it off.
+    refusal_hold: Optional[int] = None
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -1751,6 +1755,12 @@ def _parse_input_findings(value: Any) -> str:
     return value
 
 
+def _parse_refusal_hold(value: Any) -> Optional[int]:
+    if value is None or (type(value) is int and value >= 1):
+        return value
+    raise ValueError(f"refusal_hold must be null or an integer of 1 or more; got {value!r}")
+
+
 def load_policy(path: Optional[str | Path] = None) -> Policy:
     """Load a Policy from a YAML file, a packaged preset name, or return defaults.
 
@@ -1806,6 +1816,7 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
         script_scan=_parse_script_scan(raw.get("script_scan", "score")),
         normalize_input=_parse_normalize_input(raw.get("normalize_input", True)),
         input_findings=_parse_input_findings(raw.get("input_findings", "record")),
+        refusal_hold=_parse_refusal_hold(raw.get("refusal_hold")),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),
         max_tool_call_budget_tokens=raw.get("max_tool_call_budget_tokens"),

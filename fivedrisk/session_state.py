@@ -96,9 +96,20 @@ def _fold(state: dict, scored: ScoredAction, matrix: list, session_id: str):
     return {**state, **tracker.to_state()}, bump
 
 
+def changes_state(scored: ScoredAction, policy: Policy) -> bool:
+    """A call that can change state or reach outside; a tool with no default is assumed to."""
+    action = scored.action
+    return (action.reversibility >= 1 or action.external_impact >= 1
+            or action.tool_name not in policy.tool_defaults)
+
+
 def scored_op(policy: Policy, matrix: list) -> Callable[..., dict]:
-    """The step for a scored call: drift, then the holds; a final RED counts as a refusal."""
+    """The step for a scored call: drift, then the holds; a final RED counts as a refusal.
+
+    The refusal hold reads the count before this call."""
     def step(state: dict, scored: ScoredAction) -> dict:
+        limit, refused = policy.refusal_hold, state["refusals"]
+        held = limit is not None and refused >= limit and changes_state(scored, policy)
         new, bump = _fold(state, scored, matrix, scored.session_id or "")
         if bump is not None:
             scored.band = bump.escalated_band
@@ -106,6 +117,8 @@ def scored_op(policy: Policy, matrix: list) -> Callable[..., dict]:
             scored.routing = _route_model(scored.band, scored.action.data_class, policy=policy)
         if state["unverified"]:
             hold(scored, policy, UNVERIFIED_NOTE)
+        if held:
+            hold(scored, policy, f"refusal_hold: {refused} refused calls in this session")
         return {**new, "refusals": new["refusals"] + (scored.band == Band.RED)}
     return step
 
