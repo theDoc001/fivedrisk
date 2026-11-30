@@ -127,7 +127,7 @@ class TestCompositionalExfiltration:
         assert bump.escalated_band in (Band.YELLOW, Band.ORANGE)
 
     def test_long_green_runway_amplifies(self):
-        """10+ consecutive GREENs with accumulation → stealth pattern detected."""
+        """10+ calls in the session with accumulation → long-session rule fires."""
         acc = SessionAccumulator(session_id="test-stealth")
 
         # Slowly accumulate across data classes, all GREEN
@@ -137,9 +137,9 @@ class TestCompositionalExfiltration:
             scored = _make_scored(data_sensitivity=ds)
             bump = acc.record(scored)
 
-        # By action 12 we have 3 data classes + 12 green streak → bump
+        # By action 12 we have 3 data classes + 12 calls → bump
         assert bump is not None
-        assert "green_runway" in bump.reason
+        assert "long_session" in bump.reason
 
 
 # ─── Scenario 2: External accumulation (reconnaissance) ─────────

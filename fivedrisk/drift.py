@@ -77,7 +77,7 @@ class SessionAccumulator:
     - 10 file reads across different data classes → exfiltration
     - 5 WebFetch calls to different domains → reconnaissance
     - 3 deletes in a row → destructive sequence
-    - High privilege actions after a long GREEN runway → escalation
+    - Accumulated exposure over a long session → escalation
 
     The accumulator catches these patterns with O(1) counters.
     """
@@ -105,7 +105,7 @@ class SessionAccumulator:
     external_threshold: int = 5              # external contacts before bump
     irreversible_threshold: int = 3          # irreversible ops before bump
     privilege_ceiling_threshold: int = 3     # privilege level + action count gate
-    green_runway_threshold: int = 10         # long GREEN streak with high accumulation
+    green_runway_threshold: int = 10         # calls in the session, with accumulation
     privilege_action_threshold: int = 5      # min actions before privilege gate fires
 
     def record(self, scored: ScoredAction) -> Optional[DriftBump]:
@@ -162,13 +162,10 @@ class SessionAccumulator:
                 f"after {self.action_count} actions"
             )
 
-        # Long GREEN runway with accumulation = stealth pattern
-        if (self.green_streak >= self.green_runway_threshold
-                and len(reasons) > 0):
-            reasons.append(
-                f"green_runway: {self.green_streak} consecutive GREENs "
-                f"masking cumulative exposure"
-            )
+        # A long session with accumulation. It counts calls, not consecutive GREEN calls, so an
+        # earlier call that is now held cannot lower a later one; `green_streak` is kept, unread.
+        if self.action_count >= self.green_runway_threshold and reasons:
+            reasons.append(f"long_session: {self.action_count} calls in this session")
 
         if not reasons:
             return None
