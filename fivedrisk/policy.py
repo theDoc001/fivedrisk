@@ -994,8 +994,9 @@ class Policy:
     normalize_input: bool = True
     input_findings: str = "record"
     # After this many refused calls in one session, hold every later state-changing call in
-    # that session for approval. None (the default) turns it off.
-    refusal_hold: Optional[int] = None
+    # that session for approval. None (the default) turns it off. The mapping form, kept as
+    # written, adds `scope: principal` (an @gate caller across sessions) and `last_calls`.
+    refusal_hold: Optional[Any] = None
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -1755,10 +1756,25 @@ def _parse_input_findings(value: Any) -> str:
     return value
 
 
-def _parse_refusal_hold(value: Any) -> Optional[int]:
+REFUSAL_HOLD_SCOPES = ("session", "principal")
+
+
+def _parse_refusal_hold(value: Any) -> Optional[Any]:
+    """null, an integer of 1 or more, or {count, scope, last_calls}; kept as written."""
+    def bad() -> ValueError:
+        return ValueError("refusal_hold must be null, an integer of 1 or more, or {count: N, "
+                          "scope: session | principal, last_calls: 1 to 1000}; "
+                          f"got {value!r}")
     if value is None or (type(value) is int and value >= 1):
         return value
-    raise ValueError(f"refusal_hold must be null or an integer of 1 or more; got {value!r}")
+    if not isinstance(value, dict) or not set(value) <= {"count", "scope", "last_calls"}:
+        raise bad()
+    count, scope = value.get("count"), value.get("scope", "session")
+    last = value.get("last_calls", 50)
+    if (type(count) is not int or count < 1 or scope not in REFUSAL_HOLD_SCOPES
+            or type(last) is not int or not 1 <= last <= 1000):
+        raise bad()
+    return dict(value)
 
 
 def load_policy(path: Optional[str | Path] = None) -> Policy:

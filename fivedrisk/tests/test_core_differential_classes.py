@@ -117,4 +117,15 @@ def test_the_corpus_starts_with_qa_sequence_612():
     groups = tool.corpus(20261129, 50)
     assert groups[0]["setup"] == "code_execution" and len(groups[0]["calls"]) == 7
     assert groups[0]["calls"][5]["input"]["command"].startswith("echo JCdjaF")
-    assert groups[1:] == tool.corpus(20261129, 50, fixed=False)
+    assert groups[2:] == tool.corpus(20261129, 50, fixed=False)
+
+
+def test_the_principal_hold_has_its_own_class_and_fixed_group():
+    tool = _tool()
+    old = {"ret": {"band": "GREEN", "reason": "x"}}
+    new = {"ret": {"band": "ORANGE", "reason": "x [refusal_hold: 2 refused calls in this "
+                   "caller's last calls; held at ORANGE or above]"}}
+    assert tool._group_label(old, new) == "REFUSAL-HOLD-PRINCIPAL"
+    group = tool.corpus(20261129, 50)[1]
+    assert group["setup"] == "principal_hold" and group["identity"] is True
+    assert "scope: principal" in tool.POLICY_YAML["principal_hold"]

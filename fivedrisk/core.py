@@ -269,6 +269,20 @@ class _Call:
             session_state.NO_SESSION_KEY if session_id is None and surface.drift_always
             else None)
         self.feed: Optional[Callable[[], Optional[ScoredAction]]] = None
+        self.identity: Optional[ActingIdentity] = None  # @gate only
+
+    def principal(self) -> Optional[str]:
+        """The caller whose refusals count across sessions: only with `refusal_hold` scope
+        `principal`, only on @gate with a session id, never an anonymous caller."""
+        spec, who = session_state.hold_spec(self.policy), self.identity
+        if spec is None or spec[1] != "principal" or who is None or not who.principal_id \
+                or str(who.principal_type) == "ANONYMOUS" or self.state_key is None:
+            return None
+        return who.principal_id
+
+    def last_calls(self) -> int:
+        spec = session_state.hold_spec(self.policy)
+        return spec[2] if spec else 50
 
     def inputs(self, tool_input: Dict[str, Any]):
         """(view name, input): the raw input first, then each normalized view."""
@@ -294,12 +308,16 @@ class _Call:
         name = self.tool_name
         if type(name) is not str or not name.strip():
             name = "Unknown"
-        op = None
+        op, principal = None, None
         if stage in ("scan", "destination") and self.state_key and self.feed is not None:
-            op = session_state.refused_op(self.matrix(), self.feed())
-        row_id = self.log.log_egress_block(name, row_reason or finding, self.state_key,
-                                           source=self.surface.source(stage), session_op=op,
-                                           **self.config)
+            principal = self.principal()
+            op = session_state.refused_op(self.matrix(), self.feed(), principal,
+                                          self.last_calls())
+        row_id = self.log.log_egress_block(
+            name, row_reason or finding, self.state_key, source=self.surface.source(stage),
+            session_op=op, acting_principal_id=principal,
+            acting_principal_type=str(self.identity.principal_type) if principal else None,
+            **self.config)
         return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **self.call,
                         **extra)
 
@@ -478,6 +496,7 @@ def decide(
     call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
                  call_origin, context)
     call.feed = lambda: _feed_score(call, tool_input, autonomy, admission, classify, score)
+    call.identity = admission.acting_identity if admission is not None else None
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
         return blocked
@@ -500,6 +519,7 @@ def _finish(call: _Call, scored: ScoredAction) -> Decision:
             call.cancel()
             return call.scored("retry", BLOCK, scored, f"5D retry budget: attempt {attempts} at "
                                f"this action in this session exceeds retry_budget={budget}",
-                               session_state.refused_op(call.matrix(), None))
+                               session_state.refused_op(call.matrix(), None, call.principal(),
+                                                        call.last_calls()))
     return call.scored("score", None, scored, None,
-                       session_state.scored_op(policy, call.matrix()))
+                       session_state.scored_op(policy, call.matrix(), call.principal()))

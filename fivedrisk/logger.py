@@ -272,6 +272,9 @@ class DecisionLog:
                 conn.execute(f"ALTER TABLE decisions ADD COLUMN {name} {decl}")
             except sqlite3.OperationalError:
                 pass  # concurrent writer won the race; the column is there either way
+        # After the columns exist: a log older than 0.7.0 has no acting_principal_id before this.
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_decisions_principal "
+                     "ON decisions(acting_principal_id, id)")
 
     # ─── Core decision logging ──────────────────────────────────
 
@@ -330,7 +333,10 @@ class DecisionLog:
             if session_op is not None:
                 raise
             state = {**_state.fresh(), "unverified": True}
-        return _state.encode(session_op(state, scored) if session_op else state)
+        if session_op is None:
+            return _state.encode(state)
+        return _state.encode(session_op(state, scored, lambda principal: _state.read_principal(
+            conn, principal, self._chain_hash)))
 
     def _insert_chained(self, conn: sqlite3.Connection, row: dict) -> int:
         """Chain and insert one row, inside the caller's BEGIN IMMEDIATE transaction, so a
@@ -475,6 +481,8 @@ class DecisionLog:
         input_normalization: Optional[str] = None,
         session_state: Optional[str] = None,
         session_op: Optional[Callable[..., dict]] = None,
+        acting_principal_id: Optional[str] = None,
+        acting_principal_type: Optional[str] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -513,8 +521,8 @@ class DecisionLog:
                 "metadata": None,
                 "fired_rule_id": None,
                 "floor_band": None,
-                "acting_principal_id": None,
-                "acting_principal_type": None,
+                "acting_principal_id": acting_principal_id,
+                "acting_principal_type": acting_principal_type,
                 "config_hash": config_hash,
                 "policy_preset": policy_preset,
                 "outcome_history": json.dumps(["blocked"]),

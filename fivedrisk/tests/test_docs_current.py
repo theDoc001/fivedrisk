@@ -384,3 +384,12 @@ def test_the_audit_trail_page_and_the_upgrade_note_name_session_state():
     for phrase in ("the Claude Code plugin will now see holds", "ten calls in the session",
                    "the Agent SDK hook now returns a block", "refusal_hold: 2"):
         assert phrase in changelog, phrase
+
+
+@pytest.mark.parametrize("readme", READMES)
+def test_readme_describes_the_principal_scope_and_its_limits(readme):
+    text = _flat(DEV_DIR / readme)
+    for phrase in ("refusal_hold: {count: 3, scope: principal, last_calls: 50}",
+                   "Only `@gate` supplies an identity", "is not attested",
+                   "changes its principal string starts a fresh count"):
+        assert phrase in text, phrase

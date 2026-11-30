@@ -94,6 +94,8 @@ ratio with garbage collection on) on a developer machine; the script prints whic
   not consecutive GREEN calls, so an earlier held call cannot lower a later one.
 - Fixed: several processes writing one log no longer fork the hash chain.
 - Added: policy key `refusal_hold`, off by default. See the README section Refusal hold.
+  With `@gate`, `{count: N, scope: principal, last_calls: K}` also counts one caller's
+  refused calls across sessions, over its last K calls.
 - Changed: a brace list whose item is quoted or holds another list now expands in the
   shell view.
 - Changed: `benchmarks/bench_minimal.py` exits 1 when a clause of its normaliser gate fails,

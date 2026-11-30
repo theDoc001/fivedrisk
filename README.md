@@ -363,6 +363,14 @@ refusal_hold: null    # or an integer of 1 or more, for example 3
 
 A refused call is one the input scan, a destination list or the retry count refuses, or one that ends RED. A call can change state when its reversibility or external impact is 1 or more, or when its tool has no default in the policy. For example, with `refusal_hold: 2`, after two calls in a session that the input scan refuses, the next `Write` is held with the reason `refusal_hold: 2 refused calls in this session`, and a `Read` is not. Only a new session id clears the count.
 
+With `@gate`, the count can also follow one caller across sessions:
+
+```yaml
+refusal_hold: {count: 3, scope: principal, last_calls: 50}   # scope: session | principal
+```
+
+With `scope: principal`, a call is held when its session or its caller has reached `count` refused calls. The caller count covers the caller's last `last_calls` calls with a session id (1 to 1000, default 50), so it drains as the caller makes calls that are not refused; a held call is not a refusal. The integer form means `scope: session`. Only `@gate` supplies an identity, from `acting_identity` or `_fivedrisk_acting_identity`; on every other surface, and for an anonymous caller, the session count applies. The identity is whatever the integrating code passes, and it is not attested: a caller that changes its principal string starts a fresh count. If the caller's latest row does not verify, the call is held and the count restarts as `last_calls` refusals, so the hold drains. Deleting or rewriting rows has the same limit as session drift.
+
 ---
 
 ## Identity
