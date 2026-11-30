@@ -35,8 +35,10 @@ calls in the session, so long sessions are raised more often. On an internal err
 SDK hook now returns a block instead of raising. With `refusal_hold: 2`, after two calls in
 a session that the input scan refuses, the next `Write` in that session is held for
 approval.
-The default gate of `benchmarks/bench_minimal.py` can fail on its slow-tail clause (the p99
-ratio with garbage collection on) on a developer machine; the script prints which clause failed.
+The default gate of `benchmarks/bench_minimal.py` checks the median, the mean and the slow tail
+with garbage collection off; the slow tail with collection on is printed, not gated. `--gate
+spec` runs the original clauses, whose slow tail with collection on can fail on a developer
+machine; the script prints which clause failed.
 
 - Changed: tool input is also read in a normalized copy before it is scanned and scored. A
   Bash command is read once more as a shell reads it: quotes and backslashes removed,

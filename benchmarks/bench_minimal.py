@@ -97,7 +97,7 @@ GATES = {
         ("(c) p99 ratio, collection off, at most 2.0", "p99_gc_off", SMALL, 2.0),
         ("(a) median ratio at 1,000,000 characters, at most 2.0", "median", BIG, 2.0))},
 }
-DEFAULT_GATE = "spec"   # switch to "proposed" when the owner approves it
+DEFAULT_GATE = "proposed"   # owner-approved; `--gate spec` runs the original clauses
 
 
 def gate_failures(runs: list[dict], gate: str) -> list[str]:

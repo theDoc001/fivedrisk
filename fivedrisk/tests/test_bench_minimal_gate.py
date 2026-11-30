@@ -25,9 +25,12 @@ def _run(p99=1.3, median=1.3, mean=1.3, p99_gc_off=1.3, big_median=1.2):
                                "p99_gc_off": big_median}}
 
 
-def test_the_default_is_the_spec_clause_set():
+def test_the_default_is_the_proposed_clause_set_and_spec_stays_available():
     bench = _bench()
-    assert bench.DEFAULT_GATE == "spec"
+    assert bench.DEFAULT_GATE == "proposed"
+    gated = [c[1] for c in bench.GATES["proposed"]["clauses"]]
+    assert gated.count("median") == 2 and "mean" in gated and "p99_gc_off" in gated
+    assert "p99" not in gated     # the slow tail with collection on is printed, not gated
     names = [c[0] for c in bench.GATES["spec"]["clauses"]]
     assert "p99 ratio, collection on, at most 2.0" in names
 

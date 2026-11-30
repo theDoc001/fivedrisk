@@ -343,7 +343,7 @@ def test_upgrade_texts_name_the_session_effects_and_the_benchmark_gate():
     page = " ".join((DEV_DIR / "docs" / "input-normalization.md").read_text(
         encoding="utf-8").split())
     assert F7_SENTENCE in changelog and F7_SENTENCE in page
-    assert "can fail on its slow-tail clause" in changelog
+    assert "the slow tail with collection on is printed, not gated" in changelog
     assert "prints which clause failed" in changelog
     assert "a later `cat .env` in the same session is RED" in changelog
 
