@@ -310,6 +310,24 @@ class DecisionLog:
         blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
+    def _insert_chained(self, conn: sqlite3.Connection, row: dict) -> int:
+        """Chain and insert one row. The previous-hash read and the insert share one write
+        transaction, so a concurrent writer waits instead of forking the chain."""
+        conn.execute("BEGIN IMMEDIATE")
+        prev = conn.execute(
+            "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
+            "ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        row["prev_hash"] = prev[0] if prev else None
+        row["record_hash"] = self._chain_hash(row["prev_hash"], row)
+        cols = list(row)
+        cursor = conn.execute(
+            f"INSERT INTO decisions ({', '.join(cols)}) "
+            f"VALUES ({', '.join('?' for _ in cols)})",
+            tuple(row[c] for c in cols),
+        )
+        return cursor.lastrowid  # type: ignore[return-value]
+
     def log(
         self,
         scored: ScoredAction,
@@ -374,20 +392,7 @@ class DecisionLog:
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
             }
-            prev = conn.execute(
-                "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
-                "ORDER BY id DESC LIMIT 1"
-            ).fetchone()
-            row["prev_hash"] = prev[0] if prev else None
-            row["record_hash"] = self._chain_hash(row["prev_hash"], row)
-
-            cols = list(row)
-            cursor = conn.execute(
-                f"INSERT INTO decisions ({', '.join(cols)}) "
-                f"VALUES ({', '.join('?' for _ in cols)})",
-                tuple(row[c] for c in cols),
-            )
-            return cursor.lastrowid  # type: ignore[return-value]
+            return self._insert_chained(conn, row)
 
     def verify_chain(self) -> dict:
         """Re-compute the hash chain and report the FIRST row that does not verify.
@@ -487,19 +492,7 @@ class DecisionLog:
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
             }
-            prev = conn.execute(
-                "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
-                "ORDER BY id DESC LIMIT 1"
-            ).fetchone()
-            row["prev_hash"] = prev[0] if prev else None
-            row["record_hash"] = self._chain_hash(row["prev_hash"], row)
-            cols = list(row)
-            cursor = conn.execute(
-                f"INSERT INTO decisions ({', '.join(cols)}) "
-                f"VALUES ({', '.join('?' for _ in cols)})",
-                tuple(row[column] for column in cols),
-            )
-            return cursor.lastrowid  # type: ignore[return-value]
+            return self._insert_chained(conn, row)
 
     def update_outcome(self, row_id: int, outcome: str) -> None:
         """Record a human's approve/deny response.
