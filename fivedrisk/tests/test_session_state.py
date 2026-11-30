@@ -170,3 +170,44 @@ def test_a_row_written_before_the_snapshot_starts_fresh(tmp_path):
     verdict = to_verdict("Read", {"file_path": "b.txt"}, session_id="pre", log=log)
     assert verdict.band == "GREEN"
     assert session_state.latest(log, "pre")["calls"] == 1
+
+
+# ─── Stated limits (README "Session drift", docs/audit-trail.md): these reset the state ───
+
+def _two_calls(log, sid):
+    to_verdict("Read", {"file_path": "notes.txt"}, session_id=sid, log=log)
+    to_verdict("Read", {"file_path": "/home/u/.env"}, session_id=sid, log=log)
+    assert session_state.latest(log, sid)["data_tier"] > 0
+
+
+def test_known_limit_a_moved_or_deleted_log_starts_fresh(tmp_path):
+    db = tmp_path / "gone.db"
+    _two_calls(DecisionLog(db), "lim")
+    db.rename(tmp_path / "elsewhere.db")
+    assert session_state.latest(DecisionLog(db), "lim") == session_state.fresh()
+
+
+def test_known_limit_deleting_the_latest_rows_lowers_the_state_undetected(tmp_path):
+    db = tmp_path / "tail.db"
+    log = DecisionLog(db)
+    _two_calls(log, "lim")
+    _exec(db, "DELETE FROM decisions WHERE id = (SELECT MAX(id) FROM decisions)")
+    assert log.verify_chain()["ok"]
+    assert session_state.latest(log, "lim")["data_tier"] == 0
+
+
+def test_known_limit_a_tail_rewritten_with_fresh_hashes_lowers_the_state(tmp_path):
+    db = tmp_path / "rewrite.db"
+    log = DecisionLog(db)
+    _two_calls(log, "lim")
+    conn = sqlite3.connect(db)
+    conn.row_factory = sqlite3.Row
+    last = dict(conn.execute("SELECT * FROM decisions ORDER BY id DESC LIMIT 1").fetchone())
+    last["session_state"] = session_state.encode(session_state.fresh())
+    conn.execute("UPDATE decisions SET session_state = ?, record_hash = ? WHERE id = ?",
+                 (last["session_state"], DecisionLog._chain_hash(last["prev_hash"], last),
+                  last["id"]))
+    conn.commit()
+    conn.close()
+    assert log.verify_chain()["ok"]
+    assert session_state.latest(log, "lim")["data_tier"] == 0
