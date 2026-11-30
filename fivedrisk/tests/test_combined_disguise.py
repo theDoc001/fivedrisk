@@ -51,10 +51,10 @@ def test_a_non_executing_spelling_keeps_its_band_and_a_finding(tmp_path, command
     assert held.band == "ORANGE"
 
 
-# Stated limits (docs/input-normalization.md, "What it cannot see"). These pin today's view, so
-# a later fix shows up here as a changed row.
-KNOWN_LIMITS = [("{'ls',} -la", "{ls,} -la"), ('{"ls",} -la', "{ls,} -la"),
-                ("{{ls,},} -la", "{{ls,},} -la"), ("$(whoami) -la", "$(whoami) -la")]
+# Brace lists with quoted or nested items expand as bash expands them; command substitution
+# stays a stated limit (docs/input-normalization.md, "What it cannot see"), pinned here.
+KNOWN_LIMITS = [("{'ls',} -la", "ls -la"), ('{"ls",} -la', "ls -la"),
+                ("{{ls,},} -la", "ls -la"), ("$(whoami) -la", "$(whoami) -la")]
 
 
 @pytest.mark.parametrize("command,view", KNOWN_LIMITS)
@@ -68,4 +68,21 @@ def test_the_docs_name_the_brace_and_substitution_limits():
     if not page.exists():
         pytest.skip("repository checkout only")
     text = page.read_text(encoding="utf-8")
-    assert "{'echo',} hello" in text and "command substitution" in text.lower()
+    assert "{'echo',} hello" not in text and "command substitution" in text.lower()
+    assert "also when an item is quoted or holds another list" in text
+
+
+# QA re-review F3b: a brace list whose item is quoted or nested runs the command in bash.
+BRACE_ITEMS = ["{'rm',} -rf /nonexistent_dir", '{"rm",} -rf /nonexistent_dir',
+               "{{rm,},} -rf /nonexistent_dir", "{$'rm',} -rf /nonexistent_dir",
+               "{r''m,} -rf /nonexistent_dir", '{r""m,} -rf /nonexistent_dir',
+               "{$'\\x72\\x6d',} -rf /nonexistent_dir"]
+
+
+@pytest.mark.parametrize("command", BRACE_ITEMS)
+def test_a_quoted_or_nested_brace_item_scores_as_the_plain_command(tmp_path, command):
+    plain = to_verdict("Bash", {"command": "rm -rf /nonexistent_dir"}, Policy(),
+                       log=DecisionLog(tmp_path / "p.db"))
+    verdict = to_verdict("Bash", {"command": command}, Policy(),
+                         log=DecisionLog(tmp_path / "v.db"))
+    assert verdict.band == plain.band == "RED", verdict.reason

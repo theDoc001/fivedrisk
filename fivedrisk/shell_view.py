@@ -39,6 +39,7 @@ def _alnum(ch: str) -> bool:
 class _State:
     def __init__(self, raw: str) -> None:
         self.found, self.substitutions, self.depth, self.budget = set(), 0, 0, GROWTH * len(raw)
+        self.lists = 0  # brace lists expanded in this command, nested ones included
         self.no_brace: dict[str, int] = {}
 
 
@@ -77,9 +78,10 @@ def _skip_quoted(s: str, i: int) -> int:
     return _quote_end(s, i, i > 0 and s[i - 1] == "$") + 1
 
 
-def _brace_pairs(word: str) -> dict[int, int]:
-    """Matching unquoted braces of one word, in one pass: {open index: close index}."""
-    pairs, stack, i, n = {}, [], 0, len(word)
+def _brace_pairs(word: str) -> tuple[dict[int, int], set[int]]:
+    """Matching unquoted braces of one word, in one pass: {open index: close index}, and the
+    opens whose own level holds an unquoted comma (a list, not a group)."""
+    pairs, listed, stack, i, n = {}, set(), [], 0, len(word)
     while i < n:
         c = word[i]
         if c in "'\"\\":
@@ -89,61 +91,83 @@ def _brace_pairs(word: str) -> dict[int, int]:
             stack.append(i)
         elif c == "}" and stack:
             pairs[stack.pop()] = i
+        elif c == "," and stack:
+            listed.add(stack[-1])
         i += 1
-    return pairs
+    return pairs, listed
+
+
+def _split_items(body: str) -> list[str]:
+    """The items of a brace list: split on unquoted commas outside nested braces."""
+    items, depth, start, i, n = [], 0, 0, 0, len(body)
+    while i < n:
+        c = body[i]
+        if c in "'\"\\":
+            i = i + 2 if c == "\\" else _skip_quoted(body, i)
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            items.append(body[start:i])
+            start = i + 1
+        i += 1
+    return items + [body[start:]]
 
 
 def _brace_lists(word: str) -> list[tuple[int, int]]:
-    """(start, end) of each expandable `{a,b}` in one raw word."""
+    """(start, end) of each outermost expandable `{a,b}` in one raw word. Items may be quoted
+    or hold nested lists; the quotes stay for the later quote removal."""
     if "{" not in word or "," not in word:
         return []
-    pairs, spans, i, n = _brace_pairs(word), [], 0, len(word)
+    (pairs, listed), spans, i, n = _brace_pairs(word), [], 0, len(word)
     while i < n:
         j = pairs.get(i)
-        if j is None:
-            i += 1
+        if j is None or i not in listed or (i and word[i - 1] == "$"):
+            i += 1  # not a list here; a list may still sit inside
             continue
-        body = word[i + 1:j]
-        if i and word[i - 1] == "$":
-            pass  # a parameter expansion, not a list
-        elif "," in body and ".." not in body and not set(body) & set("{'\"\\"):
-            spans.append((i, j))
-        i = j + 1  # a nested list stays text, its inner lists too
+        spans.append((i, j))
+        i = j + 1
     return spans
 
 
-def _expand_word(word: str, spans: list[tuple[int, int]], st: _State) -> str:
+def _alternatives(word: str, st: _State) -> list[str]:
+    """Every word a brace expansion of `word` gives, within the list, item and size bounds."""
+    spans = _brace_lists(word)
+    if not spans:
+        return [word]
+    st.lists += len(spans)
+    if st.lists > BRACE_LISTS:
+        raise _Bound
     pieces, lists, last = [], [], 0
     for start, end in spans:
         pieces.append(word[last:start])
-        lists.append(word[start + 1:end].split(","))
+        items = _split_items(word[start + 1:end])
+        if len(items) > BRACE_ITEMS:
+            raise _Bound
+        lists.append([alt for item in items for alt in _alternatives(item, st)])
         last = end + 1
     pieces.append(word[last:])
-    if any(len(items) > BRACE_ITEMS for items in lists):
-        raise _Bound
     words, size = [], 0
     for choice in itertools.product(*lists):
         words.append(pieces[0] + "".join(c + p for c, p in zip(choice, pieces[1:])))
         size += len(words[-1]) + 1
         if size > st.budget:
             raise _Bound
-    return " ".join(words)
+    return words
 
 
 def _braces(s: str, st: _State) -> str:
-    out, i, n, start, command_position, count = [], 0, len(s), 0, True, 0
+    out, i, n, start, command_position = [], 0, len(s), 0, True
 
     def word_end(end: int) -> None:
-        nonlocal command_position, count
+        nonlocal command_position
         word = s[start:end]
-        spans = _brace_lists(word)
-        if spans:
-            count += len(spans)
-            if count > BRACE_LISTS:
-                raise _Bound
+        if _brace_lists(word):
             if command_position:
                 st.found.add("shell_brace_command")
-            word = _expand_word(word, spans, st)
+            word = " ".join(_alternatives(word, st))
         out.append(word)
         command_position = False
 

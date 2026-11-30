@@ -64,9 +64,9 @@ def findings(command: str) -> frozenset:
     ("cp a.{txt,bak}", "cp a.txt a.bak"),
     ("echo pre{a,b}post", "echo preapost prebpost"),
     ("echo {a,b}{1,2}", "echo a1 a2 b1 b2"),
-    ("echo {a,{b,c}}", "echo {a,{b,c}}"),         # nested brace: not expanded
+    ("echo {a,{b,c}}", "echo a b c"),             # nested list: expanded, as bash does
     ("touch f{1..3}", "touch f{1..3}"),           # range: not expanded
-    ("echo {a,'b'}", "echo {a,b}"),               # quote inside: not expanded
+    ("echo {a,'b'}", "echo a b"),                 # quoted item: expanded, as bash does
     ("echo {a}", "echo {a}"),                     # no comma: not a list
     ("find . -exec ls {} \\;", "find . -exec ls {} ;"),
     ("echo '{a,b}'", "echo {a,b}"),               # quoted braces stay
