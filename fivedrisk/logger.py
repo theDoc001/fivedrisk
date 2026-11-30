@@ -87,12 +87,14 @@ CREATE TABLE IF NOT EXISTS decisions (
     context_hash TEXT,
     -- What the input normaliser found and which normalized copy raised the band (JSON).
     -- NULL when the policy turns it off and on rows blocked before it ran.
-    input_normalization TEXT
+    input_normalization TEXT,
+    session_state TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_decisions_band ON decisions(band);
 CREATE INDEX IF NOT EXISTS idx_decisions_timestamp ON decisions(timestamp);
 CREATE INDEX IF NOT EXISTS idx_decisions_tool_hash ON decisions(tool_name, tool_input_hash);
+CREATE INDEX IF NOT EXISTS idx_decisions_session ON decisions(session_id, id);
 
 -- Decision memory: user "remember" preferences
 CREATE TABLE IF NOT EXISTS remembered_decisions (
@@ -229,7 +231,7 @@ class DecisionLog:
         ("policy_preset", "TEXT"),
         ("prev_hash", "TEXT"), ("record_hash", "TEXT"),
         ("call_id", "TEXT"), ("call_origin", "TEXT"), ("context_hash", "TEXT"),
-        ("input_normalization", "TEXT"),
+        ("input_normalization", "TEXT"), ("session_state", "TEXT"),
     )
 
     #: What a pre-0.7.0 row cannot answer, in the words a reader needs. Exposed as an
@@ -243,8 +245,9 @@ class DecisionLog:
         "recoverable from the stored row, and a hash chain computed now over rows written "
         "earlier would attest to nothing. Treat the first row carrying a record_hash as the "
         "start of the verifiable chain. Rows written before 0.8.0 have NULL in call_id, "
-        "call_origin, context_hash and input_normalization, for the same reason. These four join "
-        "the hash chain only on a row where they hold a value, so an older row still verifies."
+        "call_origin, context_hash, input_normalization and session_state, for the same reason. "
+        "These five join the hash chain only on a row where they hold a value, so an older row "
+        "still verifies."
     )
 
     def _ensure_schema(self) -> None:
@@ -293,7 +296,8 @@ class DecisionLog:
     #: hashes exactly as it did before they existed, so an older log still verifies; a value
     #: set at write time cannot later be edited or nulled without breaking the chain.
     #: `metadata` stays outside the chain: adding it would change the hash of existing rows.
-    _CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash", "input_normalization")
+    _CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash", "input_normalization",
+                         "session_state")
 
     @staticmethod
     def _chain_hash(prev_hash: Optional[str], values: dict) -> str:
@@ -338,6 +342,7 @@ class DecisionLog:
         call_origin: Optional[str] = None,
         context_hash: Optional[str] = None,
         input_normalization: Optional[str] = None,
+        session_state: Optional[str] = None,
     ) -> int:
         """Append a scored action to the log.
 
@@ -391,6 +396,7 @@ class DecisionLog:
                 "call_origin": call_origin,
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
+                "session_state": session_state,
             }
             return self._insert_chained(conn, row)
 
@@ -447,6 +453,7 @@ class DecisionLog:
         call_origin: Optional[str] = None,
         context_hash: Optional[str] = None,
         input_normalization: Optional[str] = None,
+        session_state: Optional[str] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -491,6 +498,7 @@ class DecisionLog:
                 "call_origin": call_origin,
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
+                "session_state": session_state,
             }
             return self._insert_chained(conn, row)
 

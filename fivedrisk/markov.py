@@ -311,6 +311,18 @@ def compute_absorption_probabilities(
     return probabilities
 
 
+_ABSORPTION_CACHE: dict = {}
+
+
+def _absorption(matrix: list[list[float]]) -> list[float]:
+    """Absorption probabilities, computed once per matrix in a process (a tracker is rebuilt
+    from the audit log on every call)."""
+    key = tuple(tuple(row) for row in matrix)
+    if key not in _ABSORPTION_CACHE:
+        _ABSORPTION_CACHE[key] = compute_absorption_probabilities(matrix)
+    return _ABSORPTION_CACHE[key]
+
+
 def data_tier_from_action(scored: Any) -> int:
     """Map action data sensitivity into the 0-3 Markov data tier."""
     sensitivity = int(scored.action.data_sensitivity)
@@ -359,7 +371,7 @@ class MarkovDriftTracker:
         self._fallback = SessionAccumulator(session_id=session_id)
         self._current_data_tier = 0
         self._current_activity_tier = 0
-        self._absorption_probs = compute_absorption_probabilities(transition_matrix)
+        self._absorption_probs = _absorption(transition_matrix)
         # One lock per session: record() is a read-modify-write of two tiers and the counters.
         self._lock = threading.Lock()
 
@@ -411,6 +423,21 @@ class MarkovDriftTracker:
         return DriftBump(original_band=scored_action.band, escalated_band=top.escalated_band,
                          reason="; ".join(b.reason for b in bumps),
                          accumulator_snapshot=markov_bump.accumulator_snapshot)
+
+    def to_state(self) -> dict:
+        """Both high-water marks and the counters, as plain JSON values."""
+        return {"data_tier": self._current_data_tier,
+                "band_tier": self._current_activity_tier, **self._fallback.to_state()}
+
+    @classmethod
+    def from_state(cls, transition_matrix: list[list[float]], session_id: str,
+                   state: dict) -> "MarkovDriftTracker":
+        """Rebuild a tracker from `to_state()`; missing keys start at zero."""
+        tracker = cls(transition_matrix, session_id)
+        tracker._current_data_tier = state.get("data_tier", 0)
+        tracker._current_activity_tier = state.get("band_tier", 0)
+        tracker._fallback = SessionAccumulator.from_state(session_id, state)
+        return tracker
 
     @property
     def current_state(self) -> tuple[int, int]:

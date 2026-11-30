@@ -196,6 +196,22 @@ class SessionAccumulator:
             "max_privilege_seen": self.max_privilege_seen,
         }
 
+    def to_state(self) -> dict:
+        """The counters as plain JSON values, for the audit row's `session_state`."""
+        return {"calls": self.action_count, "data_classes": sorted(self.data_classes_seen),
+                "external": self.external_endpoint_count, "irreversible": self.irreversible_count,
+                "max_privilege": self.max_privilege_seen, "green_streak": self.green_streak}
+
+    @classmethod
+    def from_state(cls, session_id: str, state: dict) -> "SessionAccumulator":
+        """Rebuild the counters from `to_state()`; missing keys start at zero."""
+        return cls(session_id=session_id, action_count=state.get("calls", 0),
+                   data_classes_seen=set(state.get("data_classes", ())),
+                   external_endpoint_count=state.get("external", 0),
+                   irreversible_count=state.get("irreversible", 0),
+                   max_privilege_seen=state.get("max_privilege", 0),
+                   green_streak=state.get("green_streak", 0))
+
     def reset(self) -> None:
         """Reset accumulator (new session or after HITL intervention)."""
         self.action_count = 0
