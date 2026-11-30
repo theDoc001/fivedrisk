@@ -390,35 +390,27 @@ class MarkovDriftTracker:
         elif probability >= self.THRESHOLD_ORANGE:
             target_band = Band.ORANGE
 
-        # Low-11: always feed the counter-based fallback so its state keeps
-        # advancing even in the high-risk regime. Previously, when the Markov
-        # threshold fired but the action was already at/above the target band,
-        # record() returned None WITHOUT calling the fallback, silently freezing
-        # counter state exactly when drift matters most.
+        # Always feed the counters, and return the HIGHER of the two rules: a table result at
+        # or below the call's band must not hide a higher counter result (QA F7).
         fallback_bump = self._fallback.record(scored_action)
-
+        markov_bump = None
         if target_band is not None and _band_rank(target_band) > _band_rank(scored_action.band):
-            return DriftBump(
+            markov_bump = DriftBump(
                 original_band=scored_action.band,
                 escalated_band=target_band,
-                reason=(
-                    "markov_absorption:"
-                    f" state={self.current_state}, prob={probability:.3f}"
-                ),
+                reason=f"markov_absorption: state={self.current_state}, prob={probability:.3f}",
                 accumulator_snapshot={
                     "current_state": self.current_state,
                     "absorption_probability": probability,
                 },
             )
-
-        if target_band is not None:
-            # Markov fired but the action already meets the target band: no extra
-            # escalation. The fallback's state was still advanced above (Low-11),
-            # preserving the original return contract for this branch.
-            return None
-
-        # Markov did not fire; surface any counter-based bump from the fallback.
-        return fallback_bump
+        bumps = [b for b in (markov_bump, fallback_bump) if b is not None]
+        if len(bumps) < 2:
+            return bumps[0] if bumps else None
+        top = max(bumps, key=lambda b: _band_rank(b.escalated_band))
+        return DriftBump(original_band=scored_action.band, escalated_band=top.escalated_band,
+                         reason="; ".join(b.reason for b in bumps),
+                         accumulator_snapshot=markov_bump.accumulator_snapshot)
 
     @property
     def current_state(self) -> tuple[int, int]:
