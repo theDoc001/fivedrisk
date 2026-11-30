@@ -126,3 +126,15 @@ def test_a_drift_error_gives_one_audited_block(tmp_path, surface, monkeypatch):
 def test_to_verdict_names_the_error(tmp_path):
     verdict = to_verdict("Write", _cyclic(), Policy(), log=DecisionLog(tmp_path / "x.db"))
     assert verdict.error_type == "ValueError" and verdict.blocked
+
+
+def test_the_sdk_hook_returns_a_block_on_an_internal_error(tmp_path, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("classify broke")
+    monkeypatch.setattr(hooks, "classify_tool_call", broken)
+    db = tmp_path / "x.db"
+    hooks._log = DecisionLog(db)
+    out = asyncio.run(hooks.fivedrisk_pre_tool(
+        {"tool_name": "Read", "tool_input": {"file_path": "a"}, "session_id": "s"}, "tu-1"))
+    assert out["decision"] == "block" and "RuntimeError" in out["reason"]
+    assert _rows(db) == [("RED",)]

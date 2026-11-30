@@ -1008,8 +1008,9 @@ async def fivedrisk_pre_tool(
         autonomy=_autonomy_context, semantic_patterns=_semantic_review_patterns,
         classify=classify_tool_call, score=score,
     )
-    if d.stage == "error":
-        raise d.exc
+    if d.stage == "error":  # a returned block does not depend on how the host treats a raise
+        return {"decision": "block", "reason": f"5D error ({d.error_type}): {d.finding}",
+                "log_id": d.log_id}
     if d.stage == "scan":
         response: Dict[str, Any] = {"decision": "block", "reason": f"5D {d.finding}"}
         if d.semantic_review:
