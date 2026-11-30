@@ -129,3 +129,13 @@ def test_the_principal_hold_has_its_own_class_and_fixed_group():
     group = tool.corpus(20261129, 50)[1]
     assert group["setup"] == "principal_hold" and group["identity"] is True
     assert "scope: principal" in tool.POLICY_YAML["principal_hold"]
+
+
+def test_a_hash_change_from_a_new_policy_key_is_named_only_for_that_setup():
+    tool = _tool()
+    old = _rowrun({"band": "GREEN", "config_hash": "a"})
+    new = _rowrun({"band": "GREEN", "config_hash": "b"})
+    assert tool.new_key_hash(old, new, "principal_hold")
+    assert not tool.new_key_hash(old, new, "default")
+    other = _rowrun({"band": "RED", "config_hash": "b"})
+    assert not tool.new_key_hash(old, other, "principal_hold")

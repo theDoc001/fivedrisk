@@ -5,8 +5,7 @@ Usage:
         --seed 20261128 --n 2400 [--cli-n 300] [--allow B5,B6,B7] [--normalize-off]
     python -I tools/core_differential.py run --tree TREE --seed S --n N --out FILE
 
-`compare` runs each tree in its own interpreter. `run` puts `--tree` first on `sys.path`
-and stops unless `fivedrisk` was imported from that tree, so the intended code ran.
+Each tree runs in its own interpreter, which stops unless `fivedrisk` came from that tree.
 
 Compared for every call on every surface: the return value, the exception type and message,
 every audit row (except id, timestamp, prev_hash, record_hash) and every NDJSON event (except
@@ -33,22 +32,16 @@ Never allowed: N-LOWER, a call whose band is lower in the new tree than in the o
 and outcomes are aligned by call. Reported apart: LOWER-KNOCK, a call whose band is lower only
 after the first changed call of its group, when that first changed call is held or blocked in
 the new tree. It passes only when named in --allow.
-    LOWER-KNOCK-BUDGET  the same, where each lowered call's old row is a budget refusal: a call
-        that no longer runs no longer spends its reservation, so a later call fits the cap.
+    LOWER-KNOCK-BUDGET  the same, each lowered call's old row a budget refusal (a call that no
+        longer runs no longer spends its reservation).
     DRIFT-FEED  an otherwise unnamed group whose first changed call follows a call refused at the
         scan or a destination list, with no band lower: the refused call now feeds drift.
-    Session state (0.8.0), each named by the first changed call, raise only:
-    DRIFT-PERSIST       drift fires where the old tree had none (one process per call).
-    DRIFT-MAX           the drift reason names the table and a counter rule together.
-    DRIFT-LONG-SESSION  the long_session counter rule fires.
-    REFUSAL-HOLD        the refusal_hold key held the call (only where a policy sets it).
-    REFUSAL-HOLD-PRINCIPAL  the same, on one @gate caller's count across sessions.
-    STATE-UNVERIFIED    the session snapshot did not verify and the call is held.
-    STATE-COLUMN        a row carries a session_state value (a column the old tree lacks).
-    STATE-SESSION-ID    a refusal row gains the session id it needs to carry the state; outcomes
-                        and every other row field are equal.
-    For an otherwise unnamed group, the classes above are also read from the first changed
-    call's rows, where an allowed call raised to YELLOW shows no change in its outcome.
+    Session state (0.8.0), named by the first changed call (from its rows when its outcome
+    is equal), raise only: DRIFT-PERSIST (drift raises where old drift did not: across
+    processes, or a counter rule the table used to hide), DRIFT-MAX (table and counter rule
+    together), DRIFT-LONG-SESSION, REFUSAL-HOLD, REFUSAL-HOLD-PRINCIPAL, STATE-UNVERIFIED.
+    STATE-COLUMN a row carries session_state; STATE-SESSION-ID a refusal row only gains its
+    session id; NEW-KEY-HASH only config_hash differs, in a setup that sets refusal_hold.
 `--per-process` runs each group as one `fivedrisk claude-hook` process per call, on one log.
 `--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
 that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
@@ -700,6 +693,17 @@ def row_label(old: dict, new: dict, o_counts, n_counts) -> str | None:
     return None
 
 
+NEW_KEY_SETUPS = ("principal_hold",)  # setups whose policy sets a key the old tree ignores
+
+
+def new_key_hash(old: dict, new: dict, setup: str) -> bool:
+    """NEW-KEY-HASH: the policy sets a key the old tree ignores, so config_hash differs; the
+    outcomes and every other row field are equal."""
+    strip = lambda rows: [{k: v for k, v in r.items() if k != "config_hash"} for r in rows]
+    return (setup in NEW_KEY_SETUPS and old["outcomes"] == new["outcomes"]
+            and strip(old["rows"]) == strip(new["rows"]))
+
+
 def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, dict]:
     """(counts, first key, counts by surface, keys) per class for two saved runs."""
     counts: dict[str, int] = {}
@@ -727,6 +731,9 @@ def compare_runs(old: dict, new: dict, groups: list) -> tuple[dict, dict, dict, 
                     labels = [label for label in labels if label != "other"] + ["SC"]
                 elif "other" in labels and drift_feed(o_run, stripped, o_counts, n_counts):
                     labels = [label for label in labels if label != "other"] + ["DRIFT-FEED"]
+                elif "other" in labels and not key.startswith("cli/") and new_key_hash(
+                        o_run, stripped, groups[int(key.split("/")[1])]["setup"]):
+                    labels = [label for label in labels if label != "other"] + ["NEW-KEY-HASH"]
                 elif "other" in labels and row_label(o_run, stripped, o_counts, n_counts):
                     labels = [label for label in labels if label != "other"] + [
                         row_label(o_run, stripped, o_counts, n_counts)]
