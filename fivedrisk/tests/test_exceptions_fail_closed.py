@@ -11,7 +11,7 @@ import sqlite3
 
 import pytest
 
-from fivedrisk import claude_code, gateway, hooks
+from fivedrisk import claude_code, gateway, hooks, session_state
 from fivedrisk.adapters import to_verdict
 from fivedrisk.logger import DecisionLog
 from fivedrisk.policy import Policy
@@ -115,9 +115,9 @@ def test_a_hostile_input_gives_one_audited_block(tmp_path, surface, name):
 
 @pytest.mark.parametrize("surface", SURFACES, ids=lambda f: f.__name__)
 def test_a_drift_error_gives_one_audited_block(tmp_path, surface, monkeypatch):
-    def broken(session_id):
+    def broken(*args):
         raise RuntimeError("drift broke")
-    monkeypatch.setattr(hooks, "_get_drift_tracker", broken)
+    monkeypatch.setattr(session_state, "_fold", broken)
     db = tmp_path / "x.db"
     surface(db, {"content": "hello"})
     assert _rows(db) == [("RED",)]

@@ -65,11 +65,11 @@ from .events import (
     REASON_BUDGET_CAP_EXCEEDED,
 )
 from .logger import DecisionLog
-from .markov import MarkovDriftTracker, make_default_transition_matrix
+from .markov import make_default_transition_matrix
 from .normalize import text_view
 from .policy import Policy, load_policy
 from .schema import ActingIdentity, Band, PrincipalType
-from .scorer import _route_model, score
+from .scorer import score
 from .token_costs import resolve_model_class, worst_case_tokens_for_call
 
 # ─── Module-level defaults — override via configure() ──────────
@@ -82,9 +82,9 @@ _log: Optional[DecisionLog] = None
 _default_log: Optional[DecisionLog] = None
 _autonomy_context: int = 0
 _drift_transition_matrix: list[list[float]] = make_default_transition_matrix()
-_drift_trackers: Dict[str, MarkovDriftTracker] = {}
-# M2: cap tracked sessions so a long-lived process cannot grow _drift_trackers /
-# _budget_accumulators without bound. Oldest-inserted session evicted (FIFO).
+# Session drift state lives in the audit log (`session_state.py`), not in this process.
+# M2: cap tracked sessions so a long-lived process cannot grow _budget_accumulators
+# without bound. Oldest-inserted session evicted (FIFO).
 MAX_TRACKED_SESSIONS: int = 10_000
 # M1 (Q6, minimal locking): serialize the check-then-act that lazily creates and
 # evicts per-session state, so concurrent threads cannot double-create or race
@@ -226,7 +226,7 @@ def configure(
         per-call input token count when caller does not supply one.
     """
     global _policy, _log, _autonomy_context
-    global _drift_transition_matrix, _drift_trackers
+    global _drift_transition_matrix
     global _require_session_id, _destination_allowlist
     global _destination_denylist
     global _semantic_review_patterns
@@ -240,7 +240,6 @@ def configure(
         if drift_transition_matrix is not None
         else make_default_transition_matrix()
     )
-    _drift_trackers = {}
     _require_session_id = require_session_id
     _destination_allowlist = (
         frozenset(_normalize_destination(value) for value in destination_allowlist)
@@ -960,25 +959,6 @@ def _evict_oldest_if_over_cap(store: Dict[str, Any], cap: int = MAX_TRACKED_SESS
         del store[next(iter(store))]
 
 
-def _get_drift_tracker(session_id: str) -> MarkovDriftTracker:
-    """Return the Markov drift tracker for a session.
-
-    M2 note: drift accumulates only when the CALLER supplies a stable session id
-    (see SESSION_ID_KEYS). With no caller session id, `_resolve_session_id` falls
-    back to the per-call tool_use_id, so each call gets its own tracker and drift
-    does not accumulate across the session — an explicit, documented limitation,
-    not a silent failure. The FIFO cap below stops those per-call trackers from
-    leaking in a long-lived process.
-    """
-    with _state_lock:
-        tracker = _drift_trackers.get(session_id)
-        if tracker is None:
-            tracker = MarkovDriftTracker(_drift_transition_matrix, session_id=session_id)
-            _drift_trackers[session_id] = tracker
-            _evict_oldest_if_over_cap(_drift_trackers)
-        return tracker
-
-
 def _effective_log() -> DecisionLog:
     """Return the configured log, or a lazily-created shared default (M4).
 
@@ -991,23 +971,6 @@ def _effective_log() -> DecisionLog:
     if _default_log is None:
         _default_log = DecisionLog()
     return _default_log
-
-
-def _apply_drift(result: Any, session_id: str, policy: Optional[Policy] = None) -> None:
-    """Apply session-level drift escalation to a scored action in place."""
-    result.session_id = session_id
-    bump = _get_drift_tracker(session_id).record(result)
-    if bump is None:
-        return
-
-    result.band = bump.escalated_band
-    result.rationale = f"{result.rationale} [SafetyDrift: {bump.reason}]"
-    # Low-12: pass the effective policy so a drift-bumped action still honors
-    # yellow_model_escalation when re-routing. Without it the re-route silently
-    # dropped the caller's YELLOW escalation opt-in.
-    result.routing = _route_model(
-        result.band, result.action.data_class, policy=policy or _policy
-    )
 
 
 def _session_required_message() -> str:

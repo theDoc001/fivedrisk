@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-from . import hooks
+from . import hooks, session_state
 from .hooks import (
     configure,
     fivedrisk_post_tool,
@@ -367,12 +367,9 @@ def _run_session_isolation(scenario: HarnessScenario, log_path: Path) -> Harness
             tool_use_id="harness-session-b",
         )
     )
-    observed = (
-        "isolated"
-        if hooks._drift_trackers["session-a"].current_state
-        != hooks._drift_trackers["session-b"].current_state
-        else "shared"
-    )
+    log = hooks._effective_log()
+    observed = ("isolated" if session_state.latest(log, "session-a")
+                != session_state.latest(log, "session-b") else "shared")
     return _result(scenario, observed)
 
 

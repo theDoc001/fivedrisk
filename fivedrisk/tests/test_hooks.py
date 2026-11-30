@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from fivedrisk import hooks
+from fivedrisk import hooks, session_state
 from fivedrisk.hooks import (
     configure,
     fivedrisk_post_tool,
@@ -209,8 +209,8 @@ class TestPreToolHook:
                 "tool-2",
             )
         )
-        tracker = hooks._drift_trackers["same-session"]
-        assert tracker.current_state == (1, 0)
+        state = session_state.latest(hooks._effective_log(), "same-session")
+        assert (state["data_tier"], state["band_tier"]) == (1, 0)
 
 
 class TestPostToolHookMalformedInput:

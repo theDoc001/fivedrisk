@@ -16,7 +16,7 @@ import asyncio
 
 import pytest
 
-from fivedrisk import hooks
+from fivedrisk import hooks, session_state
 from fivedrisk.hooks import (
     configure,
     fivedrisk_post_tool,
@@ -173,7 +173,8 @@ def test_runtime_benchmark_session_isolation(tmp_path) -> None:
             tool_use_id="tool-b1",
         )
     )
-    assert hooks._drift_trackers["session-a"].current_state != hooks._drift_trackers["session-b"].current_state
+    log = hooks._effective_log()
+    assert session_state.latest(log, "session-a") != session_state.latest(log, "session-b")
 
 
 def test_runtime_benchmark_post_tool_leakage_block(tmp_path) -> None:

@@ -22,9 +22,11 @@ from typing import Any, Callable, Dict, Mapping, Optional
 from .classifier import classify_tool_call as _default_classify
 from .logger import DecisionLog
 from .normalize import Normalized, normalize_call
+from . import session_state
 from .policy import Policy
 from .schema import ActingIdentity, Band, ScoredAction
-from .scorer import _BAND_ORDER, _route_model
+from .scorer import _BAND_ORDER
+from .session_state import hold as _hold
 from .scorer import _score as _score_with_context
 from .scorer import score as _default_score
 
@@ -262,6 +264,11 @@ class _Call:
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
         self.norm: Optional[Normalized] = None
+        # The session state key: the session id, or one shared key for an SDK call with none.
+        self.state_key = session_id if type(session_id) is str else (
+            session_state.NO_SESSION_KEY if session_id is None and surface.drift_always
+            else None)
+        self.feed: Optional[Callable[[], Optional[ScoredAction]]] = None
 
     def inputs(self, tool_input: Dict[str, Any]):
         """(view name, input): the raw input first, then each normalized view."""
@@ -284,13 +291,15 @@ class _Call:
         if stage != "error":  # S4: today an exception leaves the reservation pending
             self.cancel()
         # A field that failed the input rule is not logged as if it were valid.
-        name, session = self.tool_name, self.session_id
+        name = self.tool_name
         if type(name) is not str or not name.strip():
             name = "Unknown"
-        if type(session) is not str:
-            session = None
-        row_id = self.log.log_egress_block(name, row_reason or finding, session,
-                                           source=self.surface.source(stage), **self.config)
+        op = None
+        if stage in ("scan", "destination") and self.state_key and self.feed is not None:
+            op = session_state.refused_op(self.matrix(), self.feed())
+        row_id = self.log.log_egress_block(name, row_reason or finding, self.state_key,
+                                           source=self.surface.source(stage), session_op=op,
+                                           **self.config)
         return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **self.call,
                         **extra)
 
@@ -298,9 +307,22 @@ class _Call:
         return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
                           exc=exc)
 
-    def scored(self, stage: str, sentinel: str, scored: ScoredAction, finding: str) -> Decision:
-        row_id = self.log.log(scored, **self.config)
-        return Decision(sentinel, scored.band, stage, finding, row_id, scored=scored,
+    def matrix(self) -> list:
+        return self.hooks._drift_transition_matrix
+
+    def scored(self, stage: str, sentinel: Optional[str], scored: ScoredAction,
+               finding: Optional[str], op: Optional[Callable[..., dict]] = None) -> Decision:
+        """Write the scored row. With no sentinel, it follows the band the row was written with,
+        after the session step raised it."""
+        if self.state_key is not None:
+            scored.session_id = self.state_key
+        row_id = self.log.log(scored, session_op=op, **self.config)
+        if sentinel is None:
+            sentinel = band_to_sentinel(scored.band)
+            if sentinel != EXECUTE:
+                self.cancel()  # the action does not execute
+        return Decision(sentinel, scored.band, stage, scored.rationale if finding is None
+                        else finding, row_id, scored=scored,
                         reservation_id=self.reservation_id,
                         reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call)
 
@@ -410,30 +432,21 @@ def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
     return best
 
 
-def _feed_drift(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
+def _feed_score(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
                 admission: Optional[Admission], classify: Callable[..., Any],
-                score: Callable[..., ScoredAction]) -> None:
-    """Record a call refused at the scan or a destination list in session drift.
+                score: Callable[..., ScoredAction]) -> Optional[ScoredAction]:
+    """The own score of a call refused at the scan or a destination list, for session drift.
 
-    Drift state then does not depend on whether the scan fired. The row is already written;
-    no second row. If scoring fails, the block stands and drift records nothing.
+    Drift state then does not depend on whether the scan fired. The row keeps the scan's
+    record. If scoring fails, the block stands and drift records nothing.
     """
     config = dict(call.config)
     try:
-        scored = _score_views(call, tool_input, autonomy, admission, classify, score)
-        call.hooks._get_drift_tracker(call.session_id).record(scored)
-    except Exception:  # the audited block already stands; drift records nothing
-        pass
+        return _score_views(call, tool_input, autonomy, admission, classify, score)
+    except Exception:  # the audited block stands; drift records nothing
+        return None
     finally:
         call.config = config
-
-
-def _hold(scored: ScoredAction, policy: Policy, note: str) -> None:
-    """Raise to at least ORANGE and say why. Never lowers."""
-    if _BAND_ORDER.index(scored.band) < _BAND_ORDER.index(Band.ORANGE):
-        scored.band = Band.ORANGE
-        scored.routing = _route_model(Band.ORANGE, scored.action.data_class, policy=policy)
-    scored.rationale += f" [{note}; held at ORANGE or above]"
 
 
 def decide(
@@ -464,21 +477,18 @@ def decide(
 
     call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
                  call_origin, context)
-    drifts = session_id is not None or surface.drift_always
+    call.feed = lambda: _feed_score(call, tool_input, autonomy, admission, classify, score)
     blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
     if blocked:
-        if drifts and blocked.stage in ("scan", "destination"):
-            _feed_drift(call, tool_input, autonomy, admission, classify, score)
         return blocked
     try:
-        return _finish(call, _score_views(call, tool_input, autonomy, admission, classify, score),
-                       drifts)
+        return _finish(call, _score_views(call, tool_input, autonomy, admission, classify, score))
     except Exception as exc:  # fail closed: score, retry count, drift or row, one audited block
         return call.failed(exc)
 
 
-def _finish(call: _Call, scored: ScoredAction, drifts: bool) -> Decision:
-    """Retry count, drift and the row, after scoring."""
+def _finish(call: _Call, scored: ScoredAction) -> Decision:
+    """Retry count, then the row; the session step inside the row's write applies drift."""
     hooks, policy, session_id = call.hooks, call.policy, call.session_id
     if call.surface.admission == "enforce":
         # Counted after scoring so the fingerprint is the one the log records.
@@ -489,10 +499,7 @@ def _finish(call: _Call, scored: ScoredAction, drifts: bool) -> Decision:
         if budget is not None and attempts > budget:
             call.cancel()
             return call.scored("retry", BLOCK, scored, f"5D retry budget: attempt {attempts} at "
-                               f"this action in this session exceeds retry_budget={budget}")
-    if drifts:
-        hooks._apply_drift(scored, session_id, policy)
-    sentinel = band_to_sentinel(scored.band)
-    if sentinel != EXECUTE:
-        call.cancel()  # the action does not execute
-    return call.scored("score", sentinel, scored, scored.rationale)
+                               f"this action in this session exceeds retry_budget={budget}",
+                               session_state.refused_op(call.matrix(), None))
+    return call.scored("score", None, scored, None,
+                       session_state.scored_op(policy, call.matrix()))

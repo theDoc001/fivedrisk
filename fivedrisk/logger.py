@@ -19,8 +19,9 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from typing import Optional
+from typing import Any, Callable, Optional
 
+from . import session_state as _state
 from .schema import ScoredAction
 
 DEFAULT_LOG_PATH = Path("fivedrisk_decisions.db")
@@ -314,10 +315,26 @@ class DecisionLog:
         blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
+    def _next_state(self, conn: sqlite3.Connection, session_id: Optional[str],
+                    session_op: Optional[Callable[..., dict]], scored: Any) -> Optional[str]:
+        """The session snapshot for a new row, read and folded inside its write transaction.
+
+        No session id: none. No step: the state is carried forward unchanged. A failed read
+        raises for a step, so the call fails closed; a carried row records it as unverified.
+        """
+        if session_id is None:
+            return None
+        try:
+            state = _state.read(conn, session_id, self._chain_hash)
+        except sqlite3.Error:
+            if session_op is not None:
+                raise
+            state = {**_state.fresh(), "unverified": True}
+        return _state.encode(session_op(state, scored) if session_op else state)
+
     def _insert_chained(self, conn: sqlite3.Connection, row: dict) -> int:
-        """Chain and insert one row. The previous-hash read and the insert share one write
-        transaction, so a concurrent writer waits instead of forking the chain."""
-        conn.execute("BEGIN IMMEDIATE")
+        """Chain and insert one row, inside the caller's BEGIN IMMEDIATE transaction, so a
+        concurrent writer waits instead of forking the chain or the session state."""
         prev = conn.execute(
             "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
             "ORDER BY id DESC LIMIT 1"
@@ -343,20 +360,19 @@ class DecisionLog:
         context_hash: Optional[str] = None,
         input_normalization: Optional[str] = None,
         session_state: Optional[str] = None,
+        session_op: Optional[Callable[..., dict]] = None,
     ) -> int:
         """Append a scored action to the log.
+
+        A row with a session id carries the session snapshot. `session_op` folds this call into
+        it inside the write transaction and may raise the call's band (drift, holds) before the
+        row is built; with none, the snapshot is carried forward unchanged.
 
         `config_hash` records WHICH policy content produced this decision. Supply
         ``policy.content_hash()``; it is optional so existing callers keep working, and a row
         written without one stores NULL, which reads as "not recorded" rather than "no policy".
         """
         action = scored.action
-        routing_model = None
-        routing_floor = None
-        if scored.routing:
-            routing_model = str(scored.routing.selected_model)
-            routing_floor = str(scored.routing.model_floor)
-
         # Identity: captured on the Action all along, emitted to NDJSON events all along, and
         # never persisted here. `ActingIdentity`'s own docstring said these fields "flow through
         # to the audit log"; until 0.7.0 that half of the sentence was not true.
@@ -365,6 +381,10 @@ class DecisionLog:
         principal_type = str(getattr(identity, "principal_type", "")) or None if identity else None
 
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if session_state is None:
+                session_state = self._next_state(conn, scored.session_id, session_op, scored)
+            routing = scored.routing
             row = {
                 "timestamp": action.timestamp.isoformat(),
                 "tool_name": action.tool_name,
@@ -382,8 +402,8 @@ class DecisionLog:
                 "outcome": outcome,
                 "policy_version": scored.policy_version,
                 "session_id": scored.session_id,
-                "routing_model": routing_model,
-                "routing_floor": routing_floor,
+                "routing_model": str(routing.selected_model) if routing else None,
+                "routing_floor": str(routing.model_floor) if routing else None,
                 "metadata": json.dumps(action.metadata) if action.metadata else None,
                 "fired_rule_id": scored.fired_rule_id,
                 "floor_band": scored.floor_band,
@@ -454,6 +474,7 @@ class DecisionLog:
         context_hash: Optional[str] = None,
         input_normalization: Optional[str] = None,
         session_state: Optional[str] = None,
+        session_op: Optional[Callable[..., dict]] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -467,6 +488,9 @@ class DecisionLog:
         from datetime import datetime, timezone
 
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if session_state is None:
+                session_state = self._next_state(conn, session_id, session_op, None)
             row = {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "tool_name": tool_name,
