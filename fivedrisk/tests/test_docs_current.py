@@ -294,7 +294,8 @@ READMES = ["README.md", "fivedrisk/README.md"]   # the second is the PyPI page
 @pytest.mark.parametrize("readme", READMES)
 def test_readme_makes_no_absorption_or_compliance_mode_claim(readme):
     text = (DEV_DIR / readme).read_text(encoding="utf-8")
-    for phrase in ("absorption probability", "16-state", "compliance mode", "sequence so far",
+    for phrase in ("absorption probability", "16-state Markov chain", "compliance mode",
+                   "sequence so far",
                    "HITL approval", "append-only", "post-OSS", "ORANGE ─► HITL"):
         assert phrase not in text, phrase
 
@@ -345,3 +346,41 @@ def test_upgrade_texts_name_the_session_effects_and_the_benchmark_gate():
     assert "can fail on its slow-tail clause" in changelog
     assert "prints which clause failed" in changelog
     assert "a later `cat .env` in the same session is RED" in changelog
+
+
+DRIFT_PROSE = ("two high-water marks read through a fixed table computed from a hand-set "
+               "16-state Markov model, plus counters")
+STORED = ("The state is stored in the audit log, so it builds up on every surface with a "
+          "session id, the Claude Code plugin included. Reusing a session id continues the "
+          "session.")
+
+
+def _flat(path) -> str:
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def test_no_public_page_says_drift_stays_in_one_process():
+    pages = [DEV_DIR / n for n in (*READMES, *COVERAGE_PAGES)] + sorted(
+        (DEV_DIR / "docs").rglob("*.md"))
+    for page in pages:
+        text = _flat(page)
+        for phrase in ("keeps no state across processes", "drift does not build up there",
+                       "keeps state across processes"):
+            assert phrase not in text, (page.name, phrase)
+
+
+@pytest.mark.parametrize("readme", READMES)
+def test_readme_describes_session_state_and_the_refusal_hold(readme):
+    text = _flat(DEV_DIR / readme)
+    for phrase in (DRIFT_PROSE, STORED, "### Refusal hold", "refusal_hold: null",
+                   "rewriting the tail with fresh hashes", "higher of the table result"):
+        assert phrase in text, phrase
+
+
+def test_the_audit_trail_page_and_the_upgrade_note_name_session_state():
+    trail, changelog = _flat(DEV_DIR / "docs" / "audit-trail.md"), _flat(DEV_DIR / "CHANGELOG.md")
+    assert "session_state" in trail and "BEGIN IMMEDIATE" in trail
+    assert "forked before 0.8.0" in trail
+    for phrase in ("the Claude Code plugin will now see holds", "ten calls in the session",
+                   "the Agent SDK hook now returns a block", "refusal_hold: 2"):
+        assert phrase in changelog, phrase

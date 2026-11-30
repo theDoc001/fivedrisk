@@ -211,7 +211,9 @@ from fivedrisk.langgraph_node import fivedrisk_gate_node
 
 ## Session drift
 
-Each action is scored on its own. Session drift adds one rule on top. In one process, for each session id, it keeps two high-water marks: the highest data sensitivity reached and the highest band reached. A fixed table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. A counter fallback raises one band after fixed counts, for example three distinct data classes. It does not follow data from one call to the next, and it does not look at order. It keeps no state across processes: the Claude Code plugin starts a new process for each call, so drift does not build up there. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
+Each action is scored on its own. Session drift adds one rule on top: two high-water marks read through a fixed table computed from a hand-set 16-state Markov model, plus counters. For each session id it keeps the highest data sensitivity reached and the highest band reached, and the table gives a value for that pair. At 0.3 or more the current action is raised to at least ORANGE; at 0.7 or more, to RED. With the default table, after one action at data sensitivity 3, every later action in that session is held at ORANGE or above. The counters raise one band after fixed counts, for example three distinct data classes, and a second band when ten calls in the session come with another count. Drift takes the higher of the table result and the counter result. It does not follow data from one call to the next, and it does not look at order. The state is stored in the audit log, so it builds up on every surface with a session id, the Claude Code plugin included. Reusing a session id continues the session. It needs a stable session id. No detection rate for sequence attacks is measured or claimed.
+
+Limits. Deleting the latest rows of a session, deleting or moving the log file, or rewriting the tail with fresh hashes resets or lowers the state, and `verify_chain()` does not detect it. If the latest row of a session does not verify, every later call in that session is held at ORANGE or above.
 
 ```python
 from fivedrisk.markov import MarkovDriftTracker, make_default_transition_matrix
@@ -221,6 +223,16 @@ bump = tracker.record(scored_action)
 if bump:
     print(f"Drift: {bump.reason}, escalated to {bump.escalated_band}")
 ```
+
+### Refusal hold
+
+Off by default. After a set number of refused calls in one session, every later call in that session that can change state or reach outside is held for approval.
+
+```yaml
+refusal_hold: null    # or an integer of 1 or more, for example 3
+```
+
+A refused call is one the input scan, a destination list or the retry count refuses, or one that ends RED. A call can change state when its reversibility or external impact is 1 or more, or when its tool has no default in the policy. For example, with `refusal_hold: 2`, after two calls in a session that the input scan refuses, the next `Write` is held with the reason `refusal_hold: 2 refused calls in this session`, and a `Read` is not. Only a new session id clears the count.
 
 ---
 

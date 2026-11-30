@@ -157,6 +157,10 @@ a row written before 0.8.0 still verifies, and nulling or editing a value set af
 upgrade breaks the chain from that row on. `docs/input-normalization.md` describes the
 `input_normalization` record.
 
+0.8.0 also adds `session_state`: on a row with a session id, the session drift state after that call, as canonical JSON. It joins the hash chain when set. The next call of the session reads only the latest row of the session, checks that row's hash, and folds itself in. If the row does not verify, every later call in that session is held at ORANGE or above. Deleting the latest rows, or rewriting them with fresh hashes, is not detected.
+
+Several processes can write one log. Each write reads the previous hash and the session state and inserts its row inside one `BEGIN IMMEDIATE` transaction, so the second writer waits for the first and the chain stays linear. A log forked before 0.8.0, by two processes writing at once, still fails `verify_chain()` at the first forked row.
+
 ## Related
 
 * [decision-log-cookbook.md](../decision-log-cookbook.md), SQL against this table

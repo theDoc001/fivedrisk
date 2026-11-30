@@ -23,6 +23,7 @@ releases; on 0.8.0 a later `cat .env` in the same session is RED, where 0.7.2 ra
 call's own score is low. Under a preset where more than one drift rule applies, a call that
 is newly held earlier in a session can change which drift rule fires. A later call can then
 be held for approval where 0.7.2 refused it outright. It is never allowed.
+Session drift state is now stored in the audit log, so drift builds up across processes. Users of the Claude Code plugin will now see holds they did not see before, because the plugin starts one process per call. A reused session id continues its session. The counter rule that needed ten consecutive GREEN calls now counts ten calls in the session, so long sessions are raised more often. On an internal error the Agent SDK hook now returns a block instead of raising. A new key, `refusal_hold`, is off by default: with `refusal_hold: 2`, after two calls in a session that the input scan refuses, the next `Write` in that session is held for approval.
 The default gate of `benchmarks/bench_minimal.py` can fail on its slow-tail clause (the p99
 ratio with garbage collection on) on a developer machine; the script prints which clause failed.
 
@@ -79,8 +80,22 @@ ratio with garbage collection on) on a developer machine; the script prints whic
   example `{"tool": "Bash", ...}`). Before, both scored it as a tool named `Unknown`. The
   `name` alias still works.
 - Fixed: an exception in the input scan of the original input, the destination check,
-  session drift or the row write is now one audited block. `@gate` and the Agent SDK hook
-  raise the original exception after the row. Before, it escaped with no row.
+  session drift or the row write is now one audited block. `@gate` raises the original
+  exception after the row; the Agent SDK hook returns a block. Before, it escaped with no
+  row.
+- Changed: session drift state is stored in the audit log, in the new chained column
+  `session_state`, and read from the latest row of the session. Drift now builds up on
+  every surface with a session id, the Claude Code plugin included. A latest row that does
+  not verify, or a failed read, holds every later call in the session at ORANGE or above.
+  The in-process tracker store is removed.
+- Fixed: drift takes the higher of the table result and the counter result. Before, a table
+  result at or below the call's band hid a higher counter result.
+- Changed: the counter rule for long sessions counts calls in the session (`long_session`),
+  not consecutive GREEN calls, so an earlier held call cannot lower a later one.
+- Fixed: several processes writing one log no longer fork the hash chain.
+- Added: policy key `refusal_hold`, off by default. See the README section Refusal hold.
+- Changed: a brace list whose item is quoted or holds another list now expands in the
+  shell view.
 - Changed: `benchmarks/bench_minimal.py` exits 1 when a clause of its normaliser gate fails,
   and the last line names the clause.
 - Added: audit rows and verdicts record `call_id` and `call_origin`. The Claude Code hook
@@ -96,7 +111,7 @@ ratio with garbage collection on) on a developer machine; the script prints whic
 - Fixed: a policy that does not use a field added in this release keeps its `config_hash`.
 - Fixed: the drift tracker is safe for concurrent calls on one session.
 - Docs: the README no longer says session drift catches compositional attacks. It states what
-  drift does and does not do, and that it does not build up in the Claude Code plugin.
+  drift does and does not do.
 - Docs: the OWASP LLM, OWASP agentic and MITRE ATLAS coverage pages rate session drift Partial,
   say what it does not detect, and give no pattern count.
 - Docs: the three coverage pages rate a row Partial only when the default install has a

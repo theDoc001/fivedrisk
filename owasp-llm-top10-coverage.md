@@ -35,7 +35,7 @@ pytest -m llm02_insecure_output --collect-only -q
 
 | Category | Status | Control | Marker | Tests |
 |---|---|---|---|---|
-| Session drift | Partial | Per session id, in one process: a high-water mark of data sensitivity and band, read through a fixed 4 by 4 table, raises later actions to ORANGE or RED. Limit: it does not follow data between calls or look at order. It keeps no state across processes. No detection rate for sequence attacks is measured. | `safety_drift` | 57 |
+| Session drift | Partial | Per session id, stored in the audit log: a high-water mark of data sensitivity and band, read through a fixed 4 by 4 table, raises later actions to ORANGE or RED. Limit: it does not follow data between calls or look at order, and deleting audit rows or the log resets it. No detection rate for sequence attacks is measured. | `safety_drift` | 57 |
 
 ---
 
