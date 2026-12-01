@@ -136,6 +136,7 @@ class Surface:
     sources: Mapping[str, str]
     admission: str                      # refuse | enforce (only @gate can commit a reservation)
     drift_always: bool = False          # B9: the SDK hook drifts even with no session id
+    drift_memory: str = "session"       # used when the policy does not set drift_memory
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
     admission_prefix: str = ""
@@ -281,6 +282,9 @@ class _Call:
             return None
         return who.principal_id
 
+    def drift_memory(self) -> str:
+        return self.policy.drift_memory or self.surface.drift_memory
+
     def last_calls(self) -> int:
         spec = session_state.hold_spec(self.policy)
         return spec[2] if spec else 50
@@ -313,7 +317,7 @@ class _Call:
         if stage in ("scan", "destination") and self.state_key and self.feed is not None:
             principal = self.principal()
             op = session_state.refused_op(self.matrix(), self.feed(), principal,
-                                          self.last_calls(), self.policy.drift_memory)
+                                          self.last_calls(), self.drift_memory())
         row_id = self.log.log_egress_block(
             name, row_reason or finding, self.state_key, source=self.surface.source(stage),
             session_op=op, acting_principal_id=principal,
@@ -525,4 +529,5 @@ def _finish(call: _Call, scored: ScoredAction) -> Decision:
                                session_state.refused_op(call.matrix(), None, call.principal(),
                                                         call.last_calls()))
     return call.scored("score", None, scored, None,
-                       session_state.scored_op(policy, call.matrix(), call.principal()))
+                       session_state.scored_op(policy, call.matrix(), call.principal(),
+                                               call.drift_memory()))

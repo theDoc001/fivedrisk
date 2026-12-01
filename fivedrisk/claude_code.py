@@ -54,6 +54,7 @@ def pretooluse_hook(
     log: Optional[DecisionLog] = None,
     *,
     source: str = "claude-code",
+    drift_memory: str = "session",
 ) -> Tuple[Dict[str, Any], bool]:
     """Score a Claude Code PreToolUse payload → (structured hook output, blocked).
 
@@ -61,7 +62,7 @@ def pretooluse_hook(
     the shared M0 verdict socket. ``tool_input`` is passed through unchanged — a
     non-dict fails CLOSED inside ``to_verdict`` (never coerced into a benign shape).
     ``blocked`` is True only for a hard deny; an "ask" is NOT a block (the user may
-    still approve it).
+    still approve it). ``drift_memory`` applies when the policy does not set that key.
     """
     call_id, call_origin = call_marking(payload.get("tool_use_id"))
     verdict = to_verdict(
@@ -73,6 +74,7 @@ def pretooluse_hook(
         source=source,
         call_id=call_id,
         call_origin=call_origin,
+        drift_memory=drift_memory,
     )
     decision = _SENTINEL_TO_PERMISSION.get(verdict.sentinel, "deny")  # unknown → deny
     hook_output: Dict[str, Any] = {

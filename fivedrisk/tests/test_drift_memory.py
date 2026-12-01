@@ -63,11 +63,14 @@ def test_session_mode_is_the_default_and_unchanged():
     assert default[2].band == "RED"         # `cat .env` after the refused call
 
 
-def test_the_default_is_hash_neutral(tmp_path):
+def test_the_unset_key_is_hash_neutral(tmp_path):
+    # An explicit value is not: `session` changes the claude-hook verdicts, whose unset default
+    # is `call`.
     path = tmp_path / "p.yaml"
-    path.write_text("drift_memory: session\n")
+    path.write_text("input_findings: record\n")
     assert load_policy(str(path)).content_hash() == Policy().content_hash()
     assert Policy(drift_memory="call").content_hash() != Policy().content_hash()
+    assert Policy(drift_memory="session").content_hash() != Policy().content_hash()
 
 
 @pytest.mark.parametrize("value", ["process", "true", "1", "Call", "null"])

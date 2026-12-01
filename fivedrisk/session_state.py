@@ -155,7 +155,8 @@ def changes_state(scored: ScoredAction, policy: Policy) -> bool:
             or action.tool_name not in policy.tool_defaults)
 
 
-def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None) -> Callable[..., dict]:
+def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None,
+              memory: str = "session") -> Callable[..., dict]:
     """The step for a scored call: drift, then the holds; a final RED counts as a refusal.
 
     The refusal hold reads the counts before this call: the session's, and with `scope:
@@ -168,7 +169,7 @@ def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None) -> 
         top = max(refused, (recent or "").count("1"))
         held = spec is not None and recent is not None and top >= spec[0] \
             and changes_state(scored, policy)
-        new, bump = _fold(state, scored, matrix, scored.session_id or "", policy.drift_memory)
+        new, bump = _fold(state, scored, matrix, scored.session_id or "", memory)
         if bump is not None:
             scored.band = bump.escalated_band
             scored.rationale = f"{scored.rationale} [SafetyDrift: {bump.reason}]"

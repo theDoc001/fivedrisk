@@ -722,7 +722,9 @@ def cmd_claude_hook(args: argparse.Namespace) -> None:
     else:
         policy = load_policy(args.policy)
         log = None if args.dry_run else DecisionLog(args.log_path)
-        hook_output, _ = pretooluse_hook(data, policy, log)
+        # One process per call, as the plugin runs it: drift starts empty on each call unless
+        # the policy sets drift_memory, as in 0.7.2 where each call was a new process.
+        hook_output, _ = pretooluse_hook(data, policy, log, drift_memory="call")
 
     print(json.dumps(hook_output, indent=2))
     sys.exit(0)

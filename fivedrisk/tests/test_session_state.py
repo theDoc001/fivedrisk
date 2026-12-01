@@ -37,26 +37,30 @@ def _rows(db) -> list:
     return rows
 
 
-def _claude_hook(db, tool, tool_input, sid):
+def _claude_hook(db, tool, tool_input, sid, policy=None):
     boot = ("import sys; sys.path.insert(0, sys.argv.pop(1)); sys.argv[0] = 'fivedrisk'; "
             "from fivedrisk.cli import main; main()")
     payload = json.dumps({"tool_name": tool, "tool_input": tool_input, "session_id": sid})
     proc = subprocess.run([sys.executable, "-I", "-c", boot, str(ROOT), "--log-path", str(db),
-                           "claude-hook", "-"], input=payload, capture_output=True, text=True,
-                          timeout=60)
+                           *(["--policy", str(policy)] if policy else []), "claude-hook", "-"],
+                          input=payload, capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0, proc.stderr
 
 
 # ─── P1: one process per call gives the same rows as one process ───
 
 def test_one_process_per_call_equals_one_process(tmp_path):
+    # claude-hook starts drift empty on each call unless the policy sets drift_memory, so the
+    # persisted path is opted into on both sides here.
     from fivedrisk.claude_code import pretooluse_hook
     one, each = tmp_path / "one.db", tmp_path / "each.db"
+    policy = tmp_path / "session.yaml"
+    policy.write_text("drift_memory: session\n")
     log = DecisionLog(one)
     for tool, tool_input in SEQUENCE:
         pretooluse_hook({"tool_name": tool, "tool_input": tool_input, "session_id": "p1"},
-                        Policy(), log)
-        _claude_hook(each, tool, tool_input, "p1")
+                        Policy(drift_memory="session"), log)
+        _claude_hook(each, tool, tool_input, "p1", policy)
     assert _rows(each) == _rows(one)
     assert _rows(each)[2][0] == "RED"            # `cat .env` after the refused call
     assert json.loads(_rows(each)[-1][1])["calls"] == len(SEQUENCE)  # the refused call counts

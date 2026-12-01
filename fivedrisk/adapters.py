@@ -90,6 +90,7 @@ def to_verdict(
     call_id: Optional[str] = None,
     call_origin: Optional[str] = None,
     context: Optional[CallContext] = None,
+    drift_memory: str = "session",
 ) -> Verdict:
     """Score one tool call and return a framework-agnostic :class:`Verdict`.
 
@@ -98,12 +99,13 @@ def to_verdict(
     classify and score the raw input and each normalized view → normalizer holds → Markov
     drift (if ``session_id``) → audit-log. **Fails CLOSED (BLOCK)** on any invalid input or
     an error in any layer: an adapter must never EXECUTE on an error.
+    ``drift_memory`` applies when the policy does not set that key.
     """
     policy = policy or Policy()
     trace = dict(trace or {})
     d = decide(
         tool_name, {} if tool_input is None else tool_input, policy, log or DecisionLog(),
-        replace(ADAPTER, name=source), session_id=session_id, autonomy=autonomy, trace=trace,
+        replace(ADAPTER, name=source, drift_memory=drift_memory), session_id=session_id, autonomy=autonomy, trace=trace,
         semantic_patterns=flatten_semantic_review_patterns(policy.semantic_review_patterns),
         classify=classify_tool_call, score=score, call_id=call_id, call_origin=call_origin,
         context=context,
