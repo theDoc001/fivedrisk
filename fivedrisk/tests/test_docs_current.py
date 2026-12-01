@@ -381,7 +381,7 @@ def test_the_audit_trail_page_and_the_upgrade_note_name_session_state():
     trail, changelog = _flat(DEV_DIR / "docs" / "audit-trail.md"), _flat(DEV_DIR / "CHANGELOG.md")
     assert "session_state" in trail and "BEGIN IMMEDIATE" in trail
     assert "forked before 0.8.0" in trail
-    for phrase in ("drift_memory: call", "ten calls in the session",
+    for phrase in ("`drift_memory: session`", "ten calls in the session",
                    "the Agent SDK hook now returns a block", "refusal_hold: 2"):
         assert phrase in changelog, phrase
 
@@ -398,12 +398,23 @@ def test_readme_describes_the_principal_scope_and_its_limits(readme):
 UPGRADE_NOTE = (
     "Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK "
     "hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a "
-    "reused id continues its session. The Claude Code plugin ships with `drift_memory: call`, so "
-    "each call starts with empty drift state, as in 0.7.2. You can set `drift_memory: session` "
-    "to keep drift across plugin calls. The drift rules are not yet tuned for that. In our tests "
-    "one `docker` command made most later calls in a coding session ask, and a second one was "
+    "reused id continues its session. The Claude Code plugin runs `fivedrisk claude-hook` once "
+    "per call, and that command starts each call with empty drift state when the policy does "
+    "not set `drift_memory`, as in 0.7.2. A default plugin install passes no policy, so it gets "
+    "this. To keep drift across plugin calls, pass a policy that sets `drift_memory: session` in "
+    "`FIVEDRISK_POLICY_PATH`. The drift rules are not yet tuned for that. In our tests one "
+    "`docker` command made most later calls in a coding session ask, and a second one was "
     "denied. If the audit log cannot be opened, calls with a session id are held. "
     "`refusal_hold` is new and off by default.")
+
+
+@pytest.mark.parametrize("doc", [*READMES, "CHANGELOG.md"])
+def test_docs_say_how_the_plugin_gets_call_memory(doc):
+    text = _flat(DEV_DIR / doc)
+    for phrase in ("ships with `drift_memory: call`", "shipped policy sets"):
+        assert phrase not in text, phrase
+    assert "A default plugin install passes no policy" in text
+    assert "FIVEDRISK_POLICY_PATH" in text
 
 
 @pytest.mark.parametrize("readme", READMES)
@@ -411,7 +422,7 @@ def test_readme_states_drift_memory_and_the_session_limits(readme):
     text = _flat(DEV_DIR / readme)
     assert "within one process" not in text
     for phrase in ("and the session's drift state, stored in the audit log",
-                   "### Drift memory", "drift_memory: call", "Editing the `session_id` of",
+                   "### Drift memory", "starter template", "Editing the `session_id` of",
                    "`require_session_id`", "written before 0.7.0", "`code_execution` preset",
                    "suits investigation", "reset it by changing the string"):
         assert phrase in text, phrase

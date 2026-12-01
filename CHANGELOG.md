@@ -25,9 +25,11 @@ is newly held earlier in a session can change which drift rule fires. A later ca
 be held for approval where 0.7.2 refused it outright. It is never allowed.
 Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK
 hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a
-reused id continues its session. The Claude Code plugin ships with `drift_memory: call`, so
-each call starts with empty drift state, as in 0.7.2. You can set `drift_memory: session` to
-keep drift across plugin calls. The drift rules are not yet tuned for that. In our tests one
+reused id continues its session. The Claude Code plugin runs `fivedrisk claude-hook` once
+per call, and that command starts each call with empty drift state when the policy does not
+set `drift_memory`, as in 0.7.2. A default plugin install passes no policy, so it gets this.
+To keep drift across plugin calls, pass a policy that sets `drift_memory: session` in
+`FIVEDRISK_POLICY_PATH`. The drift rules are not yet tuned for that. In our tests one
 `docker` command made most later calls in a coding session ask, and a second one was denied.
 If the audit log cannot be opened, calls with a session id are held. `refusal_hold` is new
 and off by default. The counter rule that needed ten consecutive GREEN calls now counts ten
@@ -102,9 +104,11 @@ machine; the script prints which clause failed.
   `session_state`, and read from the latest row of the session. Drift now builds up on
   every surface with a session id. A latest row that does not verify, or a failed read,
   holds every later call in the session at ORANGE or above.
-- Added: policy key `drift_memory: session | call`, default `session`. With `call`, the
-  drift state starts empty on each call. The Claude Code plugin's shipped policy sets
-  `call`.
+- Added: policy key `drift_memory: session | call`. With `call`, the drift state starts
+  empty on each call. Unset, `fivedrisk claude-hook` (the command the Claude Code plugin
+  runs once per call) uses `call` and every other surface `session`. A default plugin
+  install passes no policy, so it gets `call`; to opt in, pass a policy that sets
+  `drift_memory: session` in `FIVEDRISK_POLICY_PATH`.
 - Fixed: while the audit log is on its fallback (the configured file could not be
   opened), every call with a session id is held at ORANGE or above, reason
   `audit_log_fallback`.
