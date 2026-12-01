@@ -1,13 +1,11 @@
 """Differential check: run one seeded corpus of tool calls through two source trees and compare.
 
 Usage: python -I tools/core_differential.py compare --old OLD --new NEW --seed S --n N
-    [--allow B5,B6] [--normalize-off] [--per-process --groups G [--plugin-policy]]
+    [--allow B5,B6] [--normalize-off] [--per-process --groups G [--plugin-policy|--no-policy]]
 
 Each tree runs in its own interpreter, which stops unless `fivedrisk` came from that tree.
-
-Compared for every call on every surface: the return value, the exception type and message,
-every audit row (except id, timestamp, prev_hash, record_hash) and every NDJSON event (except
-trace_id, tool_id, timestamp). Timestamps and object addresses are not compared.
+Compared per call and surface: return value, exception, every audit row (not id, timestamp,
+prev_hash, record_hash) and every NDJSON event (not trace_id, tool_id, timestamp).
 
 Named differences that `--allow` may accept:
     B5  an exception that raised with no audit row now raises the same way after one row.
@@ -19,30 +17,25 @@ Named differences that `--allow` may accept:
     D3  `fivedrisk score` exits 2 on an error, an input-scan hit or a refused admission control.
     D4  to_verdict blocks on a configured destination list or the session requirement.
     D8b @gate and the Agent SDK hook refuse an invalid autonomy or tool name as an input block.
-    N-RAISE  a normalized view raised the band (the rationale names the view).
-    N-HOLD   the normaliser held the call at ORANGE (a bound, or input_findings: ask).
-    N-SCAN   the input scan or a destination list blocked on a normalized view.
-    N-COLUMN a row carries an input_normalization value (a column the old tree lacks).
-    SC  the first changed call carries a script under `code` or `script` on a tool other than
-        Bash, and its band is not lower: the script text now scores as the same command in Bash.
-    A D4, D8b or N change in a group also names the later changes in that group (knock-on state).
-Never allowed: N-LOWER, a call whose band is lower in the new tree than in the old one. Rows
-and outcomes are aligned by call. Reported apart: LOWER-KNOCK, a call whose band is lower only
-after the first changed call of its group, when that first changed call is held or blocked in
-the new tree. It passes only when named in --allow.
-    LOWER-KNOCK-BUDGET  the same, each lowered call's old row a budget refusal (a call that no
-        longer runs no longer spends its reservation).
-    DRIFT-FEED  an otherwise unnamed group whose first changed call follows a call refused at the
-        scan or a destination list, with no band lower: the refused call now feeds drift.
+    N-RAISE, N-HOLD, N-SCAN  a normalized view raised, held (a bound, input_findings: ask) or
+        blocked the call. N-COLUMN a row carries input_normalization.
+    SC  the first changed call carries a script under `code` or `script` (not Bash), no band
+        lower: the script text now scores as the same command in Bash.
+    A D4, D8b or N change in a group also names its later changes (knock-on state).
+Never allowed: N-LOWER, a call whose band is lower in the new tree (aligned by call).
+Allowed only when named: LOWER-KNOCK, a lower band only after the first changed call of its
+group, when that call is held or blocked in the new tree.
+    LOWER-KNOCK-BUDGET  the same, each lowered call's old row a budget refusal.
+    DRIFT-FEED  the first changed call follows a call refused at the scan or a destination list,
+        no band lower: the refused call now feeds drift.
     Session state (0.8.0), named by the first changed call (from its rows when its outcome
     is equal), raise only: DRIFT-PERSIST (drift raises where old drift did not: across
     processes, or a counter rule the table used to hide), DRIFT-MAX (table and counter rule
     together), DRIFT-LONG-SESSION, REFUSAL-HOLD, REFUSAL-HOLD-PRINCIPAL, STATE-UNVERIFIED.
     STATE-COLUMN a row carries session_state; STATE-SESSION-ID a refusal row only gains its
     session id; NEW-KEY-HASH config_hash differs where the policy sets a new key.
-`--per-process` runs each group as one `fivedrisk claude-hook` process per call, on one log.
-`--normalize-off` runs the new tree with `normalize_input: false` on every policy and makes
-that one key hash-neutral, so the comparison sees only what the switch changes in a verdict.
+`--per-process`: one `fivedrisk claude-hook` process per call, one log per group.
+`--normalize-off`: the new tree with `normalize_input: false`, that key hash-neutral.
 Exit 0 when every difference is allowed, 1 otherwise.
 """
 
@@ -357,15 +350,21 @@ def run_cli(tree: Path, work: Path, groups: list[dict], limit: int, off: bool = 
     return out
 
 
+def _process_policy(tree: Path, work: Path, setup: str, mode: str) -> str | None:
+    """setup: the group's policy; plugin: each tree's shipped plugin policy; none: no policy,
+    as a default plugin install runs the hook."""
+    if mode == "plugin":
+        return str(tree / "fivedrisk-plugin" / "policy.yaml")
+    return None if mode == "none" else _setup_policy(work, setup)
+
+
 def run_per_process(tree: Path, work: Path, groups: list[dict], limit: int,
-                    off: bool = False, plugin: bool = False) -> dict:
-    """Each group as one `fivedrisk claude-hook` process per call, all on one log; with
-    `plugin`, under each tree's own shipped plugin policy."""
+                    off: bool = False, mode: str = "setup") -> dict:
+    """Each group as one `fivedrisk claude-hook` process per call, all on one log."""
     out = {}
     for g, group in enumerate(groups[:limit]):
         db, outcomes, counts = work / f"proc-{g}.db", [], []
-        policy = (str(tree / "fivedrisk-plugin" / "policy.yaml") if plugin
-                  else _setup_policy(work, group["setup"]))
+        policy = _process_policy(tree, work, group["setup"], mode)
         for call in group["calls"]:
             payload = {"tool_name": call["tool"], "tool_input": call["input"],
                        "session_id": call["session"]}
@@ -410,8 +409,9 @@ def cmd_run(args: argparse.Namespace) -> None:
         for name, text in POLICY_YAML.items():
             (work / f"{name}.yaml").write_text(text)
         if args.per_process:
+            mode = "plugin" if args.plugin_policy else "none" if args.no_policy else "setup"
             results.update(run_per_process(tree, work, groups, args.groups, args.normalize_off,
-                                           args.plugin_policy))
+                                           mode))
         else:
             for g, group in enumerate(groups):
                 for surface in IN_PROCESS:
@@ -755,7 +755,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
             out = Path(tmp) / f"{side}.json"
             off = ["--normalize-off"] if args.normalize_off and side == "new" else []
             off += ["--per-process", "--groups", str(args.groups)] if args.per_process else []
-            off += ["--plugin-policy"] if args.plugin_policy else []
+            off += [f for f in ("--plugin-policy", "--no-policy") if getattr(args, f[2:].replace(
+                "-", "_"))]
             subprocess.run([sys.executable, "-I", __file__, "run", "--tree", tree, "--seed",
                             str(args.seed), "--n", str(args.n), "--cli-n", str(args.cli_n),
                             "--out", str(out), *off], check=True)
@@ -784,7 +785,7 @@ def main() -> int:
         for flag, default in (("--seed", 20261128), ("--n", 2400), ("--cli-n", 300),
                               ("--groups", 10 ** 6)):  # --groups: for --per-process
             p.add_argument(flag, type=int, default=default)
-        for flag in ("--normalize-off", "--per-process", "--plugin-policy"):
+        for flag in ("--normalize-off", "--per-process", "--plugin-policy", "--no-policy"):
             p.add_argument(flag, action="store_true")
     sub.choices["compare"].add_argument("--allow", default="")
     args = parser.parse_args()

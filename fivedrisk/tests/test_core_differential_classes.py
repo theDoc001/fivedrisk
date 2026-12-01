@@ -145,3 +145,11 @@ def test_a_hash_change_from_a_new_policy_key_is_named_only_for_that_setup():
 
 def test_the_plugin_policy_mode_sets_a_new_key():
     assert "plugin" in _tool().NEW_KEY_SETUPS
+
+
+def test_the_per_process_mode_can_run_with_no_policy(tmp_path):
+    tool = _tool()
+    assert tool._process_policy(tmp_path, tmp_path, "floors", "none") is None
+    assert tool._process_policy(tmp_path, tmp_path, "floors", "setup").endswith("floors.yaml")
+    assert tool._process_policy(tmp_path, tmp_path, "floors", "plugin").endswith(
+        "fivedrisk-plugin/policy.yaml")
