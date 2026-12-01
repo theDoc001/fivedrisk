@@ -5,7 +5,7 @@ All notable changes to **fivedrisk** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
-## [0.8.0] - 2026-11-29
+## [0.8.0] - 2026-12-01
 
 One release carries everything built after 0.7.2. 0.7.3 was prepared and never released; its
 changes are part of 0.8.0.
@@ -24,7 +24,7 @@ call's own score is low. Under a preset where more than one drift rule applies, 
 is newly held earlier in a session can change which drift rule fires. A later call can then
 be held for approval where 0.7.2 refused it outright. It is never allowed.
 Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK
-hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a
+hook, `to_verdict` and `fivedrisk claude-hook`, a session id continues across processes and restarts, and a
 reused id continues its session. The Claude Code plugin runs `fivedrisk claude-hook` once
 per call, and that command starts each call with empty drift state when the policy does not
 set `drift_memory`, as in 0.7.2. A default plugin install passes no policy, so it gets this.
@@ -108,7 +108,8 @@ machine; the script prints which clause failed.
   empty on each call. Unset, `fivedrisk claude-hook` (the command the Claude Code plugin
   runs once per call) uses `call` and every other surface `session`. A default plugin
   install passes no policy, so it gets `call`; to opt in, pass a policy that sets
-  `drift_memory: session` in `FIVEDRISK_POLICY_PATH`.
+  `drift_memory: session` in `FIVEDRISK_POLICY_PATH`. Setting either value changes the policy's
+  `config_hash`; leaving the key unset does not.
 - Fixed: while the audit log is on its fallback (the configured file could not be
   opened), every call with a session id is held at ORANGE or above, reason
   `audit_log_fallback`.

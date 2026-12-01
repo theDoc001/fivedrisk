@@ -397,7 +397,7 @@ def test_readme_describes_the_principal_scope_and_its_limits(readme):
 
 UPGRADE_NOTE = (
     "Session drift now keeps its state in the audit log. On `@gate`, the gateway, the Agent SDK "
-    "hook, `to_verdict` and the CLI, a session id continues across processes and restarts, and a "
+    "hook, `to_verdict` and `fivedrisk claude-hook`, a session id continues across processes and restarts, and a "
     "reused id continues its session. The Claude Code plugin runs `fivedrisk claude-hook` once "
     "per call, and that command starts each call with empty drift state when the policy does "
     "not set `drift_memory`, as in 0.7.2. A default plugin install passes no policy, so it gets "
