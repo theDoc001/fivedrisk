@@ -64,9 +64,10 @@ confidential content. Confirm the extracted facts before generating runtime poli
 For manual hook installation, review `manual/README.md` inside the manual ZIP or the
 [manual integration guide](https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin/manual).
 The source directory contains that manual integration; do not upload the whole directory
-to a public-directory portal. A Claude Code marketplace catalog for this plugin, when
-one is published, is the file `.claude-plugin/marketplace.json` at the repository root,
-pinned to a release tag. Set `FIVEDRISK_PYTHON` and `FIVEDRISK_AUDIT_PATH` before you
+to a public-directory portal. To install from the Claude Code
+marketplace catalog, which is the file `.claude-plugin/marketplace.json` at the repository
+root, pinned to a release tag, run `/plugin marketplace add theDoc001/fivedrisk` and then
+`/plugin install fivedrisk@fivedrisk`. Set `FIVEDRISK_PYTHON` and `FIVEDRISK_AUDIT_PATH` before you
 enable the plugin: with either one unset, the hooks block every tool call. Run
 `/plugin disable fivedrisk` to turn the plugin off.
 

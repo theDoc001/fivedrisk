@@ -1,0 +1,26 @@
+{
+  "name": "fivedrisk",
+  "owner": {
+    "name": "Loren",
+    "url": "https://langoni.me"
+  },
+  "metadata": {
+    "description": "Catalog for the fivedrisk Claude Code plugin, pinned to a release tag."
+  },
+  "plugins": [
+    {
+      "name": "fivedrisk",
+      "description": "Set FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH before you enable this plugin: with either one unset, its hooks block every tool call. A deterministic pre-tool hook scores each call on five dimensions: GREEN and YELLOW run, ORANGE asks, RED is denied. Every decision is written to a local SQLite audit log. Not a product or service.",
+      "version": "0.8.0",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/theDoc001/fivedrisk.git",
+        "path": "fivedrisk-plugin",
+        "ref": "v0.8.0",
+        "sha": "3d162088b49e09cf91b877cfbbb35b8efc351d42"
+      },
+      "homepage": "https://github.com/theDoc001/fivedrisk",
+      "license": "Apache-2.0"
+    }
+  ]
+}
