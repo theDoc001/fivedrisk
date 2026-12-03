@@ -148,7 +148,7 @@ def test_a_read_error_blocks_with_one_row_and_holds_the_session(tmp_path, monkey
     real = session_state.read
 
     def broken(*args):
-        raise sqlite3.OperationalError("database is locked")
+        raise sqlite3.OperationalError("disk I/O error")
     monkeypatch.setattr(session_state, "read", broken)
     verdict = to_verdict("Read", {"file_path": "a.txt"}, session_id="err", log=log)
     assert verdict.blocked and verdict.band == "RED" and verdict.error_type == "OperationalError"

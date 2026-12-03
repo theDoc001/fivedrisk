@@ -34,10 +34,12 @@ def _read_input(input_arg: str | None, exit_code: int = 1) -> dict:
     """Read tool input from argument, file, or stdin."""
     if input_arg is None or input_arg == "-":
         raw = sys.stdin.read().strip()
-    elif Path(input_arg).exists():
-        raw = Path(input_arg).read_text().strip()
     else:
-        raw = input_arg
+        try:
+            is_file = Path(input_arg).exists()
+        except OSError:  # a long inline JSON is not a valid file name (Python < 3.13 raises)
+            is_file = False
+        raw = Path(input_arg).read_text().strip() if is_file else input_arg
 
     try:
         return json.loads(raw)

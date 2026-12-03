@@ -157,3 +157,20 @@ def test_the_sdk_hook_returns_a_block_when_the_log_is_locked(tmp_path):
     assert out["decision"] == "block" and "audit log unavailable" in out["reason"]
     assert elapsed < 8.0, elapsed     # one busy timeout (5 s), not two
     assert _rows(db) == []            # the row could not be written
+
+
+def test_busy_log_is_recognised_without_python_311_sqlite_names():
+    """Python 3.10 has no sqlite3.SQLITE_BUSY and no sqlite_errorcode on the exception."""
+    import pathlib
+    import sqlite3
+    import sys
+
+    from fivedrisk import core
+
+    assert "sqlite3.SQLITE_" not in pathlib.Path(core.__file__).read_text()
+    busy = sqlite3.OperationalError("database is locked")
+    if sys.version_info >= (3, 11):
+        busy.sqlite_errorcode = 5
+    assert core._log_is_busy(busy)
+    assert not core._log_is_busy(sqlite3.OperationalError("no such table: decisions"))
+    assert not core._log_is_busy(RuntimeError("database is locked"))

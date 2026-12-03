@@ -110,6 +110,8 @@ machine; the script prints which clause failed.
   install passes no policy, so it gets `call`; to opt in, pass a policy that sets
   `drift_memory: session` in `FIVEDRISK_POLICY_PATH`. Setting either value changes the policy's
   `config_hash`; leaving the key unset does not.
+- Fixed: `fivedrisk score` given a long inline JSON argument failed on Python 3.10 to 3.12,
+  where testing a too-long string as a file name raises. It now reads the argument as JSON.
 - Fixed: while the audit log is on its fallback (the configured file could not be
   opened), every call with a session id is held at ORANGE or above, reason
   `audit_log_fallback`.

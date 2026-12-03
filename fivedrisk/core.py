@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import sys
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional
@@ -75,6 +76,16 @@ def flatten_semantic_review_patterns(
         return ()
     return tuple((pattern, label) for label, label_patterns in patterns.items()
                  for pattern in label_patterns)
+
+
+def _log_is_busy(exc: BaseException) -> bool:
+    """True when SQLite reports the log busy or locked. Works on Python 3.10, which has
+    neither the named constants nor ``sqlite_errorcode`` on the exception."""
+    if not isinstance(exc, sqlite3.OperationalError):
+        return False
+    if sys.version_info >= (3, 11):
+        return getattr(exc, "sqlite_errorcode", 0) & 0xFF in (5, 6)  # SQLITE_BUSY, SQLITE_LOCKED
+    return "locked" in str(exc)
 
 
 @dataclass(frozen=True)
@@ -327,7 +338,7 @@ class _Call:
                         **extra)
 
     def failed(self, exc: BaseException) -> Decision:
-        if getattr(exc, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        if _log_is_busy(exc):
             raise exc  # the log itself is busy: a second write would wait out the timeout again
         return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
                           exc=exc)
