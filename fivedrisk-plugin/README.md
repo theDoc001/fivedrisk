@@ -22,10 +22,10 @@ Open source, Apache-2.0. Not a product or service.
 
 | | Setup skill | Claude Code hooks |
 |---|---|---|
-| Runs | Nothing by itself. Your coding agent follows the playbook and runs the bundled scripts `detect_framework.py`, `verify-install.sh` and `example_gate.py` only when you ask for that step. | `scripts/run_hook.sh` before and after every tool call. It starts the interpreter you name in `FIVEDRISK_PYTHON`, which runs the installed `fivedrisk` package (0.8.x). |
+| Runs | Nothing by itself. Your coding agent follows the playbook. With your approval, Step 1 installs the `fivedrisk` package with `pip` into the interpreter you choose, and later steps run the bundled scripts `detect_framework.py`, `verify-install.sh` and `example_gate.py`. | `scripts/run_hook.sh` before and after every tool call. It starts the interpreter you name in `FIVEDRISK_PYTHON`, which runs the installed `fivedrisk` package (0.8.x). |
 | Reads | The redacted prompt or goals you give it, and the project files you point it at. | The hook input from Claude Code (tool name, tool input, tool output) and, if set, the policy file in `FIVEDRISK_POLICY_PATH`. |
 | Writes | The deployment profile and policy file you approve, in your project. | One row per decision to the SQLite file in `FIVEDRISK_AUDIT_PATH`. The row holds a hash of the tool input, not the input. |
-| Sends | Nothing. Your coding agent's model sees the text you give the skill, as with any prompt. | Nothing. The hooks open no network connection and call no model. |
+| Sends | The Step 1 install contacts the package index you approve. Nothing else. Your coding agent's model sees the text you give the skill, as with any prompt. | Nothing. The hooks open no network connection and call no model. |
 
 If `FIVEDRISK_PYTHON` or `FIVEDRISK_AUDIT_PATH` is unset, or the interpreter fails, the
 hooks block every tool call. Run `/plugin disable fivedrisk` to turn the plugin off.

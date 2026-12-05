@@ -63,7 +63,7 @@ Three things to know before you rely on it:
 An optional observer model can look at held calls. It can escalate one. It can never approve one.
 
 ## What you can show afterwards
-We wrapped three real Python functions with `@gate`, loaded the file above, and called them. Output, unedited:
+We wrapped three real Python functions with `@gate`, loaded the file above, and called them. Output, with each exception shortened to its type, band and reason:
 
 ```
 read_balance   -> balance: 1,204,311.20 EUR
@@ -74,7 +74,7 @@ function bodies that executed: ['read_balance']
 
 The held and the blocked function never ran. Every decision is one row in a local SQLite log: tool, band, the rule that fired, its reason, the policy version, and a hash of the input. The log keeps the hash, not the input, so keep your own record of what was to be paid.
 
-Rows are hash-chained. We verified the chain, changed one row by hand, and verified again:
+Rows are hash-chained. We verified the chain, changed one row by hand, and verified again (two keys that do not bear on the result are left out):
 
 ```
 before: {'ok': True,  'checked': 3, 'first_bad_id': None}
