@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "fivedrisk",
-      "description": "Set FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH before you enable this plugin: with either one unset, its hooks block every tool call. A deterministic pre-tool hook scores each call on five dimensions: GREEN and YELLOW run, ORANGE asks, RED is denied. Every decision is written to a local SQLite audit log. Not a product or service.",
+      "description": "The open policy gate for AI agents. A pre-tool hook checks each Claude Code tool call against your rules before it runs: safe calls run, risky calls ask you, forbidden calls are denied, and every decision is written to a local SQLite log. Set FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH before you enable the plugin: with either one unset, its hooks block every tool call. Open source, Apache-2.0. Not a product or service.",
       "version": "0.8.0",
       "source": {
         "source": "git-subdir",

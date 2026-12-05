@@ -1,7 +1,7 @@
 {
   "name": "fivedrisk",
   "version": "0.8.0",
-  "description": "Deployment-specific 5D risk profiling, setup, verification, and recovery guidance for AI-agent action governance.",
+  "description": "Set up a policy gate in front of an AI agent's tool calls: profile the deployment, draft the rules, wire a runtime adapter, and verify that safe calls run, risky calls are held and forbidden calls stop.",
   "author": {
     "name": "Loren Angoni",
     "url": "https://github.com/theDoc001"
@@ -9,7 +9,7 @@
   "homepage": "https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin",
   "repository": "https://github.com/theDoc001/fivedrisk",
   "license": "Apache-2.0",
-  "keywords": ["ai-agents", "risk-governance", "security", "guardrails"],
+  "keywords": ["ai-agents", "agent-security", "ai-governance", "runtime-governance", "guardrails"],
   "skills": "./skills/",
   "extensions": {
     "com.openai": {
@@ -18,15 +18,15 @@
   },
   "interface": {
     "displayName": "fivedrisk",
-    "shortDescription": "5D risk setup consultant",
-    "longDescription": "An advisory deployment consultant: profile an agent's likely actions from a redacted system prompt or goals, compare deterministic and optional observer designs, configure supported runtime adapters, and verify fail-closed behavior. Installing this skill alone does not enforce an action policy.",
+    "shortDescription": "Policy gate for AI agents",
+    "longDescription": "Agent runtime security and governance. The setup skill profiles an agent's likely actions from a redacted system prompt or its goals, drafts a policy you can review, configures a supported runtime adapter, and verifies that safe calls run, risky calls are held and forbidden calls stop, with every decision logged. The skill itself is advisory: installing it alone does not enforce an action policy. Open source, Apache-2.0. Not a product or service.",
     "developerName": "Loren Angoni",
     "category": "Developer Tools",
     "capabilities": ["Advisory", "Configuration", "Verification"],
     "websiteURL": "https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin",
     "supportURL": "https://github.com/theDoc001/fivedrisk/issues",
     "defaultPrompt": [
-      "Help me design and verify a 5D risk profile for my AI agent.",
+      "Help me put a policy gate in front of my AI agent's tool calls.",
       "Review my agent's redacted system prompt and propose a 5D deployment profile.",
       "Compare deterministic 5D with an observer LLM or TypeSafe Jev for my agent."
     ],

@@ -1,6 +1,6 @@
 {
   "name": "fivedrisk",
-  "description": "5D Risk Governance Engine for Claude Code. A deterministic all-tool PreToolUse hook scores each call on 5 dimensions (Data, Tool, Reversibility, External, Autonomy): GREEN/YELLOW allow, ORANGE emits Claude's structured ask decision, and RED denies. An all-tool PostToolUse hook scans output aliases for leakage/injection-echo. Every decision is logged to a local SQLite audit trail. No LLM in the decision path. Hooks require an explicit verified FIVEDRISK_PYTHON; custom policies use FIVEDRISK_POLICY_PATH.",
+  "description": "The open policy gate for AI agents, for Claude Code. A pre-tool hook checks each tool call against your rules before it runs: safe calls run, risky calls return Claude Code's structured ask decision, which shows its approval prompt, and forbidden calls are denied. A post-tool hook scans tool output for leaked secrets and echoed injections. Every decision is written to a local SQLite log. No model sits in the decision. The hooks need FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH; a custom policy uses FIVEDRISK_POLICY_PATH.",
   "version": "0.8.0",
   "author": {
     "name": "Loren",

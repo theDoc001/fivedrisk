@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fivedrisk"
 version = "0.8.0"
-description = "Per-action AI agent risk scoring and governance: 5-dimension scoring, HITL enforcement, Markov drift detection, injection scanning, and auditable decision logs."
+description = "The open policy gate for AI agents. Checks each agent tool call against your rules before it runs: safe calls run, risky calls are held, forbidden calls stop, and every decision is logged."
 readme = { file = "fivedrisk/README.md", content-type = "text/markdown" }
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
@@ -13,7 +13,8 @@ authors = [
     { name = "Loren Angoni" }
 ]
 keywords = [
-    "ai-safety", "ai-governance", "agent-safety", "llm-safety",
+    "ai-agents", "agent-security", "ai-governance", "runtime-governance",
+    "guardrails", "human-in-the-loop", "ai-safety", "agent-safety",
     "prompt-injection", "hitl", "risk-scoring", "audit-log",
     "markov-drift", "owasp", "langgraph", "claude", "anthropic"
 ]

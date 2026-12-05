@@ -1,11 +1,34 @@
-# fivedrisk - 5D Risk Governance Plugin
+# fivedrisk: the open policy gate for AI agents
 
-A deployment consultant for per-action AI-agent risk governance. Start with a redacted
-system prompt or a description of the agent's goals and likely actions. The skill helps
-you confirm deployment facts, design a five-dimensional risk profile, compare deterministic-only governance
-with observer-LLM or TypeSafe Jev designs, configure a supported runtime adapter, and
-verify the real execution boundary. The profile is not runtime configuration, and no
-observer runtime is bundled.
+Agent runtime security and governance. An agent with tools can move money, change data
+and touch infrastructure, and a prompt does not stop a call. fivedrisk checks each tool
+call against your rules before it runs: safe calls run, risky calls are held, forbidden
+calls stop, and every decision is logged with the rule that made it.
+
+This folder holds two things:
+
+- **The setup skill.** Start with a redacted system prompt or a description of the
+  agent's goals and likely actions. The skill helps you confirm deployment facts, design
+  a five-dimensional risk profile, compare deterministic-only governance with
+  observer-LLM or TypeSafe Jev designs, configure a supported runtime adapter, and verify
+  the real execution boundary. The profile is not runtime configuration, and no observer
+  runtime is bundled.
+- **The Claude Code hooks.** A pre-tool hook and a post-tool hook that put the gate in
+  front of Claude Code's own tool calls.
+
+Open source, Apache-2.0. Not a product or service.
+
+## What this plugin runs, writes and sends
+
+| | Setup skill | Claude Code hooks |
+|---|---|---|
+| Runs | Nothing by itself. Your coding agent follows the playbook and runs the bundled scripts `detect_framework.py`, `verify-install.sh` and `example_gate.py` only when you ask for that step. | `scripts/run_hook.sh` before and after every tool call. It starts the interpreter you name in `FIVEDRISK_PYTHON`, which runs the installed `fivedrisk` package (0.8.x). |
+| Reads | The redacted prompt or goals you give it, and the project files you point it at. | The hook input from Claude Code (tool name, tool input, tool output) and, if set, the policy file in `FIVEDRISK_POLICY_PATH`. |
+| Writes | The deployment profile and policy file you approve, in your project. | One row per decision to the SQLite file in `FIVEDRISK_AUDIT_PATH`. The row holds a hash of the tool input, not the input. |
+| Sends | Nothing. Your coding agent's model sees the text you give the skill, as with any prompt. | Nothing. The hooks open no network connection and call no model. |
+
+If `FIVEDRISK_PYTHON` or `FIVEDRISK_AUDIT_PATH` is unset, or the interpreter fails, the
+hooks block every tool call. Run `/plugin disable fivedrisk` to turn the plugin off.
 
 The plugin manifest version follows the bundled package/repository release. The
 setup skill has its own independently managed artifact version.

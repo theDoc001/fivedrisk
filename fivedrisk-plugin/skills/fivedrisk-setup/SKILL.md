@@ -1,38 +1,107 @@
 ---
 name: fivedrisk-setup
 description: >
-  Production-harden an AI agent's tool calls with an open, deterministic-first
-  governance policy. Use when hardening an agent that can move money, touch data,
-  change infrastructure, or act on identities: turn its redacted system prompt or
-  goals into a reviewable 5D policy, enforce deterministic red lines that block
-  before execution, route ambiguous actions through an optional two-tier observer
-  cascade (typed TypeSafe Jev judgments, then a general LLM) that can only escalate,
-  and hold high-consequence actions for human approval. Covers profiling, policy
-  authoring, adapter wiring, permit/hold/block verification, and recovery.
+  Put a policy gate in front of an AI agent's tool calls: safe calls run, risky calls
+  are held for a person, forbidden calls stop, and every decision is logged with the
+  rule that made it. Use when an agent can move money, change data, touch infrastructure
+  or act on identities and must go to production. The skill profiles the deployment,
+  drafts a reviewable policy, wires a supported runtime adapter and verifies run, hold
+  and block.
 license: Apache-2.0
 metadata:
   version: 0.8.0
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
-# fivedrisk setup skill
+# Govern runtime, govern risk.
 
-For AI engineers and coding agents taking an agent to production where its actions have
-consequences.
+**The open policy gate for AI agents.** Your agents can do the job. The risk is the one action that ends up in the annual report: a payment to the wrong account, a wiped production database, a client email that should never have gone out.
 
-The skill turns what your agent is for into an open policy, then puts that policy in
-front of every tool call. Three layers, in a fixed order:
+This skill puts a gate in front of your agent's tool calls. Each call that passes through it is checked against your rules, before it runs. Calls your rules allow run. Risky ones are held. The gate forbids what must never happen. When someone asks why a payment was held, you show which rule decided and under which policy version.
 
-1. **Red lines.** Deterministic. A declared prohibition blocks before execution, and no
-   model can talk it down.
-2. **Observer tiers, optional.** A typed Jev judgment first, a general LLM for what is
-   still ambiguous. Observers escalate; they never approve.
-3. **Human approval.** High-consequence actions wait for a person. With no real approval
-   channel, the action blocks.
+For example: `send_payment(to="new-vendor", amount=48000)` is held. `send_email` to an address outside your firm is held. `delete_backups(env="prod")` stops. `read_balance(account="ops-eur")` runs.
 
-The tradeoff: each observer tier adds latency and inference cost, and its thresholds mean
-nothing until you calibrate them on your own cases. Deterministic-only is the cheap,
-boring default, and often the right one.
+## Why you need it
+An agent with tools can move money, change data and touch infrastructure. A prompt is not a control: text the agent reads can redirect it, and nothing in a prompt stops a call. On the public record:
+- An AI coding agent reportedly wiped a production database during a code freeze ([Fortune, 2025-07-23](https://fortune.com/2025/07/23/ai-coding-tool-replit-wiped-database-called-it-a-catastrophic-failure/)).
+- A coding agent reportedly made changes that disrupted a cloud service for 13 hours; the vendor says user error ([The Register, 2026-02-20](https://www.theregister.com/2026/02/20/amazon_denies_kiro_agentic_ai_behind_outage/)).
+
+## How it decides
+The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.0.
+
+```yaml
+tool_defaults:
+  read_balance: {tool_privilege: 0, reversibility: 0, external_impact: 0}
+floor:
+  - id: no-backup-deletion
+    tools: {mode: block, values: [delete_backups]}
+    band: RED
+    reason: an agent never deletes backups
+  - id: five-figure-payment
+    tools: {mode: block, values: [send_payment]}
+    value_match: {field: amount, kind: regex, values: ['^[0-9]{5,}']}
+    band: ORANGE
+    reason: a five-figure payment needs a second person
+  - id: email-outside-the-firm
+    tools: {mode: block, values: [send_email]}
+    value_match: {field: to, kind: regex, mode: allow, values: ['@yourfirm\.example$']}
+    band: ORANGE
+    reason: mail to an outside address needs a second person
+  - id: unlisted-tool
+    tools: {mode: allow, values: [read_balance, send_payment, send_email, delete_backups]}
+    band: ORANGE
+    reason: a tool this policy does not list is held
+```
+
+RED blocks before execution. ORANGE is held: Claude Code shows its own approval prompt, and other adapters block the call and report it, so your host routes the review. A call that hits no rule is scored in code from the risk baseline you give each tool. The docs cover the scoring and its thresholds.
+
+Three things to know before you rely on it:
+- **Unlisted tools.** Without the last rule, a tool the policy does not describe scores zero and runs. With it, that tool is held.
+- **Value rules are patterns, not numeric comparisons.** The payment rule matches an amount that starts with five or more digits. An amount sent as text with a separator, such as 48,000.00, does not match.
+- **Errors.** If the input is invalid or the engine errors, the call blocks.
+
+An optional observer model can look at held calls. It can escalate one. It can never approve one.
+
+## What you can show afterwards
+We wrapped three real Python functions with `@gate`, loaded the file above, and called them. Output, unedited:
+
+```
+read_balance   -> balance: 1,204,311.20 EUR
+send_payment   -> BandBlockError: ORANGE [a five-figure payment needs a second person]
+delete_backups -> BandBlockError: RED [an agent never deletes backups]
+function bodies that executed: ['read_balance']
+```
+
+The held and the blocked function never ran. Every decision is one row in a local SQLite log: tool, band, the rule that fired, its reason, the policy version, and a hash of the input. The log keeps the hash, not the input, so keep your own record of what was to be paid.
+
+Rows are hash-chained. We verified the chain, changed one row by hand, and verified again:
+
+```
+before: {'ok': True,  'checked': 3, 'first_bad_id': None}
+after:  {'ok': False, 'checked': 1, 'first_bad_id': 2,
+         'reason': 'record_hash does not recompute ...'}
+```
+
+The check stops at the first bad row, which is why it reports 1 row checked.
+
+That is evidence, not proof: anything that can write the file can rewrite the whole chain. For a copy the host cannot touch, set `event_path` and the gate writes one JSON line per decision (tool, band, reason, policy version, and the five risk scores: data sensitivity, tool privilege, reversibility, external impact, autonomy) for your SIEM to collect.
+
+## Where it runs
+Any Python function through the `@gate` decorator. Adapters for CrewAI, the OpenAI Agents SDK, Google ADK, Pydantic AI (MCP tools), Microsoft Agent Framework, LangGraph and the Claude Agent SDK. Claude Code hooks. A JSON-lines gateway for other languages.
+
+The run above is the decorator, live. The framework adapters are tested against local fakes, not against each live framework. So the skill's last step repeats that run on your own setup: one harmless allowed call and one simulated denied call through your real adapter, both checked in the log. A tool path that does not pass through the gate, such as a raw shell or another MCP server, is not covered. That stays with you.
+
+Overhead of `@gate` with the log write: 0.57 ms median, 3.0 ms at p99, on one Apple silicon machine (CPython 3.14, 2026-11-29, script in the repo).
+
+## What the skill does
+1. Reads what your agent is for, from a system prompt you redact or a description of its goals. Your coding agent's model sees that text. The gate itself sends nothing.
+2. Drafts a deployment profile and a policy file, and asks you to confirm each inferred fact before it becomes policy.
+3. Wires the gate into your adapter, in front of the tool calls.
+4. Tests it on your setup: one call that runs, one that is held or blocked, and the rows in the log.
+
+Installing the skill alone enforces nothing. The runtime is the Python package `fivedrisk`, version 0.8.x (one dependency, PyYAML). Step 1 below installs it into the interpreter you choose. Source and docs: [github.com/theDoc001/fivedrisk](https://github.com/theDoc001/fivedrisk). Open source, Apache-2.0. Not a product or service.
+
+## Playbook for the agent that runs this skill
 
 Use this playbook as a deployment consultant first and an installer second. It creates a
 reviewable deployment profile for the actual agent, then guides the operator in placing
