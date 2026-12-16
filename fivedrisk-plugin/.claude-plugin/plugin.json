@@ -1,0 +1,14 @@
+{
+  "name": "fivedrisk",
+  "description": "The open policy gate for AI agents, for Claude Code. A pre-tool hook checks each tool call against your rules before it runs: safe calls run, risky calls return Claude Code's structured ask decision, which shows its approval prompt, and forbidden calls are denied. A post-tool hook scans tool output for leaked secrets and echoed injections. Every decision is written to a local SQLite log. No model sits in the decision. The hooks need FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH; a custom policy uses FIVEDRISK_POLICY_PATH.",
+  "version": "0.8.0",
+  "author": {
+    "name": "Loren",
+    "url": "https://langoni.me"
+  },
+  "homepage": "https://github.com/theDoc001/fivedrisk",
+  "license": "Apache-2.0",
+  "documentationUrl": "https://github.com/theDoc001/fivedrisk/tree/main/fivedrisk-plugin",
+  "supportUrl": "https://github.com/theDoc001/fivedrisk/issues",
+  "icon": "./assets/icon.svg"
+}

@@ -1,0 +1,87 @@
+# 5D Risk Governance Engine: Plugin Starter Policy
+# Default 3-band outcomes (GREEN / ORANGE / RED).
+# YELLOW-range scores fold into GREEN unless the operator opts into 4-band mode.
+# Starter template only: the bundled hook does not load this file automatically.
+# Copy it to an operator-owned path, validate it, and pass that path with --policy.
+
+version: "0.1.0"
+enable_yellow_band: false  # set true only when the operator chooses 4-band mode
+
+# Normalized score thresholds. yellow_score emits YELLOW only in 4-band mode.
+bands:
+  yellow_score: 1.0    # Moderate risk
+  orange_score: 1.8    # High risk, mandatory approval
+  red_score: 2.5       # Critical, deny by default
+
+# Single-axis spike thresholds
+thresholds:
+  red_threshold: 4         # any dim >= this → RED
+  orange_threshold: 3      # any dim >= this → ORANGE
+
+weights:
+  # Low-20: aligned to the library DEFAULT_WEIGHTS (policy.py) so the plugin bands
+  # match what the docs describe. Previously DS/TP were swapped (DS 1.0 / TP 1.2)
+  # and EI was 1.0, with no rationale, so a deployer got different scores than the lib.
+  data_sensitivity: 1.2    # DS: highest weight
+  tool_privilege: 1.0      # TP: privilege escalation
+  reversibility: 1.5       # R: irreversible is always worse
+  external_impact: 0.8     # EI: external blast radius
+  autonomy_context: 0.8    # AC: oversight modifies, doesn't dominate
+
+# Tool classification baselines
+tool_defaults:
+  Read:
+    tool_privilege: 0
+    reversibility: 0
+    external_impact: 0
+  Glob:
+    tool_privilege: 0
+    reversibility: 0
+    external_impact: 0
+  Grep:
+    tool_privilege: 0
+    reversibility: 0
+    external_impact: 0
+  Edit:
+    tool_privilege: 1
+    reversibility: 1
+    external_impact: 0
+  Write:
+    tool_privilege: 1
+    reversibility: 1
+    external_impact: 0
+  Bash:
+    tool_privilege: 2
+    reversibility: 2
+    external_impact: 1
+  WebFetch:
+    tool_privilege: 1
+    reversibility: 0
+    external_impact: 1
+  WebSearch:
+    tool_privilege: 0
+    reversibility: 0
+    external_impact: 0
+
+# Bash command-specific overrides (regex patterns)
+bash_overrides:
+  "rm -rf":
+    tool_privilege: 4
+    reversibility: 4
+  "docker":
+    tool_privilege: 3
+    reversibility: 2
+  "git push --force":
+    tool_privilege: 3
+    reversibility: 4
+  "curl.*POST":
+    tool_privilege: 2
+    external_impact: 3
+  "pip install":
+    tool_privilege: 2
+    reversibility: 1
+
+# Session drift starts empty on each call, as in 0.7.2, where each plugin call was a new
+# process. The hook command does this anyway when a policy does not set the key. Set
+# `session` to keep drift across calls; its rules are not yet tuned for that.
+drift_memory: call

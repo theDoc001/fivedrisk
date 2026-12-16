@@ -1,0 +1,21 @@
+tool_defaults:
+  read_balance: {tool_privilege: 0, reversibility: 0, external_impact: 0}
+floor:
+  - id: no-backup-deletion
+    tools: {mode: block, values: [delete_backups]}
+    band: RED
+    reason: an agent never deletes backups
+  - id: five-figure-payment
+    tools: {mode: block, values: [send_payment]}
+    value_match: {field: amount, kind: regex, values: ['^[0-9]{5,}']}
+    band: ORANGE
+    reason: a five-figure payment needs a second person
+  - id: email-outside-the-firm
+    tools: {mode: block, values: [send_email]}
+    value_match: {field: to, kind: regex, mode: allow, values: ['@yourfirm\.example$']}
+    band: ORANGE
+    reason: mail to an outside address needs a second person
+  - id: unlisted-tool
+    tools: {mode: allow, values: [read_balance, send_payment, send_email, delete_backups]}
+    band: ORANGE
+    reason: a tool this policy does not list is held

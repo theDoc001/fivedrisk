@@ -1,0 +1,27 @@
+# fivedrisk — DIRECT TEST TOOL VERSIONS (NOT A COMPLETE LOCK).
+#
+# WHY THIS FILE EXISTS
+# --------------------
+# A test count needs recorded direct tool versions. This file supplies those versions,
+# but it is not hash-locked and does not enumerate transitive dependencies. It improves
+# repeatability without claiming bit-for-bit environment reproduction.
+#
+# THIS IS NOT WHAT THE LIBRARY REQUIRES OF ITS USERS
+# --------------------------------------------------
+# Runtime requirements live in `pyproject.toml` and stay LOOSE on purpose. Hard-pinning
+# a published library's dependencies exports our choices to every downstream install
+# and breaks anyone who needs a different version. Do not move these into pyproject.
+#
+# WHAT IS AND IS NOT HERE
+# -----------------------
+# The test suite imports exactly two third-party names: `pytest` and `yaml`. Everything
+# else in the working venv (langgraph, twine, keyring, build, httpx) is either an
+# optional extra or publishing tooling, and neither belongs in a test pin.
+#
+# VERIFIED before this file was written: the direct set below produced a full green run.
+#
+#   ./.venv/bin/python -m pip install -r requirements-dev.txt
+#   PYTHONPATH=. ./.venv/bin/python -m pytest fivedrisk/tests -q -p no:randomly
+
+pytest==9.0.3
+PyYAML==6.0.3             # also a runtime dep, declared LOOSELY in pyproject (correct)

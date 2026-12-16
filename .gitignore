@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+
+# Env
+.env
+.env.*
+*.env
+
+# Virtual envs — any name, no exceptions, all live at ~/.venvs/<name>/
+.venv/
+venv/
+env/
+*venv*/
+.*-venv/
+
+# Local agent and editor configuration. Machine-specific absolute paths.
+# Never committed. Added 2026-07-26.
+.claude/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+
+# Local dev
+*.log
+BUG_TRACKING.md
+# Local-only working notes / private scratch (never ships to the public repo)
+systems/
+private/
+RELEASE_NOTES.md
+
+# Runtime artifacts (decision logs, benchmark DBs, backups)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.db.*
+*.bak
+
+# sync-client duplicate files
+* 2.*
+* 2
+
+# Calibration data stays private until the corresponding comparison report ships
+benchmarks/aiid-reconstructions.yaml
+.pytest_cache/
