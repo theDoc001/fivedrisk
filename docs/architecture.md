@@ -74,5 +74,5 @@ fivedrisk/
 ├── benchmarks.py    # 39-case offline benchmark harness
 └── tests/           # regression and acceptance suite
 
-clients/typescript/  # fivedrisk-gateway npm package (Vercel AI SDK + Genkit)
+clients/typescript/  # fivedrisk-gateway client (Vercel AI SDK + Genkit)
 ```

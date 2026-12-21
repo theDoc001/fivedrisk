@@ -13,7 +13,7 @@ function emitRaw(s) {
   process.stdout.write(s + "\n");
 }
 
-const handshake = { ready: true, protocol_version: 1, engine: "fivedrisk", engine_version: "0.8.0" };
+const handshake = { ready: true, protocol_version: 1, engine: "fivedrisk", engine_version: "0.8.1" };
 function scored(id, band, rationale, overrides = {}) {
   return {
     id,

@@ -115,7 +115,7 @@ print(ran)
 print(DecisionLog("decisions.db").verify_chain())
 ```
 
-Verified on fivedrisk 0.8.0:
+Verified on fivedrisk 0.8.1:
 
 | Command | Band | What `@gate` does |
 |---|---|---|
@@ -226,12 +226,12 @@ How to get the best result:
 - **Run the last step on your real adapter.** The framework adapters are tested against local fakes, so the skill repeats the run on your setup: one harmless allowed call and one simulated denied call, both checked in the log.
 - **Ask for it by name:** "Use fivedrisk-setup to design a 5D risk profile for my agent."
 
-What it does not do. Installing the skill alone enforces nothing. It does not install the Python runtime or activate a hook in the agent's execution path. A supported runtime adapter must sit on the actual execution path. No observer runtime is bundled. Its scripts need a POSIX environment with Bash; native Windows without WSL is not supported in 0.8.0.
+What it does not do. Installing the skill alone enforces nothing. It does not install the Python runtime or activate a hook in the agent's execution path. A supported runtime adapter must sit on the actual execution path. No observer runtime is bundled. Its scripts need a POSIX environment with Bash; native Windows without WSL is not supported in 0.8.x.
 
 Install it with the [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.8.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.8.1 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
@@ -287,7 +287,7 @@ Where it has been mapped. The ratings below are the ones the mapping files state
 | LangGraph | `fivedrisk_gate_node`, `route_by_band` |
 | Claude Agent SDK | `fivedrisk_pre_tool`, `fivedrisk_post_tool` |
 | Claude Code | `python3 -I -m fivedrisk._bootstrap claude-hook` |
-| Vercel AI SDK, Genkit (Node/TS) | `guardVercelTool`, `guardGenkitTool` in `fivedrisk-gateway` |
+| Vercel AI SDK, Genkit (Node/TS) | `guardVercelTool`, `guardGenkitTool` in the `fivedrisk-gateway` client (packed from `clients/typescript`; not on the npm registry) |
 | Node, Go, Rust and other hosts | `python3 -I -m fivedrisk._bootstrap gateway stdio` (JSON-lines) |
 
 The framework adapters are built against the frameworks' documented APIs and tested with local fakes, not against each live framework. Pin the framework version and prove that a harmless RED call cannot execute before you rely on one.
@@ -302,7 +302,7 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 - **The injection scanner is a fixed regex list.** It matches known phrasings only; a reworded or translated instruction passes. It does not decode base64 or hex in ordinary text. No detection rate is measured.
 - **Session drift is not sequence detection.** It does not follow data from one call to the next and does not look at order. No detection rate for sequence attacks is measured or claimed.
 - **Drift is not tuned for the Claude Code plugin in `session` mode.** In our tests one `docker` command made most later calls in a coding session ask. The plugin default is `call`.
-- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.8.0`, if you embed it.
+- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.8.1`, if you embed it.
 
 ## Documentation
 

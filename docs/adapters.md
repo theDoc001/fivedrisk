@@ -17,7 +17,7 @@ closed. Copy-paste wiring: [`references/adapters.md`](../fivedrisk-plugin/skills
 | **Microsoft Agent Framework** | Function-invocation middleware (short-circuit) | `make_ms_agent_framework_middleware` |
 | **LangGraph** | Gate node in front of tool-executing nodes | `fivedrisk_gate_node`, `route_by_band` |
 | **Anthropic Claude Agent SDK** | PreToolUse / PostToolUse hooks | `fivedrisk_pre_tool`, `fivedrisk_post_tool` |
-| **Vercel AI SDK / Genkit** (Node/TS) | `npm i fivedrisk-gateway`; guard your tools | `guardVercelTool`, `guardGenkitTool` |
+| **Vercel AI SDK / Genkit** (Node/TS) | `fivedrisk-gateway` client, packed from `clients/typescript` (not on the npm registry); guard your tools | `guardVercelTool`, `guardGenkitTool` |
 | **Any Python function** | `@gate` decorator, sync or async | `fivedrisk.hooks.gate` |
 
 **Implementation surfaces**: where you run it, independent of framework.
@@ -33,7 +33,7 @@ Install the advisory setup skill directly from this public repository with the
 [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.8.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.8.1 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```

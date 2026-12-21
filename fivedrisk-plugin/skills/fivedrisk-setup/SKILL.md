@@ -9,7 +9,7 @@ description: >
   and block.
 license: Apache-2.0
 metadata:
-  version: 0.8.0
+  version: 0.8.1
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
@@ -27,7 +27,7 @@ An agent with tools can move money, change data and touch infrastructure. A prom
 - A coding agent reportedly made changes that disrupted a cloud service for 13 hours; the vendor says user error ([The Register, 2026-02-20](https://www.theregister.com/2026/02/20/amazon_denies_kiro_agentic_ai_behind_outage/)).
 
 ## How it decides
-The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.0.
+The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.1.
 
 ```yaml
 tool_defaults:
@@ -262,7 +262,7 @@ the tool-execution path protects nothing.
 | **Microsoft Agent Framework** | `make_ms_agent_framework_middleware` | construct with `policy=policy, log=audit_log` |
 | **LangGraph** | `fivedrisk_gate_node` | bind `policy` and `log` with `functools.partial` |
 | **Claude Code** | separate manual integration | reviewed host-specific guide, not included in the public artifact |
-| **Vercel AI SDK / Genkit** (Node) | `fivedrisk-gateway` npm pkg | `guardVercelTool` / `guardGenkitTool` |
+| **Vercel AI SDK / Genkit** (Node) | `fivedrisk-gateway` client, packed from the repo | `guardVercelTool` / `guardGenkitTool` |
 | **Custom Python** | `@gate` decorator | wrap a data-only execution boundary with `@gate(tool_name=...)` |
 | **Other languages / hosts** | generic JSON-lines gateway | run `_bootstrap gateway stdio` as a long-lived subprocess |
 
@@ -328,7 +328,7 @@ actual agent path blocks the denied case before its executor runs and records th
 decision. If any check fails, do not report a partial setup as complete.
 
 The packaged verifier requires Bash and a POSIX environment. Native Windows without
-WSL is outside the 0.8.0 script contract.
+WSL is outside the 0.8.x script contract.
 
 ## Step 4: Failure recovery
 
