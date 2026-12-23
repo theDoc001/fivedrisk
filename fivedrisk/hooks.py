@@ -72,6 +72,34 @@ from .policy import Policy, load_policy
 from .schema import ActingIdentity, Band, PrincipalType
 from .scorer import score
 from .token_costs import resolve_model_class, worst_case_tokens_for_call
+from .errors import (
+    BandBlockError,
+    BudgetExceededError,
+    DestinationBlockError,
+    FivedriskDenial,
+    GateInputError,
+    IdentityRequiredError,
+    RetryBudgetExceededError,
+    SessionRequiredError,
+)
+from .destinations import (
+    DestinationPolicyResult,
+    _normalize_destination,
+    extract_external_destinations,
+)
+from .gate_input import (
+    _build_gate_tool_input,
+    _snapshot_gate_call,
+    _snapshot_gate_value,
+    _validate_gate_tool_contract,
+)
+from .sdk_hooks import (
+    _context_get,
+    _extract_tool_info,
+    _resolve_session_id,
+    fivedrisk_post_tool,
+    fivedrisk_pre_tool,
+)
 
 # ─── Module-level defaults — override via configure() ──────────
 
@@ -115,87 +143,6 @@ _event_channel: Optional[NDJSONEventChannel] = None
 _default_model_class: Optional[str] = None
 _default_estimated_input_tokens: int = 1000
 
-
-# ─── DENY exceptions ─────────────────────────────────────────────
-
-class FivedriskDenial(Exception):
-    """Base for security DENY exceptions raised by @gate.
-
-    Low-9: these deliberately do NOT subclass ValueError. A gate DENY that was a
-    ValueError got silently swallowed by any caller's broad `except ValueError`
-    (JSON parsing, input validation) — the action then proceeded as if allowed,
-    a fail-open. Catch `FivedriskDenial` (or the specific subclasses) explicitly.
-    """
-
-
-class BudgetExceededError(FivedriskDenial):
-    """Raised by @gate when a tool call would exceed the session budget."""
-
-
-class IdentityRequiredError(FivedriskDenial):
-    """Raised by @gate when policy.identity_required is True and the
-    caller supplied no acting_identity (or ANONYMOUS)."""
-
-
-class BandBlockError(FivedriskDenial):
-    """Raised by @gate when an action's risk band (RED or ORANGE) blocks it.
-
-    Like the other FivedriskDenial subclasses, this deliberately does NOT
-    subclass ValueError. The band decision is the PRIMARY security verdict of
-    the gate; if it were a ValueError a caller's broad `except ValueError`
-    (JSON parsing, input validation) would swallow a RED/ORANGE block and the
-    action would proceed as if allowed — a fail-open. Catch `FivedriskDenial`
-    (or `BandBlockError`) explicitly to handle a block."""
-
-
-class GateInputError(FivedriskDenial):
-    """Raised when @gate cannot detach caller action data safely.
-
-    Security-sensitive action data is restricted to exact built-in data types.
-    Custom conversion and iteration hooks are never invoked to prepare a call.
-    """
-
-
-class SessionRequiredError(FivedriskDenial):
-    """Raised by @gate when policy requires a session id and none was supplied.
-
-    Sibling of the OSS-1 BandBlockError fix: this security block deliberately
-    does NOT subclass ValueError, so a caller's broad `except ValueError` cannot
-    silently swallow it and let the action run without the required session
-    identity — a fail-open. Catch `FivedriskDenial` (or `SessionRequiredError`)."""
-
-
-class RetryBudgetExceededError(FivedriskDenial):
-    """Raised when one action is attempted more times in a session than `policy.retry_budget`.
-
-    A refusal ends an ACTION. Without a budget, an agent is free to attempt the same action
-    indefinitely, and a control that refuses individual actions in an unbounded loop is not a
-    control on the agent. This bounds the loop.
-
-    Opt-in: `retry_budget` defaults to None and enforces nothing until a deployment declares a
-    number. The right number is per action class — low for an irreversible external effect,
-    higher for something idempotent — and it also depends on whether this interception point
-    sits below the caller's own retry policy, so it is not a value to pick on their behalf.
-    """
-
-
-class DestinationBlockError(FivedriskDenial):
-    """Raised by @gate when a tool call targets a blocked destination.
-
-    Fires on a denylisted host, or, when an allowlist is declared, on a host not
-    on the allowlist. Sibling of the OSS-1 BandBlockError fix: this security
-    block deliberately does NOT subclass ValueError, so a caller's broad
-    `except ValueError` cannot silently swallow it and let the egress proceed —
-    a fail-open. Catch `FivedriskDenial` (or `DestinationBlockError`)."""
-
-
-@dataclass(frozen=True)
-class DestinationPolicyResult:
-    """Outcome of a destination policy check."""
-
-    decision: str
-    reason: str
-    destinations: tuple[str, ...]
 
 
 def configure(
@@ -378,59 +325,6 @@ def session_id_conventions() -> dict[str, Any]:
     }
 
 
-def _normalize_destination(destination: str) -> str:
-    """Normalize a destination into a lowercase host-ish token."""
-    normalized = destination.strip().lower()
-    normalized = re.sub(r"^[a-z][a-z0-9+.-]*://", "", normalized)
-    normalized = normalized.split("/")[0]
-    normalized = normalized.split("@")[-1]
-    normalized = normalized.split(":")[0]
-    return normalized
-
-
-def extract_external_destinations(tool_name: str, tool_input: Dict[str, Any]) -> list[str]:
-    """Extract host destinations from runtime tool input."""
-    candidates: set[str] = set()
-    input_text = str(tool_input)
-
-    # M8: optionally consume a userinfo segment (`user[:pass]@`) BEFORE capturing
-    # the host, so `https://allowed.com@evil.com/x` resolves to `evil.com`, not the
-    # allowlisted-looking `allowed.com` before the `@`.
-    for match in re.findall(
-        r"(?i)\b(?:https?|ssh)://(?:[a-z0-9.\-_~%!$&'()*+,;=:]+@)?([a-z0-9.-]+\.[a-z]{2,})",
-        input_text,
-    ):
-        candidates.add(_normalize_destination(match))
-
-    # P0 (audit O1): the gap between the command and the URL/host is `[^'"]+?` — NOT
-    # `(?:[^'"]|\s)+?`. The `|\s` branch was redundant (whitespace ∉ {', "} so it is already in
-    # `[^'"]`) but its ambiguous overlap caused exponential backtracking on a long whitespace run
-    # (measured 5.7s at 24 spaces after `curl`), freezing the gate. Dropping it is provably
-    # language-identical and unambiguous. See test_redos_destination_extraction.
-    for match in re.findall(r"(?i)\b(?:curl|wget)\b[^'\"]+?(https?://[^\s'\"<>]+)", input_text):
-        candidates.add(_normalize_destination(match))
-
-    for match in re.findall(r"(?i)\b(?:ssh|scp|rsync)\b[^'\"]+?([a-z0-9.-]+\.[a-z]{2,}):?", input_text):
-        candidates.add(_normalize_destination(match))
-
-    # D2 (dogfooding, 2026-09-10; fixed 2026-09-16). These keys used to be read only when
-    # `tool_name` was literally "WebFetch" or "WebSearch". Every other integrator got no
-    # structured destination extraction, and the gap was not uniform: the generic URL regex
-    # above requires an alphabetic TLD, so a public host like `evil.example.com` survived a
-    # custom tool name while `127.0.0.1` and `192.168.1.1` did not. Loopback and RFC1918 are
-    # the class a destination control most exists to catch, so the control was blindest
-    # exactly where it mattered. The key NAMES are the signal, not the tool's name.
-    for key in ("url", "urls", "domain", "domains", "host", "hosts"):
-        value = tool_input.get(key)
-        if isinstance(value, str):
-            candidates.add(_normalize_destination(value))
-        elif isinstance(value, list):
-            for item in value:
-                if isinstance(item, str):
-                    candidates.add(_normalize_destination(item))
-
-    return sorted(value for value in candidates if value)
-
 
 def _record_attempt(session_id, tool_name: str, tool_input_hash: str) -> int:
     """Count this attempt at one action in one session and return the running total.
@@ -596,133 +490,6 @@ def _log_unscored_block(
 
 
 # ─── @gate decorator ───────────────────────────────────────────
-
-def _snapshot_gate_value(
-    value: Any,
-    memo: Dict[int, Any],
-    active: set[int],
-) -> Any:
-    """Detach exact built-in action data without invoking conversion hooks."""
-    value_type = type(value)
-    if value is None or value_type in {bool, int, str}:
-        return value
-    if value_type is float:
-        if not math.isfinite(value):
-            raise GateInputError("@gate action data contains a non-finite float")
-        return value
-    if value_type not in {list, tuple, dict}:
-        raise GateInputError(
-            "@gate action data uses an unsupported custom type; convert it to "
-            "exact built-in data before calling"
-        )
-
-    identity = id(value)
-    if identity in active:
-        raise GateInputError("@gate action data contains a cycle")
-    if identity in memo:
-        return memo[identity]
-    active.add(identity)
-    try:
-        if value_type is list:
-            detached: list[Any] = []
-            memo[identity] = detached
-            detached.extend(_snapshot_gate_value(item, memo, active) for item in value)
-            return detached
-        if value_type is tuple:
-            detached_tuple = tuple(
-                _snapshot_gate_value(item, memo, active) for item in value
-            )
-            memo[identity] = detached_tuple
-            return detached_tuple
-
-        detached_dict: Dict[str, Any] = {}
-        memo[identity] = detached_dict
-        for key, item in value.items():
-            if type(key) is not str:
-                raise GateInputError("@gate action-data dict keys must be exact strings")
-            detached_dict[key] = _snapshot_gate_value(item, memo, active)
-        return detached_dict
-    finally:
-        active.remove(identity)
-
-
-def _snapshot_gate_call(
-    fn: Callable,
-    args: tuple[Any, ...],
-    kwargs: Dict[str, Any],
-) -> tuple[tuple[Any, ...], Dict[str, Any]]:
-    """Return detached execution arguments containing exact built-in data only."""
-    memo: Dict[int, Any] = {}
-    active: set[int] = set()
-    detached_args = [
-        _snapshot_gate_value(value, memo, active)
-        for value in args
-    ]
-    detached_kwargs: Dict[str, Any] = {}
-    for key, value in kwargs.items():
-        if type(key) is not str:
-            raise GateInputError("@gate keyword names must be exact strings")
-        detached_kwargs[key] = _snapshot_gate_value(value, memo, active)
-    return tuple(detached_args), detached_kwargs
-
-
-def _validate_gate_tool_contract(
-    fn: Callable,
-    args: tuple[Any, ...],
-    kwargs: Dict[str, Any],
-    tool_name: str,
-) -> None:
-    """Enforce tool-specific score/execute shape invariants before scoring."""
-    if tool_name != "Bash":
-        return
-    try:
-        signature = inspect.signature(fn)
-        bound = signature.bind(*args, **kwargs)
-    except (TypeError, ValueError):
-        return
-    if any(
-        parameter.kind is inspect.Parameter.VAR_POSITIONAL
-        for parameter in signature.parameters.values()
-    ):
-        raise GateInputError("@gate Bash does not support variadic positional arguments")
-    command = bound.arguments.get("command")
-    if type(command) is not str:
-        raise GateInputError("@gate Bash command must be one exact built-in string")
-
-def _build_gate_tool_input(
-    fn: Callable,
-    args: tuple[Any, ...],
-    kwargs: Dict[str, Any],
-) -> Dict[str, Any]:
-    """Build policy input without losing names from positional arguments.
-
-    ``_args`` is retained for compatibility with existing policies and audit
-    fingerprints.  Signature binding adds the names the wrapped function will
-    use, so positional and keyword calls reach the same policy fields.  Invalid
-    calls keep the legacy representation and are left for Python to reject with
-    the wrapped callable's native ``TypeError``.
-    """
-    tool_input: Dict[str, Any] = {}
-    if args:
-        tool_input["_args"] = str(args)
-    if kwargs:
-        tool_input.update({key: str(value) for key, value in kwargs.items()})
-
-    try:
-        signature = inspect.signature(fn)
-        bound = signature.bind(*args, **kwargs)
-    except TypeError:
-        return tool_input
-
-    for name, value in bound.arguments.items():
-        parameter = signature.parameters[name]
-        if parameter.kind is inspect.Parameter.VAR_KEYWORD and isinstance(value, dict):
-            for key, item in value.items():
-                if key != "_args":
-                    tool_input[key] = str(item)
-        elif name != "_args":
-            tool_input[name] = str(value)
-    return tool_input
 
 @dataclass
 class _GateBlock:
@@ -896,46 +663,6 @@ def gate(
     return decorator
 
 
-# ─── Agent SDK hooks ───────────────────────────────────────────
-
-def _extract_tool_info(input_data: Dict[str, Any]) -> tuple[str, Dict[str, Any]]:
-    """Extract tool name and input from Agent SDK hook input_data."""
-    tool_name = input_data.get("tool_name", input_data.get("name"))  # absent: refused
-    tool_input = input_data.get("tool_input", input_data.get("input", {}))
-    if isinstance(tool_input, str):
-        tool_input = {"command": tool_input}
-    return tool_name, tool_input
-
-
-def _context_get(context: Any, key: str) -> Optional[str]:
-    """Read a string identifier from dict-like or object hook context."""
-    if context is None:
-        return None
-    if isinstance(context, dict):
-        value = context.get(key)
-    else:
-        value = getattr(context, key, None)
-    return value if isinstance(value, str) and value else None
-
-
-def _resolve_session_id(
-    input_data: Dict[str, Any],
-    tool_use_id: str,
-    context: Any,
-) -> Optional[str]:
-    """Resolve the session identifier used for logging and drift tracking."""
-    for key in SESSION_ID_KEYS:
-        value = input_data.get(key)
-        if isinstance(value, str) and value:
-            return value
-    for key in SESSION_ID_KEYS:
-        value = _context_get(context, key)
-        if value:
-            return value
-    if _require_session_id:
-        return None
-    return tool_use_id
-
 
 def _resolve_gate_session_id(
     fn: Callable,
@@ -980,132 +707,3 @@ def _session_required_message() -> str:
         "5D session id required: provide one of "
         f"{', '.join(SESSION_ID_KEYS)} to enable runtime drift tracking"
     )
-
-
-async def fivedrisk_pre_tool(
-    input_data: Dict[str, Any],
-    tool_use_id: str,
-    context: Any = None,
-) -> Dict[str, Any]:
-    """PreToolUse hook: score the action, gate execution.
-
-    Also scans tool input text for injection patterns (L1 defense).
-
-    Returns:
-        Empty dict → allow (GREEN band).
-        {"decision": "block", "reason": "..."} → block (ORANGE or RED band,
-        or injection detected).
-    """
-    if not isinstance(input_data, dict):
-        reason = "Agent SDK hook input must be a JSON object"
-        _log_unscored_block(
-            _effective_log(), "Unknown", reason, None, "pre-tool-input-error", _policy
-        )
-        return {"decision": "block", "reason": reason}
-    tool_name, tool_input = _extract_tool_info(input_data)
-    session_id = _resolve_session_id(input_data, tool_use_id, context)
-    try:
-        d = decide(
-            tool_name, tool_input, _policy, _effective_log(), SDK, session_id=session_id,
-            autonomy=_autonomy_context, semantic_patterns=_semantic_review_patterns,
-            classify=classify_tool_call, score=score,
-        )
-    except sqlite3.Error as exc:  # no row could be written: still a block, never a raise
-        return {"decision": "block", "reason": f"5D audit log unavailable: {exc}"}
-    if d.stage == "error":  # a returned block does not depend on how the host treats a raise
-        return {"decision": "block", "reason": f"5D error ({d.error_type}): {d.finding}",
-                "log_id": d.log_id}
-    if d.stage == "scan":
-        response: Dict[str, Any] = {"decision": "block", "reason": f"5D {d.finding}"}
-        if d.semantic_review:
-            response["semantic_review"] = True
-        return response
-    if d.stage == "destination":
-        return {"decision": "block", "reason": d.finding, "destinations": list(d.destinations)}
-    if d.stage != "score":
-        return {"decision": "block", "reason": d.finding}
-    result = d.scored
-    if result.band == Band.RED:
-        return {
-            "decision": "block",
-            "reason": f"5D STOP: {result.rationale}",
-            "5d_score": result.to_dict(),
-            "log_id": d.log_id,
-        }
-    elif d.sentinel != EXECUTE:
-        return {
-            "decision": "block",
-            "reason": f"5D ASK: {result.rationale}. Approve? (yes/no)",
-            "5d_score": result.to_dict(),
-            "log_id": d.log_id,
-        }
-
-    # GREEN/YELLOW — allow execution
-    return {}
-
-
-async def fivedrisk_post_tool(
-    input_data: Dict[str, Any],
-    tool_use_id: str,
-    context: Any = None,
-) -> Dict[str, Any]:
-    """PostToolUse hook: validate output for leakage and injection echoes.
-
-    Scans:
-    1. Sensitive data patterns (credentials, PII, crypto keys)
-    2. Injection-echo patterns (LLM output echoing injection trigger phrases —
-       indicates the model was successfully corrupted by a prompt injection)
-    3. Suspicious exfiltration commands in output
-
-    Returns:
-        Empty dict → output is clean.
-        {"decision": "block", "reason": "..."} → output blocked.
-    """
-    if not isinstance(input_data, dict):
-        reason = "Agent SDK hook input must be a JSON object"
-        row_id = _log_unscored_block(
-            _effective_log(), "Unknown", reason, None, "post-tool-input-error", _policy
-        )
-        return {"decision": "block", "reason": reason, "log_id": row_id}
-    tool_name, _ = _extract_tool_info(input_data)
-    if tool_name is None:  # the output is scanned whatever the name; only a bad name refuses
-        tool_name = "Unknown"
-    if type(tool_name) is not str or not tool_name.strip():
-        reason = "tool_name must be a non-empty string"
-        row_id = _log_unscored_block(
-            _effective_log(), "Unknown", reason, None, "post-tool-input-error", _policy
-        )
-        return {"decision": "block", "reason": reason, "log_id": row_id}
-    output = str(input_data.get("tool_result", input_data.get("output", "")))
-    session_id = _resolve_session_id(input_data, tool_use_id, context)
-
-    def _block(reason: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        # M7: egress blocks are now written to the audit trail (they were not
-        # before), so an operator can reconstruct why an output was blocked.
-        row_id = _log_unscored_block(
-            _effective_log(), tool_name, reason, session_id, "post-tool-egress", _policy
-        )
-        result = {"decision": "block", "reason": reason, "log_id": row_id}
-        if extra:
-            result.update(extra)
-        return result
-
-    normalize = _policy.normalize_input
-    if tool_name in RETRIEVAL_TOOLS:
-        retrieved_injection = scan_retrieved_content(output, source=f"tool:{tool_name}",
-                                                     normalize=normalize)
-        if retrieved_injection:
-            return _block(f"5D retrieved-content block: {retrieved_injection}")
-
-    leak = scan_output_for_leakage(output, normalize=normalize)
-    if leak:
-        return _block(f"5D egress block: {leak}")
-
-    semantic_review = scan_semantic_review(output, normalize=normalize)
-    if semantic_review:
-        return _block(
-            f"5D ASK: semantic review required in tool output: {semantic_review}",
-            {"semantic_review": True},
-        )
-
-    return {}
