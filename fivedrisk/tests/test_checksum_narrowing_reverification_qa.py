@@ -239,7 +239,7 @@ def test_FINDING_relaxing_CADENCE_costs_NOTHING_from_seven_uniform_groups_up(mon
     budget. It is the "rises with chain length" framing, and the pricing of the 200-group
     the field-boundary fix case in particular, that the measurement does not support."""
     shipped_k, n = uniform_stratum(n_groups, seed=7000 + n_groups)
-    monkeypatch.setattr(P, "_is_single_cadence", lambda widths: False)
+    monkeypatch.setattr("fivedrisk.checksums._is_single_cadence", lambda widths: False)
     ablated_k, n = uniform_stratum(n_groups, seed=7000 + n_groups)
     lo, hi = wilson(ablated_k, n)
 
@@ -278,12 +278,12 @@ def test_FINDING_the_200_group_padding_limit_is_attributed_to_the_WRONG_conjunct
     printed = pad + " 4539 5787 6362 1486"
     assert fires(printed) is False, "precondition: this is the declared limit, still open"
 
-    monkeypatch.setattr(P, "_is_single_cadence", lambda widths: False)
+    monkeypatch.setattr("fivedrisk.checksums._is_single_cadence", lambda widths: False)
     assert fires(printed) is False, (
         "relaxing CADENCE alone now makes the 200-group padded card fire, so CADENCE really was "
         "the blocking conjunct and the declared limit's attribution was right after all")
 
-    monkeypatch.setattr(P, "_MAX_EMBEDDED_CONTEXT_DIGITS", 10 ** 9)
+    monkeypatch.setattr("fivedrisk.checksums._MAX_EMBEDDED_CONTEXT_DIGITS", 10 ** 9)
     assert fires(printed) is True, (
         "with CADENCE and CONTEXT both relaxed the payload still does not fire, so a third "
         "conjunct is involved and the attribution must be re-derived from scratch")

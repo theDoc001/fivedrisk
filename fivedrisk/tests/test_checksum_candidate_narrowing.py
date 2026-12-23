@@ -255,7 +255,7 @@ def test_each_narrowing_conjunct_is_LOAD_BEARING(monkeypatch, conjunct, attr, ne
     shipped_k, n = measure()
     assert wilson(shipped_k, n)[1] <= MAX_FALSE_BLOCK_WILSON_UPPER, "precondition: shipped is green"
 
-    monkeypatch.setattr(P, attr, neutral)
+    monkeypatch.setattr("fivedrisk.checksums." + attr, neutral)
     ablated_k, n = measure()
     lo, hi = wilson(ablated_k, n)
     assert hi > MAX_FALSE_BLOCK_WILSON_UPPER, (

@@ -188,8 +188,8 @@ def test_direct_hard_floor_catastrophic_regex_fails_closed_without_search(monkey
     def should_not_run(*args, **kwargs):
         raise AssertionError("unsafe hard-floor regex reached the matching engine")
 
-    monkeypatch.setattr(policy_module, "_regex_search", should_not_run)
-    monkeypatch.setattr(policy_module, "_patterns_hit", should_not_run)
+    monkeypatch.setattr("fivedrisk.red_line._regex_search", should_not_run)
+    monkeypatch.setattr("fivedrisk.red_line._patterns_hit", should_not_run)
     assert match_red_line(rule, tool_name="Bash", tool_input={"body": "benign"}) is True
 
 

@@ -173,7 +173,7 @@ def test_the_digest_is_canonical():
 def test_an_exception_inside_the_check_blocks_with_a_row(tmp_path, monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("binding check failed")
-    monkeypatch.setattr(policy_module, "_in_context_fires", boom)
+    monkeypatch.setattr("fivedrisk.red_line._in_context_fires", boom)
     v = _verdict(tmp_path, {"iban": "DE89 3704 0044"}, REQ)
     assert v.blocked and v.error_type == "RuntimeError"
     assert len(_rows(tmp_path / "v.db")) == 1
