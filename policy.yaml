@@ -23,8 +23,10 @@ weights:
   external_impact: 0.8     # EI: external blast radius
   autonomy_context: 0.8    # AC: oversight modifies, doesn't dominate
 
-# Retry budget per task
-retry_budget: 5
+# Retry budget per task: not set here. Only the @gate decorator enforces
+# retry_budget; every other surface refuses a call when a policy sets it.
+# Set it in a policy used only with @gate.
+# retry_budget: 5
 
 # Tool classification baselines
 tool_defaults:
