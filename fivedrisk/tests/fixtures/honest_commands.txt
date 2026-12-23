@@ -1,0 +1,284 @@
+git status
+git status -s
+git diff
+git diff --staged
+git diff HEAD~1 -- src/app.py
+git log --oneline -20
+git log --stat -3
+git show HEAD
+git branch
+git branch -a
+git branch feature/login
+git checkout main
+git checkout -b fix/typo
+git switch develop
+git add .
+git add src/app.py tests/test_app.py
+git add -p
+git commit -m "Fix typo in README"
+git commit -am "Update tests"
+git commit --amend --no-edit
+git pull
+git pull --rebase origin main
+git fetch origin
+git fetch --all --prune
+git push
+git push origin main
+git push -u origin feature/login
+git push origin fix/typo
+git push --set-upstream origin develop
+git push --tags
+git merge feature/login
+git rebase main
+git stash
+git stash pop
+git stash list
+git restore src/app.py
+git reset --soft HEAD~1
+git tag v1.2.0
+git remote -v
+git clone https://github.com/example/project.git
+git blame src/app.py
+git cherry-pick abc1234
+git rm old_notes.txt
+git rm --cached build.log
+git mv old.py new.py
+git config user.name
+git ls-files
+ls
+ls -la
+ls -lh src
+ls src/components
+ls tests/
+pwd
+cd src
+cd ..
+cd /tmp/project
+cd ~/work/project
+mkdir build
+mkdir -p src/utils/helpers
+touch notes.txt
+cp config.example.yaml config.yaml
+cp -r templates templates_backup
+mv draft.md final.md
+mv src/old_name.py src/new_name.py
+rm notes.txt
+rm -f build.log
+rm src/old_module.py
+rm tests/test_old.py
+rm -i scratch.txt
+rmdir empty_dir
+cat README.md
+cat src/app.py
+cat package.json
+cat requirements.txt
+cat pyproject.toml
+cat Makefile
+cat docs/index.md
+cat .gitignore
+cat tests/test_app.py
+head -20 src/app.py
+tail -50 app.log
+tail -f logs/dev.log
+less README.md
+wc -l src/app.py
+wc -l src/*.py
+grep -n TODO src/app.py
+grep -r TODO src
+grep -rn "def main" src
+grep -rin "error" logs/app.log
+grep -c import src/app.py
+rg TODO
+rg "def test_" tests
+rg -n "import requests" src
+rg --files src
+rg -l "FIXME"
+find . -name "*.py"
+find src -type f -name "*.ts"
+find . -name "__pycache__" -type d
+find tests -name "test_*.py"
+sed -n 1,40p src/app.py
+awk -F, '{print $1}' data.csv
+sort names.txt
+sort -u names.txt
+uniq -c sorted.txt
+diff old.txt new.txt
+diff -u a.py b.py
+tree -L 2
+du -sh .
+du -sh src
+df -h
+echo hello
+echo $PATH
+echo "build done"
+printf "%s\n" test
+which python
+which node
+env
+date
+whoami
+uname -a
+hostname
+python script.py
+python app.py --port 8000
+python -m pytest
+python -m pytest tests/test_app.py -q
+python -m pytest -x -k login
+python -m venv .venv
+python -m http.server 8000
+python -m json.tool data.json
+python -m black src
+python -m ruff check src
+python -m mypy src
+python --version
+python3 manage.py migrate
+python3 manage.py runserver
+python3 scripts/build_docs.py
+pytest
+pytest -q
+pytest tests/test_api.py -v
+pytest --cov=src
+pytest -k "not slow"
+pip install -r requirements.txt
+pip install requests
+pip install -e .
+pip install pytest pytest-cov
+pip install --upgrade pip
+pip list
+pip show requests
+pip freeze
+pip uninstall requests
+npm install
+npm install express
+npm install --save-dev jest
+npm ci
+npm test
+npm run build
+npm run dev
+npm run lint
+npm run test -- --watch
+npm start
+npm ls
+npm outdated
+npm run format
+npx prettier --check src
+npx eslint src
+npx tsc --noEmit
+npx jest
+yarn install
+yarn build
+yarn test
+pnpm install
+pnpm run dev
+node app.js
+node scripts/seed.js
+node --version
+make
+make build
+make test
+make clean
+make lint
+make install
+cargo build
+cargo test
+cargo run
+cargo fmt
+cargo clippy
+go build ./...
+go test ./...
+go run main.go
+go fmt ./...
+go mod tidy
+docker build -t myapp .
+docker build -t myapp:dev -f Dockerfile.dev .
+docker ps
+docker ps -a
+docker logs myapp
+docker logs -f web
+docker images
+docker compose up -d
+docker compose down
+docker compose logs web
+docker exec -it web bash
+docker stop web
+docker run --rm -p 8000:8000 myapp
+docker pull python:3.12
+curl https://docs.python.org/3/library/json.html
+curl -s https://api.github.com/repos/example/project
+curl -I https://example.com
+curl -o page.html https://example.com/docs
+curl http://localhost:8000/health
+curl -s localhost:3000/api/status
+wget https://example.com/docs/guide.pdf
+wget -O notes.html https://example.com/notes
+ping -c 3 example.com
+ssh-keygen -l -f key.pub
+tar -czf backup.tar.gz src
+tar -xzf release.tar.gz
+tar -tf archive.tar
+unzip project.zip
+zip -r project.zip src
+gzip -k data.json
+chmod +x run.sh
+chmod 644 notes.txt
+chmod 755 scripts/deploy.sh
+chmod u+x build.sh
+chown user:staff notes.txt
+source .venv/bin/activate
+source venv/bin/activate
+export DEBUG=1
+export PYTHONPATH=src
+set -e
+ps aux
+ps aux | grep python
+top -l 1
+kill 12345
+kill -TERM 12345
+lsof -i :8000
+code .
+vim src/app.py
+nano notes.txt
+open README.md
+jq . data.json
+jq '.name' package.json
+yq '.version' config.yaml
+sqlite3 app.db ".tables"
+sqlite3 app.db "SELECT * FROM users LIMIT 5"
+psql -c "SELECT count(*) FROM orders"
+redis-cli ping
+black src
+ruff check src
+ruff format src
+isort src
+flake8 src
+mypy src
+tox
+terraform plan
+terraform fmt
+kubectl get pods
+kubectl logs web-0
+kubectl describe pod web-0
+helm list
+gh pr list
+gh pr view 42
+gh issue list
+gh pr create --title "Fix typo" --body "Small fix"
+gh run list
+true
+false
+test -f config.yaml
+[ -d build ]
+sleep 5
+time pytest -q
+history
+clear
+exit
+git log --oneline | head -5
+cat src/app.py | wc -l
+ls -la | grep test
+npm test && npm run build
+git add . && git commit -m "Wip" && git push
+python -m pytest -q; echo done
+mkdir -p build && cd build && cmake ..
+cat package.json | jq .scripts
+find . -name "*.pyc" | wc -l

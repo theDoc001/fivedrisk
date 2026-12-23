@@ -114,13 +114,14 @@ The deterministic scoring engine works for any `Action` shape; tool-call classif
 
 ## 4. Pick a preset (or tune your own)
 
-Five YAML presets ship at `fivedrisk/policies/presets/`:
+Six YAML presets ship at `fivedrisk/policies/presets/`:
 
 - `read_only.yaml`. Agents that only read. Anything that writes or executes escalates.
 - `human_approval_required.yaml`. Every write requires HITL approval.
 - `financial_operations.yaml`. Money-moving workflows. Strict thresholds plus identity required.
 - `customer_data.yaml`. PII-handling agents. Data sensitivity weighted heaviest.
 - `code_execution.yaml`. Agents that run arbitrary code. Bash overrides tightened.
+- `coding_agent.yaml`. Opt-in, for coding agents that use the Bash tool. It keeps the default baselines and adds command rules for recursive delete, device overwrite, force push, system permission change, download piped to a shell, credential read and send, database drop, kill all, firewall flush and privileged user. No detection rate is claimed. Load it with `load_policy("coding_agent")`.
 
 ```python
 from fivedrisk import load_policy
