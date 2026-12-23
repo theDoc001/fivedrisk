@@ -150,7 +150,7 @@ async def fivedrisk_post_tool(
     session_id = _resolve_session_id(input_data, tool_use_id, context)
 
     def _block(reason: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        # M7: egress blocks are now written to the audit trail (they were not
+        # Egress blocks are now written to the audit trail (they were not
         # before), so an operator can reconstruct why an output was blocked.
         row_id = hooks._log_unscored_block(
             hooks._effective_log(), tool_name, reason, session_id, "post-tool-egress", hooks._policy

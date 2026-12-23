@@ -63,7 +63,7 @@ _IRREVERSIBLE_PATTERNS: list[tuple[str, str]] = [
     (r"(?i)(format|wipe|shred|fdisk)", "reversibility"),
     (r"(?i)(shutil\.(rmtree|move)|os\.unlink|pathlib\..*\.unlink)", "reversibility"),
     (r"(?i)(\bopen\b\s*\([^)]*['\"]w['\"])", "reversibility"),
-    # Low-2: dropped the `(?!\s+where)` lookahead — it was defeated by `\w+`
+    # Dropped the `(?!\s+where)` lookahead: it was defeated by `\w+`
     # backtracking (a WHERE-scoped statement still matched) and redundant with the
     # delete/drop pattern above. Broadening to also flag WHERE-scoped writes is the
     # safe direction for a reversibility signal (a scoped DELETE is still a write).

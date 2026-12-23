@@ -80,7 +80,7 @@ from .logger import DEFAULT_LOG_PATH, DecisionLog
 from .policy import Policy, load_policy
 
 
-# C1: bumped when the wire protocol changes in a client-visible way. The
+# Bumped when the wire protocol changes in a client-visible way. The
 # handshake advertises it so a client can refuse a mismatched gateway.
 PROTOCOL_VERSION = 1
 
@@ -189,10 +189,10 @@ def score_action_dict(
         return invalid(context_problem, tool_name)
     trace = {f: request.get(f) for f in _TRACE_FIELDS if request.get(f) is not None}
 
-    # M0: reuse the shared adapter-kit path — ONE verdict socket for the gateway,
+    # Reuse the shared adapter-kit path: ONE verdict socket for the gateway,
     # the framework adapters, and the MCP. Behavior-preserving: this serializes the
-    # Verdict back into the gateway's flat JSON decision shape (incl. the E2 input
-    # layers + Markov drift, which now live in to_verdict()).
+    # Verdict back into the gateway's flat JSON decision shape (including the input
+    # layers and Markov drift, which now live in to_verdict()).
     verdict = to_verdict(
         tool_name,
         tool_input,
@@ -263,7 +263,7 @@ def serve_stdio(policy_path: Optional[str] = None, log_path: Optional[str] = Non
     policy = load_policy(policy_path)
     log = DecisionLog(log_path) if log_path else DecisionLog()
 
-    # C1: startup handshake so the client can detect readiness with a timeout.
+    # Startup handshake so the client can detect readiness with a timeout.
     sys.stdout.write(
         json.dumps(
             {
@@ -300,7 +300,7 @@ def serve_stdio(policy_path: Optional[str] = None, log_path: Optional[str] = Non
                     "error_type": type(exc).__name__,
                 }
 
-        # C1: echo request id for concurrent-call correlation.
+        # Echo request id for concurrent-call correlation.
         if request_id is not None:
             response["id"] = request_id
 

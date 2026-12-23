@@ -32,7 +32,7 @@ def extract_external_destinations(tool_name: str, tool_input: Dict[str, Any]) ->
     candidates: set[str] = set()
     input_text = str(tool_input)
 
-    # M8: optionally consume a userinfo segment (`user[:pass]@`) BEFORE capturing
+    # Optionally consume a userinfo segment (`user[:pass]@`) BEFORE capturing
     # the host, so `https://allowed.com@evil.com/x` resolves to `evil.com`, not the
     # allowlisted-looking `allowed.com` before the `@`.
     for match in re.findall(
@@ -41,7 +41,7 @@ def extract_external_destinations(tool_name: str, tool_input: Dict[str, Any]) ->
     ):
         candidates.add(_normalize_destination(match))
 
-    # P0 (audit O1): the gap between the command and the URL/host is `[^'"]+?` — NOT
+    # The gap between the command and the URL/host is `[^'"]+?`, NOT
     # `(?:[^'"]|\s)+?`. The `|\s` branch was redundant (whitespace ∉ {', "} so it is already in
     # `[^'"]`) but its ambiguous overlap caused exponential backtracking on a long whitespace run
     # (measured 5.7s at 24 spaces after `curl`), freezing the gate. Dropping it is provably

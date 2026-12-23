@@ -288,7 +288,7 @@ class Policy:
         # the max prevents a weaker pattern (e.g. "docker") from overwriting the
         # per-dimension spike of a stronger one (e.g. "rm -rf") via last-write.
         #
-        # M5: `bash_overrides` keys are case-SENSITIVE regexes (unlike the built-in
+        # `bash_overrides` keys are case-SENSITIVE regexes (unlike the built-in
         # classifier patterns, which are all `(?i)`). A malformed regex in a user
         # policy is skipped here rather than crashing scoring at runtime — a
         # DEFINED best-effort fallback; `fivedrisk validate` compiles these keys so

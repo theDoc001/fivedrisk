@@ -53,7 +53,7 @@ class ModelConfig:
 
     @property
     def is_local(self) -> bool:
-        # Low-5: tier is a property of the model CLASS (M0–M2 = local tier), not of
+        # Tier is a property of the model CLASS (M0–M2 = local tier), not of
         # whether a concrete model name has been filled in. This keeps is_local /
         # is_cloud meaningful on the neutral default scaffold (names left None).
         return self.model_class in (ModelClass.M0, ModelClass.M1, ModelClass.M2)
@@ -65,7 +65,7 @@ class ModelConfig:
 
 # Default model configs — one concrete example mapping (M0–M4 → local + cloud
 # models). This is a NEUTRAL scaffold: the M0–M4 classes + tuning knobs are the
-# structure; the concrete model names are intentionally left unset (Low-5 — an
+# structure; the concrete model names are intentionally left unset (an
 # OSS library must not ship opinionated model/agent choices). Populate the models
 # for your own stack via `ModelRouter(configs=...)` or per-class `local_model` /
 # `cloud_model` / `cloud_advisor`.
@@ -113,7 +113,7 @@ class EscalationSignal:
     from_model: ModelClass
     to_model: ModelClass
     reason: str                        # why escalation is needed
-    # Low-3: None = "no confidence reported" (does NOT escalate). The old default
+    # None = "no confidence reported" (does NOT escalate). The old default
     # of 0.0 made a default-constructed signal always escalate (0.0 < 0.5).
     confidence: Optional[float] = None  # agent's self-assessed confidence (0-1)
     task_complexity: int = 0           # estimated complexity (1-5)
@@ -232,7 +232,7 @@ If ANY dimension > 3, output ESCALATE with reason.
 Task: {task_description}
 
 Respond in JSON: {{"complexity": N, "domain_specificity": N, "reasoning_depth": N, "escalate": bool, "reason": "..."}}""",
-            "model": None,  # Low-5: caller supplies the classifier model
+            "model": None,  # caller supplies the classifier model
             "max_tokens": 128,
             "temperature": 0.1,
         }
@@ -247,7 +247,7 @@ Respond in JSON: {{"complexity": N, "domain_specificity": N, "reasoning_depth": 
         return {
             "type": "advisor_20260301",
             "name": "advisor",
-            "model": None,  # Low-5: caller supplies the advisor model
+            "model": None,  # caller supplies the advisor model
             "max_uses": 3,  # per request, conservative default
             "caching": {
                 "type": "ephemeral",

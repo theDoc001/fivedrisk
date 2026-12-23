@@ -37,7 +37,7 @@ EXECUTE = "execute"   # run the tool  (GREEN, YELLOW)
 APPROVE = "approve"   # hold for human approval before running  (ORANGE)
 BLOCK = "block"       # deny  (RED, any pre-score input block, any error)
 
-# Canonical band → sentinel. INVARIANT (QA-1, guardrail-integrity spine):
+# Canonical band → sentinel. INVARIANT:
 #   * RED  never maps to anything but BLOCK.
 #   * ORANGE never maps to EXECUTE (it is APPROVE: a hold, not a pass).
 #   * an unknown / unparseable band FAILS CLOSED to BLOCK.
@@ -318,7 +318,7 @@ class _Call:
 
     def block(self, stage: str, finding: str, row_reason: Optional[str] = None,
               **extra: Any) -> Decision:
-        if stage != "error":  # S4: today an exception leaves the reservation pending
+        if stage != "error":  # an exception leaves the reservation pending
             self.cancel()
         # A field that failed the input rule is not logged as if it were valid.
         name = self.tool_name

@@ -29,7 +29,7 @@ def _validate_policy_config(policy_path: str | None) -> list[str]:
             if value < 0 or value > 4:
                 errors.append(f"tool_defaults.{tool_name}.{dim_name} must be between 0 and 4")
     for pattern, dims in policy.bash_overrides.items():
-        # M5: compile the override regex key so a malformed pattern is caught at
+        # Compile the override regex key so a malformed pattern is caught at
         # `validate` time, not as a skipped override (or a crash) at runtime.
         try:
             re.compile(pattern)
@@ -47,7 +47,7 @@ def _validate_policy_config(policy_path: str | None) -> list[str]:
                 re.compile(pattern)
             except re.error as exc:
                 errors.append(f"semantic_review_patterns.{label} invalid regex {pattern!r}: {exc}")
-    # F1: an opt-in `command_regex` floor is a real regex — compile it at validate time so a
+    # An opt-in `command_regex` floor is a real regex: compile it at validate time so a
     # malformed pattern is REJECTED before deploy, never a runtime `re.error`. (`command_contains`
     # is a literal substring and needs no compile check.)
     for rule in policy.floor:

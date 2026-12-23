@@ -105,17 +105,17 @@ from .sdk_hooks import (
 
 _policy: Policy = Policy()
 _log: Optional[DecisionLog] = None
-# M4: lazily-created shared default log for the unconfigured path, so a runtime
+# Lazily-created shared default log for the unconfigured path, so a runtime
 # that never calls configure() does not reconstruct DecisionLog (and rerun the
 # schema DDL) on every single tool call.
 _default_log: Optional[DecisionLog] = None
 _autonomy_context: int = 0
 _drift_transition_matrix: list[list[float]] = make_default_transition_matrix()
 # Session drift state lives in the audit log (`session_state.py`), not in this process.
-# M2: cap tracked sessions so a long-lived process cannot grow _budget_accumulators
+# Cap tracked sessions so a long-lived process cannot grow _budget_accumulators
 # without bound. Oldest-inserted session evicted (FIFO).
 MAX_TRACKED_SESSIONS: int = 10_000
-# M1 (Q6, minimal locking): serialize the check-then-act that lazily creates and
+# Minimal locking: serialize the check-then-act that lazily creates and
 # evicts per-session state, so concurrent threads cannot double-create or race
 # eviction. Per-BudgetAccumulator reserve/commit is separately locked internally.
 _state_lock = threading.Lock()
@@ -257,7 +257,7 @@ def _perform_budget_admission(
         # No model class configured. Use input_tokens + default output cap.
         worst_case = estimated_input_tokens + (policy.max_tool_call_budget_tokens or 4096)
     else:
-        # U2: a concrete model id ("claude-sonnet-4-6") is NOT a cost-class key, so
+        # A concrete model id ("claude-sonnet-4-6") is NOT a cost-class key, so
         # passing it straight to worst_case_tokens_for_call silently falls to the
         # generic input+cap fallback and under-sizes the reservation (fail-open on
         # cost). Resolve id -> tuned class first. Genuinely-unknown ids resolve to
@@ -310,10 +310,9 @@ def _perform_identity_admission(
     return True
 
 
-# Low-10 (2026-07-11): the rate_limit_check + hitl_queue_increment/decrement
-# "DoS defense layer" was exported but never invoked by any runtime path
-# (fivedrisk_pre_tool / @gate / gateway). Deleted per OSS-DEADCODE-RATELIMIT-001;
-# archived at ../../archive/hooks_rate_limit_hitl_layer_deleted-2026-07-11.py.
+# The rate_limit_check + hitl_queue_increment/decrement "DoS defense layer" was
+# exported but never invoked by any runtime path (fivedrisk_pre_tool / @gate /
+# gateway). It was deleted.
 
 
 def session_id_conventions() -> dict[str, Any]:
@@ -527,7 +526,7 @@ _GATE_ERRORS = {
 def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
                 acting_identity, model_class, input_tokens, context=None):
     """Decide one @gate call. Shared by the sync and the async wrapper."""
-    # M3: resolve policy/log at call time (see gate() note).
+    # Resolve policy/log at call time (see gate() note).
     _use_policy = policy or _policy
     _use_log = log or _effective_log()
     try:
@@ -609,7 +608,7 @@ def gate(
         def send_message(channel_id, text):
             ...
     """
-    # M3: policy/log are resolved at CALL time inside each wrapper, not here.
+    # Policy/log are resolved at CALL time inside each wrapper, not here.
     # Binding _policy/_log at decoration time silently pinned the default policy
     # even when configure() ran later in main() — the common decorate-at-import,
     # configure-in-main pattern.

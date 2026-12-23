@@ -89,7 +89,7 @@ def _score(args: argparse.Namespace) -> None:
     policy = load_policy(args.policy)
     data = _read_input(args.input, exit_code=2)
 
-    # Low-1: resolve tool_name without the eager inner pop that used to strip a
+    # Resolve tool_name without the eager inner pop that used to strip a
     # legitimate "name" key from tool_input even when tool_name was present.
     tool_name = data.pop("tool_name", None)
     if tool_name is None:
@@ -132,8 +132,8 @@ def _score(args: argparse.Namespace) -> None:
     # Exit codes follow host hook semantics (Claude Code): only exit 2 BLOCKS the
     # tool call; exit 1 is a non-blocking error. RED (deny) and ORANGE (mandatory
     # approval) must therefore BOTH exit 2 — an ORANGE that exits 1 would let a
-    # "requires human approval" action execute unreviewed (audit H6, decision Q7:
-    # map ORANGE -> block). GREEN/YELLOW execute (0).
+    # "requires human approval" action execute unreviewed
+    # (map ORANGE -> block). GREEN/YELLOW execute (0).
     from .schema import Band
     if result.band in (Band.RED, Band.ORANGE):
         if result.band == Band.ORANGE:

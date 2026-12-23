@@ -22,7 +22,7 @@ ROW_SUM_TOLERANCE = 1e-9
 
 def state_to_index(data_tier: int, activity_tier: int) -> int:
     """Encode a state tuple into its canonical 0-15 index."""
-    # M17: input validation raises (survives `python -O`), not asserts.
+    # Input validation raises (survives `python -O`), not asserts.
     if not 0 <= data_tier < TIER_COUNT:
         raise ValueError(f"data_tier out of range: {data_tier}")
     if not 0 <= activity_tier < TIER_COUNT:
@@ -145,7 +145,7 @@ def build_transition_matrix(
     for from_idx, row in enumerate(counts):
         total = sum(row)
         if total == 0.0:
-            # M16: an unobserved ABSORBING state must stay absorbing (identity /
+            # An unobserved ABSORBING state must stay absorbing (identity /
             # self-loop row). A uniform row would let is_absorbing() disagree with
             # the actual matrix, so the Q/R decomposition in
             # compute_absorption_probabilities models a chain that contradicts it.
@@ -260,7 +260,7 @@ def compute_absorption_probabilities(
         raise ValueError("transition matrix must have 16 rows")
     if any(len(row) != STATE_COUNT for row in transition_matrix):
         raise ValueError("transition matrix must be 16x16")
-    # M17: user-supplied matrix — validate stochastic rows with a raise, not an
+    # User-supplied matrix: validate stochastic rows with a raise, not an
     # assert, so a malformed matrix cannot silently produce garbage under -O.
     if not all(abs(sum(row) - 1.0) < ROW_SUM_TOLERANCE for row in transition_matrix):
         raise ValueError("every transition matrix row must sum to 1.0")
@@ -403,7 +403,7 @@ class MarkovDriftTracker:
             target_band = Band.ORANGE
 
         # Always feed the counters, and return the HIGHER of the two rules: a table result at
-        # or below the call's band must not hide a higher counter result (QA F7).
+        # or below the call's band must not hide a higher counter result.
         fallback_bump = self._fallback.record(scored_action)
         markov_bump = None
         if target_band is not None and _band_rank(target_band) > _band_rank(scored_action.band):

@@ -136,7 +136,7 @@ class DecisionLog:
             import tempfile
             import warnings
 
-            # M18: a fixed name in the world-writable temp dir is squattable /
+            # A fixed name in the world-writable temp dir is squattable /
             # readable by other local users. Isolate under a per-uid subdirectory
             # created with 0700 so another user cannot pre-create or read it.
             uid = getattr(os, "getuid", os.getpid)()

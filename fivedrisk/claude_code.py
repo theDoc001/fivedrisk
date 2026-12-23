@@ -93,7 +93,7 @@ def pretooluse_hook(
 # Claude Code has used `tool_response` for the PostToolUse result; other hosts /
 # older versions use `tool_output` or `output`. The egress scan reads `tool_result`.
 # A fail-closed gate must not bet on ONE field name, so we scan the UNION of every
-# candidate output field (QA-M2 finding): a leak in any of them is caught, and a
+# candidate output field: a leak in any of them is caught, and a
 # benign field can never shadow a leaking sibling.
 _OUTPUT_FIELDS = ("tool_result", "tool_response", "tool_output", "output")
 
