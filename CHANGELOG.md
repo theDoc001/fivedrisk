@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.8.1] - 2026-12-21
+## [0.8.1] - 2026-12-23
 
 No change to gate behaviour.
 
@@ -17,8 +17,8 @@ No change to gate behaviour.
 - The benchmark gate fails only on a stable regression. An inconclusive crossover verdict is a warning.
 - Unused demo files and the superseded aggregate script are removed.
 - The setup skill page and the plugin manifests have a new opening and description. The package summary and keywords on PyPI are new.
-- A Claude Code marketplace catalog is in `.claude-plugin/marketplace.json`. It stays pinned to the 0.8.0 plugin until the pin is moved.
-- The TypeScript client install steps now pack the client from a clone. The client was never on the npm registry, and the earlier `npm install fivedrisk-gateway@0.8.0` line did not work.
+- A Claude Code marketplace catalog is in `.claude-plugin/marketplace.json`. Its pin moves to each release after the tag exists.
+- The TypeScript client install steps now pack the client from a clone. The client is not on the npm registry, and the earlier `npm install fivedrisk-gateway@0.8.0` line did not work.
 - Internal release tooling that was not needed to use or verify the package is removed from the repository.
 
 ---
