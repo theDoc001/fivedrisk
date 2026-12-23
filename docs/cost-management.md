@@ -25,7 +25,7 @@ def summarize_document(text: str, session_id: str) -> str:
 
 **How admission works.**
 
-1. At session start, `policy.admit_session(workflow_type)` validates the budget is configured. A missing cap is admitted with a warning.
+1. `policy.admit_session(workflow_type)` is deprecated. It always admits, and no runtime path calls it. The checks below are the ones that run.
 2. Before each `@gate`-wrapped call, fivedrisk looks up the tool's worst-case token cost from `token_costs.py` and calls `BudgetAccumulator.reserve_for_tool_call()`.
 3. If the reservation would exceed `max_session_budget_tokens`, the `@gate` raises `BudgetExceededError`. The action does not run; a `budget_intervention` NDJSON event is emitted.
 4. If the reservation succeeds, the action proceeds through the normal 5D scoring path.

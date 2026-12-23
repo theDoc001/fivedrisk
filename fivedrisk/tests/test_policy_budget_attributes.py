@@ -11,6 +11,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import pytest
 import yaml
 
 from fivedrisk.policy import Policy, load_policy
@@ -58,14 +59,21 @@ class TestPolicyBudgetAttributes:
 class TestAdmitSession:
     def test_admits_when_budget_configured(self) -> None:
         p = Policy(max_session_budget_tokens=10000)
-        result = p.admit_session("workflow-a")
+        with pytest.warns(DeprecationWarning):
+            result = p.admit_session("workflow-a")
         assert result.admit
         assert result.max_session_budget_tokens == 10000
         assert result.warning is None
 
     def test_admits_with_warning_when_no_budget(self) -> None:
         p = Policy()  # max_session_budget_tokens is None
-        result = p.admit_session("workflow-a")
+        with pytest.warns(DeprecationWarning):
+            result = p.admit_session("workflow-a")
         assert result.admit
         assert result.warning is not None
         assert "not configured" in result.warning
+
+    def test_admit_session_is_deprecated_and_still_admits(self) -> None:
+        with pytest.warns(DeprecationWarning, match="admit_session"):
+            result = Policy(max_session_budget_tokens=1).admit_session()
+        assert result.admit

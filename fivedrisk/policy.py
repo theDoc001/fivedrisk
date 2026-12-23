@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import warnings
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -344,7 +345,16 @@ class Policy:
         Additional Operational FinOps admission layers (Tool Manifest
         validation, historical P95 baselines, post-step reconciliation)
         are on the project roadmap.
+
+        Deprecated: this method always admits and no runtime path calls it.
+        The per-call budget check runs inside ``@gate``.
         """
+        warnings.warn(
+            "Policy.admit_session() is deprecated: it always admits and no "
+            "runtime path calls it. The budget check runs inside @gate.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         if self.max_session_budget_tokens is None:
             return AdmissionResult(
                 admit=True,
