@@ -7,12 +7,12 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from .regex_safety import _validate_hard_floor_authoring
-from .schema import Band
+from .schema import BAND_ORDER, Band
 
 
 
 # Low→high band ordering, used to compare floor bands against computed bands.
-_FLOOR_BAND_ORDER = (Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED)
+_FLOOR_BAND_ORDER = BAND_ORDER
 
 @dataclass(frozen=True)
 class AxisPredicate:

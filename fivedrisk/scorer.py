@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .policy import Policy
-from .schema import DIM_MAX, DIMENSION_NAMES, Action, Band, ModelClass, RoutingDecision, ScoredAction
+from .schema import BAND_ORDER, DIM_MAX, DIMENSION_NAMES, Action, Band, ModelClass, RoutingDecision, ScoredAction
 
 
 # ─── Model routing table (§19.3) ───────────────────────────────
@@ -145,7 +145,7 @@ def _build_rationale(action: Action, band: Band, max_dim: int,
 
 # ─── Band from dimensions ─────────────────────────────────────
 
-_BAND_ORDER = [Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED]
+_BAND_ORDER = BAND_ORDER
 
 
 def _band_for(dims: tuple[int, ...], policy: Policy) -> tuple[Band, float, float, int]:

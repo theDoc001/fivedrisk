@@ -45,6 +45,10 @@ class Band(Enum):
         return self == Band.RED
 
 
+# Bands from lowest to highest risk. Use this tuple to rank or compare bands.
+BAND_ORDER = (Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED)
+
+
 # ─── Model Classes (§19.2) ─────────────────────────────────────
 
 class ModelClass(Enum):

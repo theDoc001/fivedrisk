@@ -38,12 +38,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional, Set
 
-from .schema import Band, ScoredAction
+from .schema import BAND_ORDER, Band, ScoredAction
 
 
 # ─── Band escalation helper ────────────────────────────────────
 
-_BAND_ORDER = [Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED]
+_BAND_ORDER = BAND_ORDER
 
 
 def _bump_band(current: Band, levels: int = 1) -> Band:
