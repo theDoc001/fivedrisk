@@ -1,6 +1,6 @@
 # Govern runtime, govern risk.
 
-**fivedrisk (5D): the open policy gate for AI agents** · open source · Python · Apache-2.0 · [5d.langoni.me](https://5d.langoni.me)
+**fivedrisk (5D): the open policy gate for AI agents** · open source · Python · Apache-2.0 · built in Vienna, Austria · [5d.langoni.me](https://5d.langoni.me)
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/theDoc001/fivedrisk/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -9,9 +9,11 @@
 
 **Deterministic rules decide before a tool call runs, and every decision is on record.**
 
-5D checks each agent tool call against your rules before it runs: safe calls run, risky calls are held, forbidden calls stop, and every decision is logged.
+fivedrisk (5D) is an open-source Python library that checks each AI agent tool call against your rules before it runs: safe calls run, risky calls are held for review, forbidden calls stop, and every decision goes into a hash-chained audit log. You may know this kind of tool as agent guardrails, tool-call approval, human-in-the-loop control or runtime governance.
 
 **Your agents can do the job. The risk is the one action that ends up in the annual report:** a payment to the wrong account, a wiped production database, a client email that should never have gone out.
+
+If you run agents, you know the three versions of the problem. The approval prompt that nobody reads any more. The action that nobody can explain afterwards. The agent that could do more than its job needed. 5D puts a rule in front of each one. The [use cases](https://5d.langoni.me/use-cases/) on the project site walk through real incidents.
 
 **Deterministic is the point.** The rules are code. They decide from the call, your policy, the caller's identity and the session state, with no AI model in the decision, so a wrong verdict traces to a rule you can read, test and fix. Optionally, you can add an LLM as an observer on held calls: it can escalate a call and can never approve one, and fivedrisk does not bundle or invoke one. The observer is also the place for the question 5D does not ask. 5D assesses whether an action is safe to run, not whether the agent's decision is correct or of high quality.
 
@@ -76,20 +78,26 @@ Tip. Check a policy file before you load it with `fivedrisk validate`. Key a con
 
 How it works. You wrap a function with `@gate`. On each call the gate snapshots the arguments, scores that snapshot and executes the same snapshot, so the call that runs is the call that was checked. The verdict is one of four bands.
 
+Why rules and not more prompts. People who approve prompts all day stop reading them. Anthropic reports that Claude Code users accept 93% of permission prompts and calls the effect approval fatigue ([source](https://www.anthropic.com/research/claude-code-auto-mode), March 2026). A rule does not tire: it lets the safe calls through without a prompt and keeps a person for the few calls that need one.
+
 | Band | Default disposition |
 |---|---|
 | GREEN | runs, normal logging |
-| YELLOW | opt-in (`enable_yellow_band: true`); runs, logged with full rationale. Folded into GREEN by default |
+| YELLOW | opt-in (`enable_yellow_band: true`); runs, logged with full rationale. Your stack can pass each YELLOW decision from the `event_path` stream to an observer LLM that you run; 5D ships no observer and no routing for one. Folded into GREEN by default |
 | ORANGE | held: the call does not run. The Claude Code hook asks the user. `@gate`, the gateway and the framework adapters block it with no approval step |
 | RED | blocked |
 
 ### Quickstart
+
+This is the two-minute version on one function. To have your coding agent profile a real agent, draft its policy and wire the gate, get the setup skill: see [The setup skill](#the-setup-skill) below, or its page on [skills.sh](https://www.skills.sh/thedoc001/fivedrisk/fivedrisk-setup).
 
 Install. The runtime is the Python package `fivedrisk`, version 0.8.x, with one dependency (PyYAML). The install check and the VCS option are in [`docs/install.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/install.md).
 
 ```bash
 python3 -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
 ```
+
+The `-I` flag runs Python in isolated mode, so the install ignores your user site-packages and `PYTHON*` environment variables.
 
 Wrap one function. This one uses the default rules and a stand-in body, so no shell starts.
 
@@ -123,9 +131,9 @@ Verified on fivedrisk 0.8.1:
 | `docker run alpine` | ORANGE | held: raises `BandBlockError` |
 | `rm -rf /tmp/cache` | RED | blocked: raises `BandBlockError` |
 
-`ran` holds only the first command. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
+`ran` holds only the first command. `BandBlockError` imports from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
 
-Example with the policy from section A. Three functions wrapped with `@gate`, each called once. Output, with each exception shortened to its type, band and reason:
+Example with the policy from section A. Three functions wrapped with `@gate`, each called once. The code is [`examples/payment_policy/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/payment_policy/run.py). Output, with each exception shortened to its type, band and reason:
 
 ```
 read_balance   -> balance: 1,204,311.20 EUR
@@ -134,7 +142,9 @@ delete_backups -> BandBlockError: RED [an agent never deletes backups]
 function bodies that executed: ['read_balance']
 ```
 
-Tip. `@gate` accepts arguments of the exact built-in types `None`, `bool`, `int`, finite `float`, `str`, `list`, `tuple` and string-keyed `dict`. Other objects raise `GateInputError` before the function runs. Instance and class methods are unsupported; gate a static or free function.
+Tip. `@gate` accepts arguments of the exact built-in types `None`, `bool`, `int`, finite `float`, `str`, `list`, `tuple` and string-keyed `dict`. Other objects raise `GateInputError` before the function runs. Sync and async functions are both wrapped. Instance and class methods are unsupported; gate a static or free function.
+
+Framework context. EU AI Act, human oversight of high-risk systems: a person must be able to step in or stop the system. In 5D, a held ORANGE call is one place to put that person.
 
 Tip. For a value an attacker would want to swap, such as a payee account, a request-binding rule checks that one argument against the user's request and holds the call when the value is not in it.  Reference: [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md), [`docs/request-binding.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/request-binding.md).
 
@@ -158,7 +168,7 @@ When the gate cannot decide, the call does not run. Every surface decides throug
 
 Disguised input. A `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A normalized copy can raise a band, never lower one. The tool receives the original input.
 
-Finding. Before 0.8.0, a shell command scored T4 R4 E2 in `Bash` and T0 R0 E0 when the same text sat inside a script argument. From 0.8.0 a string under `code` or `script` gets the same rules. The script is read as text: a command that a script builds, decodes or fetches while it runs is not seen.
+Framework context. NIST AI RMF, the Govern and Manage functions: documented rules for how an AI system may act, and a way to act on a risk when it shows. A 5D policy file with named rules is one such document.
 
 Reference: [`docs/spec/taxonomy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/spec/taxonomy.md), [`docs/spec/scope.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/spec/scope.md), [`docs/input-normalization.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/input-normalization.md), [`docs/scripted-tool-calls.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/scripted-tool-calls.md).
 
@@ -182,11 +192,15 @@ These are fivedrisk's own numbers on the stated hardware. Absolute numbers vary 
 
 **When someone asks why a payment was held, you show which rule decided and under which policy version.**
 
+This is the section for the person who answers afterwards: the security lead in the incident review, the risk owner, the auditor who asks which control allowed the action.
+
 How it works. Every decision is one row in a local SQLite log: tool, band, the rule that fired, its reason, the policy version, and a hash of the input. The log keeps the hash, not the input, so keep your own record of what was to be paid.
 
 Since 0.7.0 six columns answer who authorised a call, which policy content decided it, and whether a row changed: `acting_principal_id`, `acting_principal_type`, `outcome_history`, `config_hash`, `prev_hash`, `record_hash`. `config_hash` comes from `Policy.content_hash()`, which covers every field that can change a verdict, so two policies with the same version string and different rules stay distinguishable.
 
 A copy for your SIEM. Set `event_path` and the gate writes one JSON line per decision: tool, band, reason, policy version and the five risk scores.
+
+Framework context. EU AI Act, record-keeping for high-risk systems: events are logged automatically while the system runs, and deployers keep those logs. The 5D decision log is one such record for the calls that pass the gate.
 
 Reference: [`docs/audit-trail.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/audit-trail.md), queries in [`decision-log-cookbook.md`](https://github.com/theDoc001/fivedrisk/blob/main/decision-log-cookbook.md).
 
@@ -207,6 +221,8 @@ after:  {'ok': False, 'checked': 1, 'first_bad_id': 2,
 The check stops at the first bad row, which is why it reports 1 row checked.
 
 That is evidence, not proof. The file is not write-protected, and anything that can write the file can rewrite the whole chain. `Policy.content_hash()` is a content digest, not a signature. For a copy the host cannot touch, use the `event_path` stream from section E.
+
+Framework context. DORA, logging for financial entities: logs are protected against tampering and unauthorised change. The 5D hash chain shows a change; protecting the file is your platform's job.
 
 ## The setup skill
 
@@ -249,11 +265,13 @@ The Claude Code hooks are a separate install with their own settings. With `FIVE
 
 ## Regulatory and framework context
 
-5D is designed for environments where AI governance frameworks matter: a record of each agent action, and a human check on the risky ones. The people who approve an agent answer for what it does.
+5D is designed for environments where AI governance frameworks matter: a record of each agent action, and a human check on the risky ones. The project site shows the same flow step by step: [action flow](https://5d.langoni.me/action-flow/) and [evidence](https://5d.langoni.me/evidence/). The people who approve an agent answer for what it does.
 
-How it was made. The five dimensions are 5D's own synthesis. OWASP's agentic-security work supplies failure and attack patterns, NIST AI RMF supplies lifecycle and impact discipline, the EU AI Act supplies oversight, traceability and foreseeable-risk context, and MITRE ATLAS supplies adversarial scenarios for testing. None of those bodies derived, certified, approved or endorsed the dimensions.
+How it was made. 5D was born out of necessity. I was building Dot, an autonomous personal AI assistant, and I was not comfortable with what it could do on its own. When I looked for a gate to put in front of its actions, I found nothing that ran without a hyperscaler, decided by rules I could read, and was designed with the EU AI Act's ideas of oversight and record-keeping in mind. So I built one, and the research below shaped it. 5D is not alone in this space today, and it is meant to sit beside other controls, not replace them.
 
-What it does not do. None of the mappings is a compliance attestation. Using fivedrisk does not make a system compliant with the EU AI Act or with any other law or standard. Whether a rule applies depends on jurisdiction, role, system, data and the law in force at the time. No field mapping from the audit log to a record-keeping framework ships today; it is on the [roadmap](https://github.com/theDoc001/fivedrisk/blob/main/docs/roadmap.md). Accountability stays with you.
+The five dimensions are 5D's own synthesis. OWASP's agentic-security work supplies failure and attack patterns, NIST AI RMF supplies lifecycle and impact discipline, the EU AI Act supplies oversight, traceability and foreseeable-risk context, and MITRE ATLAS supplies adversarial scenarios for testing. None of those bodies derived, certified, approved or endorsed the dimensions.
+
+What it does not do. The framework notes at the end of sections B, C, E and F name what a feature relates to. They are context, not a legal reading: the EU AI Act duties named here apply to high-risk systems, with application dates that the Commission currently gives as 2 December 2027 and 2 August 2028 depending on the system. None of the mappings is a compliance attestation. Using fivedrisk does not make a system compliant with the EU AI Act or with any other law or standard. Whether a rule applies depends on jurisdiction, role, system, data and the law in force at the time. No field mapping from the audit log to a record-keeping framework ships today; it is on the [roadmap](https://github.com/theDoc001/fivedrisk/blob/main/docs/roadmap.md). Accountability stays with you.
 
 How it fits your operations. The gate produces outputs that your own processes can take as inputs:
 
@@ -271,8 +289,9 @@ Where it has been mapped. The ratings below are the ones the mapping files state
 | OWASP Top 10 for LLM Applications | [`owasp-llm-top10-coverage.md`](https://github.com/theDoc001/fivedrisk/blob/main/owasp-llm-top10-coverage.md) | 5 of 10 Partial, 5 of 10 Out of scope |
 | OWASP Top 10 for Agentic Applications (2026) | [`owasp-agentic-top10-coverage.md`](https://github.com/theDoc001/fivedrisk/blob/main/owasp-agentic-top10-coverage.md) | 9 of 10 Partial, 1 of 10 Mechanism only |
 | MITRE ATLAS | [`mitre-atlas-coverage.md`](https://github.com/theDoc001/fivedrisk/blob/main/mitre-atlas-coverage.md) | written for an earlier release; no rating is quoted here until it is revised |
-| NIST AI RMF | context only; a mapping is on the roadmap | none |
-| EU AI Act | context only | none |
+| NIST AI RMF | context only: note in section C; a mapping is on the roadmap | none |
+| EU AI Act | context only: notes in sections B and E | none |
+| DORA | context only: note in section F | none |
 
 ## Integrations
 
@@ -296,8 +315,9 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 
 ## Limits
 
+- **5D does not find your agents.** It governs the agents that load it. An agent you do not know about, or one that was never wired to the gate, is outside it.
 - **Only routed calls are covered.** A tool path that does not pass through the gate, such as a raw shell or another MCP server, is not covered. That stays with you.
-- **ORANGE has an approval step in one place.** Only the Claude Code hook asks the user. Everywhere else the call is blocked and your stack owns the review.
+- **ORANGE has a human-in-the-loop approval step in one place.** Only the Claude Code hook asks the user. Everywhere else the call is blocked and your stack owns the review.
 - **The log is a local file.** It is not write-protected. Deleting the latest rows of a session resets or lowers drift state, and `verify_chain()` does not detect it.
 - **The injection scanner is a fixed regex list.** It matches known phrasings only; a reworded or translated instruction passes. It does not decode base64 or hex in ordinary text. No detection rate is measured.
 - **Session drift is not sequence detection.** It does not follow data from one call to the next and does not look at order. No detection rate for sequence attacks is measured or claimed.
@@ -337,4 +357,4 @@ fivedrisk is a personal project, not a product or service. I started it after lo
 
 ## License
 
-Apache 2.0. See [LICENSE](https://github.com/theDoc001/fivedrisk/blob/main/LICENSE). Built in Vienna by [Loren Angoni](https://langoni.me). Contributions welcome.
+Apache 2.0. See [LICENSE](https://github.com/theDoc001/fivedrisk/blob/main/LICENSE). Built in Vienna, Austria by [Loren Angoni](https://langoni.me). Contributions welcome.
