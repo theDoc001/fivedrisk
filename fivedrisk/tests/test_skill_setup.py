@@ -201,7 +201,7 @@ def test_skill_manifest_uses_supported_frontmatter_and_five_ordered_phases():
         if (match := re.match(r"^([a-z][a-z0-9_-]*):", line))
     }
     assert top_level <= {"name", "description", "license", "metadata"}
-    assert "  version: 0.8.1" in frontmatter
+    assert "  version: 0.8.2" in frontmatter
 
     phases = [
         "## Step 0: Deployment consultation",

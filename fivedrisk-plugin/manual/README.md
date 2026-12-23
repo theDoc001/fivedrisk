@@ -1,9 +1,9 @@
 # Manual host integration: not a public-directory artifact
 
 This guide, the Claude manifest, hook configuration, launcher, and starter policy are
-included only in `fivedrisk-plugin-manual-0.8.1.zip` (and the source checkout). Any ZIP
+included only in `fivedrisk-plugin-manual-0.8.2.zip` (and the source checkout). Any ZIP
 containing lifecycle hooks is not eligible for the public plugin directory. The
-`fivedrisk-plugin-public-0.8.1.zip` skill is advisory and contains none of those files.
+`fivedrisk-plugin-public-0.8.2.zip` skill is advisory and contains none of those files.
 
 Manually installed Codex desktop plugins support their own lifecycle hooks when
 available, but this release's reviewed launcher and payload protocol are Claude-specific.

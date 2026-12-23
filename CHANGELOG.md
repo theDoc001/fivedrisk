@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-23
+
+No verdict changes for an existing policy or for the default rules. One exception is named below: the root example `policy.yaml`.
+
+Added
+- An opt-in `coding_agent` policy preset with rules for ten command classes that the default rules miss, among them recursive delete in any flag order, device overwrite and force push in its common spellings. The preset also narrows the default `docker` rule: plain `docker build`, `ps`, `logs` and `run` score GREEN under it, and privileged or host-level flags are held. It ships with a set of 284 everyday developer commands as a test for over-blocking. No detection rate is claimed. The default rules are unchanged.
+- `examples/replay_calls.py`, a recipe that scores a JSON-lines file of recorded tool calls against a policy with a throwaway log, runs no tool, and prints a report. See `docs/replay.md`.
+- `fivedrisk.mcp_server`, a stdio MCP server with one advisory tool, `check_tool_call`, that returns the verdict. Start it with `fivedrisk-mcp`. Install the SDK with the new `mcp` extra. A `server.json` for the MCP registry is at the repository root.
+- `fivedrisk.litellm_guardrail`, a LiteLLM guardrail that refuses returned tool calls and MCP gateway calls when the verdict is not to run. Install with the new `litellm` extra. It is tested against the LiteLLM classes and not validated against a live proxy.
+- `docs/fail-closed.md` and a table test over five surfaces and six failures. Six cells are open gaps and are listed there: with the log busy or unwritable, `to_verdict`, the gateway and the Claude Code hook entry raise an error. The plugin's hook script turns that error into a block.
+
+Changed
+- `policy.py`, `hooks.py` and `cli.py` are split into smaller modules. Every name still imports from its old path.
+- The band order is defined once, in `schema.py`.
+- `Policy.admit_session` emits a `DeprecationWarning`. It always admitted and no runtime path called it. `docs/cost-management.md` no longer describes it as a check.
+- The root example `policy.yaml` no longer sets `retry_budget`. With that key, every surface except `@gate` refused every call.
+- The MITRE ATLAS coverage page is revised for the current tests.
+- The tests also run on Python 3.14.
+- README: an origin section, framework context notes, and a plain definition at the top.
+
 ## [0.8.1] - 2026-12-23
 
 No change to gate behaviour.

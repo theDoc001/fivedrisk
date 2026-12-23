@@ -48,7 +48,7 @@ bash_overrides:
     tool_privilege: 4
     reversibility: 4
 
-  # Class: force push. Reason: a forced push, in any spelling, can overwrite shared history.
+  # Class: force push. Reason: a forced push, in its common spellings, can overwrite shared history.
   '(?<![\w-])git\s[^;&|\n]*(?<!\w)push(?=\s)[^;&|\n]*\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force(?:-with-lease|-if-includes)?(?:=\S*)?|\+\S+)(?=\s|$)':
     tool_privilege: 3
     reversibility: 3

@@ -4,10 +4,10 @@ The fivedrisk MCP server gives an agent one tool, `check_tool_call`, that scores
 
 ## Install
 
-Install `fivedrisk` and the MCP SDK. The server supports `mcp` 2.x. It also tries the 1.x class `FastMCP`, which is not tested here.
+Install `fivedrisk` and the MCP SDK. The server supports `mcp` 2.x, which needs Python 3.11 or later. It also tries the 1.x class `FastMCP`, which is not tested here.
 
 ```
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0" "mcp>=1.0,<3"
+"$PYTHON_BIN" -I -m pip install "fivedrisk[mcp]>=0.8.2,<0.9.0"
 ```
 
 ## Run

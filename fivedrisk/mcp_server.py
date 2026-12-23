@@ -27,7 +27,7 @@ from .policy import Policy, load_policy
 SOURCE = "mcp-server"
 TOOL_NAME = "check_tool_call"
 SDK_MESSAGE = (
-    "the MCP SDK is required for fivedrisk.mcp_server (supported: mcp 1.x and 2.x). "
+    "the MCP SDK is required for fivedrisk.mcp_server (supported: mcp 2.x on Python 3.11 or later). "
     "Install it with: pip install mcp"
 )
 

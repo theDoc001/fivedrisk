@@ -8,7 +8,7 @@
 - MCP tool calls that pass through LiteLLM's MCP gateway (modes `pre_mcp_call` and `during_mcp_call`).
 - Not checked: tool definitions in a request, MCP tool results, plain text.
 
-GREEN passes. YELLOW passes unless you set `allow_yellow: false`. ORANGE and RED are refused. Invalid arguments, such as text that is not a JSON object, are refused. Each check writes one row to the audit log.
+GREEN passes. YELLOW passes unless you set `allow_yellow: false`. ORANGE and RED are refused. Invalid arguments, such as malformed JSON, a list or a string, are refused. Empty arguments and `null` are read as an empty object. Each check writes one row to the audit log.
 
 ## Register it
 

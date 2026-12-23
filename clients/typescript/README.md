@@ -23,9 +23,9 @@ PYTHON_BIN="$("$PYTHON_BIN" -I -c 'import sys; print(sys.executable)')"
 export FIVEDRISK_PYTHON="$PYTHON_BIN"
 
 # Node side (this client). It is not on the npm registry: pack it from a clone.
-git clone --branch v0.8.1 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
 (cd fivedrisk/clients/typescript && npm ci && npm pack)
-npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.8.1.tgz
+npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.8.2.tgz
 ```
 
 The client has no PATH-based Python fallback. `command` is required, and startup

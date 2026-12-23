@@ -121,7 +121,7 @@ Six YAML presets ship at `fivedrisk/policies/presets/`:
 - `financial_operations.yaml`. Money-moving workflows. Strict thresholds plus identity required.
 - `customer_data.yaml`. PII-handling agents. Data sensitivity weighted heaviest.
 - `code_execution.yaml`. Agents that run arbitrary code. Bash overrides tightened.
-- `coding_agent.yaml`. Opt-in, for coding agents that use the Bash tool. It keeps the default baselines and adds command rules for recursive delete, device overwrite, force push, system permission change, download piped to a shell, credential read and send, database drop, kill all, firewall flush and privileged user. No detection rate is claimed. Load it with `load_policy("coding_agent")`.
+- `coding_agent.yaml`. Opt-in, for coding agents that use the Bash tool. It keeps the default tool baselines, narrows the default `docker` rule to privileged and host-level flags, and adds command rules for recursive delete, device overwrite, force push, system permission change, download piped to a shell, credential read and send, database drop, kill all, firewall flush and privileged user. No detection rate is claimed. Load it with `load_policy("coding_agent")`.
 
 ```python
 from fivedrisk import load_policy

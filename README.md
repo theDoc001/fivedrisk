@@ -68,9 +68,9 @@ Three things to know before you rely on it:
 - **Value rules are patterns, not numeric comparisons.** The payment rule matches an amount that starts with five or more digits. An amount sent as text with a separator, such as 48,000.00, does not match.
 - **Errors.** If the input is invalid or the engine errors, the call blocks.
 
-Finding. With no policy file, five default rules cover `Bash` commands: `rm -rf`, `docker`, `git push --force`, `curl.*POST` and `pip install`. The test suite scores eight other destructive commands under those defaults: six score GREEN, among them `rm -r /var/lib/app`, `dd if=/dev/zero of=/dev/sda` and `git push -f origin main`, and two score ORANGE. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md). The defaults are a starting point. Write floors for your own tools.
+Finding. With no policy file, five default rules cover `Bash` commands: `rm -rf`, `docker`, `git push --force`, `curl.*POST` and `pip install`. The test suite scores eight other destructive commands under those defaults: six score GREEN, among them `rm -r /var/lib/app`, `dd if=/dev/zero of=/dev/sda` and `git push -f origin main`, and two score ORANGE. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md). The defaults are a starting point. For coding agents, the opt-in `coding_agent` preset adds rules for ten command classes, among them these three; load it with `load_policy("coding_agent")`. Write floors for your own tools.
 
-Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Five presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/). Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
+Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Six presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/). Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
 
 ## B. Each call is checked before it runs
 
@@ -123,7 +123,7 @@ print(ran)
 print(DecisionLog("decisions.db").verify_chain())
 ```
 
-Verified on fivedrisk 0.8.1:
+Verified on fivedrisk 0.8.2:
 
 | Command | Band | What `@gate` does |
 |---|---|---|
@@ -247,7 +247,7 @@ What it does not do. Installing the skill alone enforces nothing. It does not in
 Install it with the [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.8.1 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
@@ -261,6 +261,10 @@ The Claude Code hooks are a separate install with their own settings. With `FIVE
 - **Token budget.** With `max_session_budget_tokens` set, `@gate` raises `BudgetExceededError` before a call that would exceed the cap. See [`docs/cost-management.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/cost-management.md).
 - **Input and output scans.** A fixed list of regex patterns for instruction override, role hijack and prompt exfiltration on input; PII, credentials and crypto keys on output.
 - **Destination policy.** An allowlist or denylist for outbound endpoints, on `@gate`, the LangGraph node and the SDK pre-tool hook after `configure()`. See [`docs/adapters.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/adapters.md).
+- **Coding-agent preset.** Opt-in rules for recursive delete, device overwrite, force push, download piped to a shell and six more command classes. No detection rate is claimed. See [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md).
+- **Replay recipe.** `examples/replay_calls.py` scores a file of recorded tool calls against a policy, runs no tool, and prints which calls would be held. See [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md).
+- **MCP server.** One advisory tool, `check_tool_call`, over stdio. It returns the verdict; it does not intercept, so the calling agent can ignore it. See [`docs/mcp.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/mcp.md).
+- **LiteLLM guardrail.** Refuses tool calls that a model returns, and MCP calls through the LiteLLM gateway, when the verdict is not to run. Not validated against a live proxy. See [`docs/litellm.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/litellm.md).
 - **Identity capture.** Agent identity and acting identity pass through to the log and the event stream as given. They are not verified. `identity_required: true` denies a `@gate` call with no identity. See [`docs/identity.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/identity.md).
 
 ## Regulatory and framework context
@@ -322,7 +326,7 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 - **The injection scanner is a fixed regex list.** It matches known phrasings only; a reworded or translated instruction passes. It does not decode base64 or hex in ordinary text. No detection rate is measured.
 - **Session drift is not sequence detection.** It does not follow data from one call to the next and does not look at order. No detection rate for sequence attacks is measured or claimed.
 - **Drift is not tuned for the Claude Code plugin in `session` mode.** In our tests one `docker` command made most later calls in a coding session ask. The plugin default is `call`.
-- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.8.1`, if you embed it.
+- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.8.2`, if you embed it.
 
 ## Documentation
 
@@ -337,6 +341,7 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 | Identity | [`docs/identity.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/identity.md) |
 | Cost management | [`docs/cost-management.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/cost-management.md) |
 | Adapters, control matrix, gateway commands | [`docs/adapters.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/adapters.md) |
+| What happens when the gate itself fails | [`docs/fail-closed.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/fail-closed.md) |
 | Performance | [`docs/performance.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/performance.md) |
 | Benchmark and test suite | [`docs/benchmarks.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/benchmarks.md) |
 | API stability, architecture, roadmap | [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md), [`docs/architecture.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/architecture.md), [`docs/roadmap.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/roadmap.md) |
@@ -358,3 +363,5 @@ fivedrisk is a personal project, not a product or service. I started it after lo
 ## License
 
 Apache 2.0. See [LICENSE](https://github.com/theDoc001/fivedrisk/blob/main/LICENSE). Built in Vienna, Austria by [Loren Angoni](https://langoni.me). Contributions welcome.
+
+<!-- mcp-name: io.github.theDoc001/fivedrisk -->

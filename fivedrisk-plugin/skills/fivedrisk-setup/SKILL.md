@@ -9,7 +9,7 @@ description: >
   and block.
 license: Apache-2.0
 metadata:
-  version: 0.8.1
+  version: 0.8.2
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
@@ -27,7 +27,7 @@ An agent with tools can move money, change data and touch infrastructure. A prom
 - A coding agent reportedly made changes that disrupted a cloud service for 13 hours; the vendor says user error ([The Register, 2026-02-20](https://www.theregister.com/2026/02/20/amazon_denies_kiro_agentic_ai_behind_outage/)).
 
 ## How it decides
-The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.1.
+The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.2.
 
 ```yaml
 tool_defaults:
