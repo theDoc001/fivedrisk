@@ -1,10 +1,27 @@
-# MITRE ATLAS — fivedrisk coverage (doc-only v0.5.0)
+# MITRE ATLAS: fivedrisk coverage
 
 **Scope:** This document maps fivedrisk's runtime controls to MITRE ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems). ATLAS is a structured knowledge base of adversary tactics, techniques, and real-world case studies targeting AI and machine learning systems.
 
 **MITRE ATLAS reference:** [atlas.mitre.org](https://atlas.mitre.org/). Version 5.4.0 (February 2026): 16 tactics, 84 techniques, 56 sub-techniques, 32 mitigations, 42 case studies.
 
-**Document status:** v0.5.0 ships the mapping and status-per-technique PLUS real per-technique pytest markers. 19 dedicated ATLAS tests in `fivedrisk/tests/test_atlas_coverage.py` plus existing OWASP LLM Top 10 tests that share marker coverage. Run any technique's tests with `pytest -m atlas_t0051`.
+**Document status:** this page maps fivedrisk controls to ATLAS techniques. It rates each row by what a test shows, not by a measured rate. Each technique row below has tests under its own marker in `fivedrisk/tests/test_atlas_coverage.py`, except the rows marked out of scope. `pytest -m "atlas_t0051 or atlas_t0051_000 or atlas_t0051_001 or atlas_t0050 or atlas_t0057 or atlas_t0048 or atlas_t0049 or atlas_t0040 or atlas_t0024 or atlas_t0064" --collect-only -q` selects 19 tests. A test checks that a control fires on a sample input. It does not measure how often the control fires on real attacks. No detection rate is measured or claimed.
+
+**Tests per marker** (counted with `--collect-only`; a test can carry two markers):
+
+| Marker | Technique | Tests |
+|---|---|---|
+| `atlas_t0051` | LLM Prompt Injection (any sub-technique) | 4 |
+| `atlas_t0051_000` | Direct Prompt Injection | 1 |
+| `atlas_t0051_001` | Indirect Prompt Injection | 1 |
+| `atlas_t0050` | Command and Scripting Interpreter | 3 |
+| `atlas_t0057` | LLM Data Leakage | 3 |
+| `atlas_t0048` | External Harms | 2 |
+| `atlas_t0049` | Tool Misuse | 2 |
+| `atlas_t0040` | ML Model Inference API Access | 1 |
+| `atlas_t0024` | Exfiltration via ML Inference API | 2 |
+| `atlas_t0064` | Cascading | 2 |
+
+The tactic table has no marker of its own. Its rows rest on the technique tests above and on the limits stated in each row. The mapping covers 10 techniques of the 84 that ATLAS lists, so it is a subset and not a full mapping.
 
 **Status convention:** the ratings are defined in [What the ratings mean](#what-the-ratings-mean).
 - **Out of scope**: ATLAS technique sits above (organizational) or below (training-time / model-layer) fivedrisk's runtime-action layer
