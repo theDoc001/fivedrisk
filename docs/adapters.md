@@ -19,6 +19,7 @@ closed. Copy-paste wiring: [`references/adapters.md`](../fivedrisk-plugin/skills
 | **Anthropic Claude Agent SDK** | PreToolUse / PostToolUse hooks | `fivedrisk_pre_tool`, `fivedrisk_post_tool` |
 | **Vercel AI SDK / Genkit** (Node/TS) | `fivedrisk-gateway` client, packed from `clients/typescript` (not on the npm registry); guard your tools | `guardVercelTool`, `guardGenkitTool` |
 | **Any Python function** | `@gate` decorator, sync or async | `fivedrisk.hooks.gate` |
+| **LiteLLM** | Custom guardrail on returned tool calls and MCP gateway calls ([`docs/litellm.md`](litellm.md)) | `fivedrisk.litellm_guardrail.FiveDRiskGuardrail` |
 
 **Implementation surfaces**: where you run it, independent of framework.
 
