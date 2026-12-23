@@ -11,13 +11,13 @@
     {
       "name": "fivedrisk",
       "description": "The open policy gate for AI agents. A pre-tool hook checks each Claude Code tool call against your rules before it runs: safe calls run, risky calls ask you, forbidden calls are denied, and every decision is written to a local SQLite log. Set FIVEDRISK_PYTHON and FIVEDRISK_AUDIT_PATH before you enable the plugin: with either one unset, its hooks block every tool call. Open source, Apache-2.0. A personal project, not a product or service.",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/theDoc001/fivedrisk.git",
         "path": "fivedrisk-plugin",
-        "ref": "v0.8.1",
-        "sha": "a9677105bfd7499d2f3e670e0857d9bb381aa969"
+        "ref": "v0.8.2",
+        "sha": "0114d55b9735e6366a4d9e4a907035e50cbee5f0"
       },
       "homepage": "https://github.com/theDoc001/fivedrisk",
       "license": "Apache-2.0"
