@@ -68,16 +68,16 @@ def test_the_unenforced_key_mechanism_still_exists_for_the_next_one(tmp_path):
     and nothing enforces -- and the next one should be declared the day it is found rather than
     after someone trips over it. Deleting the mechanism would guarantee the next one is silent.
     """
-    from fivedrisk import cli
-    assert isinstance(cli._ACCEPTED_BUT_UNENFORCED_KEYS, dict)
-    fake = dict(cli._ACCEPTED_BUT_UNENFORCED_KEYS, version="pretend this did nothing")
-    orig = cli._ACCEPTED_BUT_UNENFORCED_KEYS
+    from fivedrisk import policy_lint
+    assert isinstance(policy_lint._ACCEPTED_BUT_UNENFORCED_KEYS, dict)
+    fake = dict(policy_lint._ACCEPTED_BUT_UNENFORCED_KEYS, version="pretend this did nothing")
+    orig = policy_lint._ACCEPTED_BUT_UNENFORCED_KEYS
     try:
-        cli._ACCEPTED_BUT_UNENFORCED_KEYS = fake
-        w = cli._unknown_key_warnings(_write(tmp_path, "version: 1\n"))
+        policy_lint._ACCEPTED_BUT_UNENFORCED_KEYS = fake
+        w = policy_lint._unknown_key_warnings(_write(tmp_path, "version: 1\n"))
         assert any("NOT ENFORCED" in x for x in w), "the mechanism must still fire"
     finally:
-        cli._ACCEPTED_BUT_UNENFORCED_KEYS = orig
+        policy_lint._ACCEPTED_BUT_UNENFORCED_KEYS = orig
 
 
 def test_a_clean_policy_produces_no_noise(tmp_path):
