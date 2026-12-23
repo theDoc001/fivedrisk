@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.theDoc001/fivedrisk",
+  "description": "Advisory MCP server with one tool, check_tool_call, that scores a proposed tool call and returns the fivedrisk verdict.",
+  "repository": {
+    "url": "https://github.com/theDoc001/fivedrisk",
+    "source": "github"
+  },
+  "version": "0.8.2",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "fivedrisk",
+      "version": "0.8.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
