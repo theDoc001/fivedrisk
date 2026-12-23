@@ -53,7 +53,7 @@ approve_invoice(
 )
 ```
 
-**Admission check.** Declare `identity_required: true` in `policy.yaml` to deny actions where the caller supplied no identity (or ANONYMOUS). The deny surfaces as `IdentityRequiredError` and emits an `identity_required_denial` NDJSON event.
+**Admission check.** Declare `identity_required: true` in `policy.yaml` to deny actions where the caller supplied no identity (or ANONYMOUS). The deny surfaces as `IdentityRequiredError` and emits an `identity_required_denial` NDJSON event. Only `@gate` enforces this key: every other surface refuses a policy that sets it, and blocks the call.
 
 ```yaml
 # @gate-only fragment; other adapters need upstream identity admission
