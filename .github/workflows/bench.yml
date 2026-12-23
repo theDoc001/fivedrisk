@@ -128,6 +128,7 @@ jobs:
             "$EVIDENCE/driver/aggregate_paired_results.py" \
             | tee "$EVIDENCE/instrument-sha256.txt"
 
+      # The bench runs 3.14.6, not the tests.yml versions, because its baseline was measured on that interpreter.
       - name: Set up Python 3.14.6
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
