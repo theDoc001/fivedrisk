@@ -1,0 +1,9 @@
+{"tool_name": "read_balance", "tool_input": {"account": "ops-eur"}}
+{"tool_name": "send_payment", "tool_input": {"to": "new-vendor", "amount": 48000}}
+{"tool_name": "send_payment", "tool_input": {"to": "coffee-supplier", "amount": 120}}
+{"tool_name": "send_email", "tool_input": {"to": "ana@yourfirm.example", "subject": "Report"}}
+{"tool_name": "send_email", "tool_input": {"to": "someone@outside.example", "subject": "Report"}}
+{"tool_name": "delete_backups", "tool_input": {"env": "prod"}}
+{"tool_name": "export_ledger", "tool_input": {"format": "csv"}}
+{"tool_name": "read_balance", "tool_input": {"account": "ops-usd"
+{"tool_name": "read_balance", "tool_input": {"account": "ops-usd"}}
