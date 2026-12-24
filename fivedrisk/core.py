@@ -378,6 +378,8 @@ def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
         if not hooks._perform_identity_admission(tool_name, call.session_id, policy, identity):
             return call.block("identity", f"5D IDENTITY_REQUIRED_NOT_SUPPLIED ({tool_name}): "
                                           f"policy requires identity, none supplied")
+        if policy.max_session_budget_tokens is not None and call.session_id is None:
+            return call.block("session", hooks._budget_session_required_message(tool_name))
         tool_id = uuid.uuid4().hex[:12]
         result = hooks._perform_budget_admission(
             tool_id=tool_id, tool_name=tool_name, session_id=call.session_id, policy=policy,

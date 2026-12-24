@@ -446,8 +446,15 @@ def _surface_control_warnings(
         policy = load_policy(policy_path)
     except Exception:
         return []
+    capped = []
+    if policy.max_session_budget_tokens is not None and surface in (None, "gate"):
+        capped = [
+            "max_session_budget_tokens is set: from 0.9.0 an @gate call without a session id "
+            "is refused, because it cannot be counted against the cap. Pass a session id "
+            "(session_id, thread_id, conversation_id, or run_id) on every call."
+        ]
     if surface == "gate":
-        return []
+        return capped
     unsupported = []
     if policy.retry_budget is not None:
         unsupported.append("retry_budget")
@@ -456,9 +463,9 @@ def _surface_control_warnings(
     if policy.max_tool_call_budget_tokens is not None:
         unsupported.append("max_tool_call_budget_tokens")
     if not unsupported:
-        return []
+        return capped
     label = surface or "unspecified surface"
-    return [
+    return capped + [
         f"{label} cannot enforce configured admission controls: {', '.join(unsupported)}. "
         "Use --surface gate or remove those controls; limited surfaces fail closed at runtime."
     ]

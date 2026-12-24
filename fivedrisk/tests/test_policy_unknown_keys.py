@@ -55,7 +55,8 @@ def test_surface_aware_validation_accepts_gate_and_warns_limited_surfaces(tmp_pa
         "max_session_budget_tokens: 100\n",
     )
     assert _identity_admission_warnings(path, "gate") == []
-    assert _surface_control_warnings(path, "gate") == []
+    gate_warnings = _surface_control_warnings(path, "gate")
+    assert len(gate_warnings) == 1 and "without a session id" in gate_warnings[0]
     assert _identity_admission_warnings(path, "gateway")
     warnings = _surface_control_warnings(path, "gateway")
     assert len(warnings) == 1
