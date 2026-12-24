@@ -704,8 +704,8 @@ def _budget_session_required_message(tool_name: str) -> str:
     """Message for a call refused because a session budget cap cannot be tracked without a session id."""
     return (
         f"5D session id required ({tool_name}): policy sets max_session_budget_tokens, "
-        f"and a call without a session id cannot be counted against it. Provide one of "
-        f"{', '.join(SESSION_ID_KEYS)}"
+        f"and a call without a session id cannot be counted against it. Give the decorated "
+        f"function a parameter named session_id and pass a non-empty string for it"
     )
 
 

@@ -57,7 +57,9 @@ What it does not record:
 - A value that holds an expansion or a substitution: `$(...)`, a backquote, `$OTHER`, `${OTHER}` or arithmetic. The name keeps the value it had before.
 - A value that holds a `$` or a backquote after quote removal, for example `X='$(date)'`.
 
-What it does not expand: no `export` across calls, no arithmetic, no `eval`, no indirect expansion such as `${!X}`, no arrays, and no default-value forms such as `${X:-y}`. Substrings such as `${X:0:2}`, positional parameters set by `set --`, loop variables of `for`, and values set by `read` or `printf -v` are not followed either. A `declare` with any other flag, such as `-i`, `-l`, `-a` or `-n`, records nothing.
+What it does not expand: no `export` across calls, no arithmetic, no `eval`, no indirect expansion such as `${!X}`, no arrays, and no default-value forms such as `${X:-y}`, and no parameter operator on a variable. These read as empty: `${X%x}`, `${X#x}`, `${X/a/b}`, `${X^^}`, `${X,,}`, `${X-q}` and `${X:+rm}` `X=rmx; ${X%x} -rf /` is not read as `rm -rf /`. Substrings such as `${X:0:2}`, positional parameters set by `set --`, loop variables of `for`, and values set by `read` or `printf -v` are not followed either. A `declare` with any other flag, such as `-i`, `-l`, `-a` or `-n`, records nothing.
+
+The text normalization also runs on the variable view. A non-breaking space or an invisible character inside a variable-expanded word, as in `X=rm; $X<NBSP>-rf /`, is folded or removed.
 
 The view reads more than a shell keeps in two cases. An assignment inside a subshell, `( )` or `$( )`, counts for later words, though a shell drops it. An assignment inside a function body counts even when the function is never called. In both cases the view can only raise a band.
 
@@ -97,7 +99,7 @@ A call past a limit is not normalized and not cut short. It is held at ORANGE or
 - 1,000,000 characters across all string values of one call, or containers nested deeper than 32.
 - A `Bash` command over 100,000 characters.
 - In the shell view: more than 16 brace lists, more than 64 items in one list, more than 32 substitutions replaced, substitutions nested deeper than 32, or a view more than 4 times the length of the command.
-- In the variable view: more than 64 assignments recorded, more than 64 expansions replaced by a value, or expanded values longer than 4 times the command in total.
+- In the variable view, which only runs when the command holds a `$`, a quote or a backslash: more than 64 assignments recorded, more than 64 expansions replaced by a value, or expanded values longer than 4 times the command in total.
 
 An error inside the normalizer blocks the call and writes one audit row. It is never skipped.
 
@@ -111,7 +113,7 @@ Each row written after the normalizer ran carries `input_normalization`, canonic
 `raised` names the copy that raised the band, or is null. `unicode` is the Unicode version of the Python that ran the check: compatibility form depends on it, so two interpreters can read rare characters differently. `version` changes when the removal set or a step changes. The column is NULL when `normalize_input` is false and on rows blocked before the normalizer ran (invalid input, a missing session id, a refused admission control). The column joins the hash chain when it is set.
 
 ## What it cannot see
-- A command that a script builds, decodes or fetches at run time. The variable view follows only literal assignments in the same command (see above). These still read `$B` or the expansion as empty: `A=rm; B=$A; $B -rf /`, `${U:-rm} -rf /`, `for x in rm; do $x -rf /; done`, and `X=rm sh -c '$X -rf /'`.
+- A command that a script builds, decodes or fetches at run time. The variable view follows only literal assignments in the same command (see above). These still read `$B` or the expansion as empty: `A=rm; B=$A; $B -rf /`, `${U:-rm} -rf /`, `for x in rm; do $x -rf /; done`, `X=rm sh -c '$X -rf /'`, and `export X=rm; bash -c '$X -rf /'`. A variable used inside the string of a nested shell is not followed, with or without `export`.
 - Anything piped into an interpreter, for example `echo ... | base64 -d | sh` or `curl ... | sh`. The shell view decodes no pipeline.
 - Percent-encoding, HTML entities, base64 and hex in ordinary text.
 - `eval`, aliases, arithmetic and here-documents beyond their text.

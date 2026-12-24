@@ -157,7 +157,7 @@ def cmd_log(args: argparse.Namespace) -> None:
 
     if args.verify:
         anchor = None
-        if args.anchor:
+        if args.anchor is not None:
             try:
                 with open(args.anchor, encoding="utf-8") as fh:
                     anchor = json.load(fh)
@@ -171,7 +171,7 @@ def cmd_log(args: argparse.Namespace) -> None:
         print(json.dumps(result, indent=2))
         sys.exit(0 if result["ok"] else 1)
 
-    if args.anchor:
+    if args.anchor is not None:
         print("--anchor needs --verify", file=sys.stderr)
         sys.exit(2)
 

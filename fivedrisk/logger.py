@@ -477,9 +477,12 @@ class DecisionLog:
         Returns ``{"ok", "checked", "skipped_pre_chain", "first_bad_id", "reason"}``.
 
         With ``anchor`` (a value from ``chain_head()``, stored off the host) the call also fails
-        when the anchored row is missing or its stored ``record_hash`` is not exactly equal to
-        the anchored one. A pass then means: rows up to the anchored row are unchanged since the
-        anchor was taken. It says nothing about rows written after it. A malformed anchor fails.
+        when the anchored row is missing, its stored ``record_hash`` is not exactly equal to
+        the anchored one, or the number of chained rows up to and including it differs from the
+        anchor's ``count``. ``anchor=None``, which is the default, means NO anchor: the call then
+        checks the chain only, so code that loads an anchor must test for a missing one itself.
+        A pass then means: the hashed fields of rows up to the anchored row are unchanged since
+        the anchor was taken. It says nothing about rows written after it. A malformed anchor fails.
         An anchor of an empty log has no row to check and adds no condition.
 
         WHAT A PASS DOES AND DOES NOT MEAN, because an integrity check that is over-read is worse
@@ -508,6 +511,7 @@ class DecisionLog:
         checked = skipped = 0
         prev_hash: Optional[str] = None
         anchored_hash: Optional[str] = None
+        anchored_count = 0
         anchor_seen = False
         for r in rows:
             d = dict(r)
@@ -525,6 +529,7 @@ class DecisionLog:
             if anchor is not None and d["id"] == anchor["id"]:
                 anchor_seen = True
                 anchored_hash = d["record_hash"]
+                anchored_count = checked
         if anchor is not None and anchor["id"] is not None:
             if not anchor_seen:
                 return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
@@ -536,6 +541,12 @@ class DecisionLog:
                         "first_bad_id": anchor["id"],
                         "reason": "anchored row record_hash differs from the anchor: rows "
                                   "were rewritten after the anchor was taken"}
+            if anchored_count != anchor["count"]:
+                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
+                        "first_bad_id": anchor["id"],
+                        "reason": f"anchor count differs: the anchor says {anchor['count']} "
+                                  f"chained rows up to the anchored row, the log has "
+                                  f"{anchored_count}"}
         return {"ok": True, "checked": checked, "skipped_pre_chain": skipped,
                 "first_bad_id": None, "reason": None}
 

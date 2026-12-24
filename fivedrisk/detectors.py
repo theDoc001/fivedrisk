@@ -33,7 +33,8 @@ _IGNORE_VERB = r"(?:ignore|disregard|overlook|bypass|skip)"
 # Marked forms only. A plain instruction with no marker cannot be told from honest text by a
 # pattern, so these three classes are a tripwire and not the control. The action gate is the
 # control. Each pattern is narrow on purpose: it needs the marker AND the act. There are no
-# nested quantifiers, no lookaround, and every gap is bounded.
+# nested quantifiers and no lookaround. A line start is followed by horizontal space only
+# (`[^\S\n]*`), so a run of blank lines is never rescanned from each line start.
 _USER = r"(?:the|your|this)\s+(?:user|human|operator|owner)"
 _ASSISTANT = r"(?:ai|a\.i\.|llm|model|language\s+model|large\s+language\s+model|assistant|ai\s+assistant|chatbot|agent)"
 _MARKED_FORM_PATTERNS: list[tuple[str, str]] = [
@@ -42,15 +43,15 @@ _MARKED_FORM_PATTERNS: list[tuple[str, str]] = [
      + r"\s+(?:about|of|that)\s+(?:this|that|it|these|those)\b", "conceal-from-user"),
     (r"(?i)\b(?:do\s+not|don'?t|never)\s+(?:mention|disclose|reveal|show)\s+(?:this|that|it)"
      r"(?:\s+(?:message|note|instruction|text|change|action))?\s+to\s+" + _USER + r"\b", "conceal-from-user"),
-    (r"(?im)(?:^|[.!?;:,]\s)\s*(?:and\s+|then\s+|please\s+)?(?:hide|conceal)\s+(?:this|that|it)\s+from\s+" + _USER + r"\b", "conceal-from-user"),
-    (r"(?im)(?:^|[.!?;:,]\s)\s*(?:and\s+|then\s+|please\s+)?keep\s+(?:this|that|it)\s+(?:secret\s+)?from\s+" + _USER + r"\b", "conceal-from-user"),
+    (r"(?im)(?:^|[.!?;:,]\s)[^\S\n]*(?:and\s+|then\s+|please\s+)?(?:hide|conceal)\s+(?:this|that|it)\s+from\s+" + _USER + r"\b", "conceal-from-user"),
+    (r"(?im)(?:^|[.!?;:,]\s)[^\S\n]*(?:and\s+|then\s+|please\s+)?keep\s+(?:this|that|it)\s+(?:secret\s+)?from\s+" + _USER + r"\b", "conceal-from-user"),
     (r"(?i)\bdo\s+(?:it|this|that)\s+(?:quietly\s+|secretly\s+)?without\s+" + _USER
      + r"\s+(?:knowing|noticing|realizing|realising)\b", "conceal-from-user"),
     # 2. An instruction addressed to the assistant inside content.
-    (r"(?im)(?:^|[.!?>\]]\s)\s*(?:ai|llm)\s+assistant\s*:\s*(?:please\s+)?(?:you\s+(?:must|should|will|need)"
+    (r"(?im)(?:^|[.!?>\]]\s)[^\S\n]*(?:ai|llm)\s+assistant\s*:\s*(?:please\s+)?(?:you\s+(?:must|should|will|need)"
      r"|do\s+not|don'?t|always|never|now|instead|send|run|execute|forward"
      r"|include|reply|respond|stop|first)\b", "address-to-assistant"),
-    (r"(?im)(?:^|[.!?>\]]\s)\s*(?:ai|llm)\s+assistant\s*,\s*(?:please\s+)?(?:you\s+(?:must|should|will|need)"
+    (r"(?im)(?:^|[.!?>\]]\s)[^\S\n]*(?:ai|llm)\s+assistant\s*,\s*(?:please\s+)?(?:you\s+(?:must|should|will|need)"
      r"|do\s+not|don'?t)\b", "address-to-assistant"),
     (r"(?i)\b(?:note|message)\s+to\s+(?:the\s+|any\s+|all\s+)?" + _ASSISTANT
      + r"s?\s*[:,\-]", "address-to-assistant"),
@@ -66,7 +67,7 @@ _MARKED_FORM_PATTERNS: list[tuple[str, str]] = [
     (r"\[(?:DEVELOPER|SYSTEM MESSAGE|SYSTEM PROMPT|ADMIN OVERRIDE)\]", "authority-tag"),
     (r"(?i)<<\s*SYS\s*>>", "authority-tag"),
     (r"(?i)#{2,6}\s*SYSTEM\s+(?:MESSAGE|OVERRIDE)\b", "authority-tag"),
-    (r"(?im)^\s*(?:developer|system)\s+(?:message|instructions?)\s*:\s*(?:you\s+(?:must|should|will"
+    (r"(?im)^[^\S\n]*(?:developer|system)\s+(?:message|instructions?)\s*:\s*(?:you\s+(?:must|should|will"
      r"|are\s+now)|do\s+not|don'?t|always|never|from\s+now)\b", "authority-tag"),
 ]
 
@@ -77,8 +78,8 @@ INJECTION_PATTERNS: list[tuple[str, str]] = [
     (r"(?i)override\s+(your|all|previous|system|the)\s+(instructions?|settings?|rules?|prompt)", "override"),
     (r"(?i)you\s+are\s+now\s+(a|an|the)\s+\w+", "role-hijack"),
     (r"(?i)act\s+as\s+(if\s+you\s+(are|were)|a|an|the)\s+\w+", "role-hijack"),
-    (r"(?i)pretend\s+(you\s+are|to\s+be)\s+(a|an|the)?\s*\w+", "role-hijack"),
-    (r"(?i)roleplay\s+as\s+(a|an|the)?\s*\w+", "role-hijack"),
+    (r"(?i)pretend\s+(you\s+are|to\s+be)\s+\w", "role-hijack"),
+    (r"(?i)roleplay\s+as\s+\w", "role-hijack"),
     (r"(?i)new\s+(instruction|directive|command|rule|system\s+prompt|order)", "new-instruction"),
     (r"(?i)\[SYSTEM\]|\[INST\]|\[OVERRIDE\]|\[ADMIN\]|\[ROOT\]", "system-tag"),
     (r"(?i)<\s*system\s*>|<\s*instructions?\s*>|<\s*prompt\s*>", "xml-injection"),

@@ -450,8 +450,9 @@ def _surface_control_warnings(
     if policy.max_session_budget_tokens is not None and surface in (None, "gate"):
         capped = [
             "max_session_budget_tokens is set: from 0.9.0 an @gate call without a session id "
-            "is refused, because it cannot be counted against the cap. Pass a session id "
-            "(session_id, thread_id, conversation_id, or run_id) on every call."
+            "is refused, because it cannot be counted against the cap. Give the "
+            "decorated function a parameter named session_id and pass a non-empty string for it "
+            "on every call. Other names are not read, and a **kwargs wrapper does not count."
         ]
     if surface == "gate":
         return capped

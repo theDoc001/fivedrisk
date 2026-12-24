@@ -186,6 +186,11 @@ def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
             expanded, _, bound = shell_view(command, variables=True)
             if not bound and expanded not in (command, shell):
                 views.append(("shell_variables", {**tool_input, "command": expanded}))
+                # The variable view is combined with the text view: a non-breaking space or an
+                # invisible character inside a variable-expanded word is removed or folded too.
+                combined = text_view(expanded)[0]
+                if combined != expanded:
+                    views.append(("shell_variables", {**tool_input, "command": combined}))
     if bound:
         found.add("normalizer_bound")
     text = _map_strings(tool_input, found)

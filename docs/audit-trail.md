@@ -118,11 +118,12 @@ section.
 
 A writer on the same host can rewrite the tail of the log with consistent hashes, and `verify_chain()` still passes. An anchor closes this gap. It is the last row id, that row's `record_hash`, and the count of chained rows.
 
-What an anchor proves: every row up to the anchored one is unchanged since you took the anchor. Verification compares the stored `record_hash` of the anchored row with the anchor, as exact string equality. It still re-computes the whole chain.
+What an anchor proves: the hashed fields of every row up to the anchored one are unchanged since you took the anchor. The fields are listed in the section "What the row hash covers". Verification compares the stored `record_hash` of the anchored row with the anchor, as exact string equality. It compares the anchor's `count` with the number of chained rows up to the anchored row. It still re-computes the whole chain.
 
 What an anchor does not prove:
 
 * It says nothing about rows written after you took the anchor.
+* It says nothing about fields the row hash does not cover. Editing `outcome` or `metadata` in an old row passes.
 * It does not prove you stored the anchor safely.
 * If the anchor sits on a host where the writer can change it, it proves nothing.
 
@@ -132,7 +133,23 @@ Procedure:
 2. Store `anchor.json` where the gate host cannot write.
 3. Verify with it: `fivedrisk --log-path fivedrisk_decisions.db log --verify --anchor anchor.json`
 
-The command exits 1 if the chain or the anchor fails, and 0 if both hold. An unreadable or malformed anchor file also exits 1. In Python, use `log.chain_head()` and `log.verify_chain(anchor=head)`. A failed anchor check reports `first_bad_id` as the anchored row and a reason that starts with "anchored row". Take a new anchor on a schedule you choose.
+The command exits 1 if the chain or the anchor fails, and 0 if both hold. An unreadable, empty, `null` or malformed anchor file also exits 1. In Python, use `log.chain_head()` and `log.verify_chain(anchor=head)`. In Python, `anchor=None` means no anchor, and the call checks the chain only. If your code loads the anchor, stop when it is missing instead of passing `None`. A failed anchor check reports `first_bad_id` as the anchored row. The reason starts with "anchored row" for a missing or rewritten row, and with "anchor count" for a count that differs. Take a new anchor on a schedule you choose.
+
+## What the row hash covers
+
+`record_hash` covers the previous row's hash and these fields of the row:
+
+* Always: `timestamp`, `tool_name`, `tool_input_hash`, `band`, `composite_score`, `rationale`, `source`, `policy_version`, `session_id`, `fired_rule_id`, `floor_band`, `acting_principal_id`, `config_hash`, `policy_preset`.
+* Only on a row where the field holds a value: `call_id`, `call_origin`, `context_hash`, `input_normalization`, `session_state`.
+
+These fields are not covered. A change to them passes `verify_chain()`, with or without an anchor:
+
+* `data_sensitivity`, `tool_privilege`, `reversibility`, `external_impact`, `autonomy_context`, `max_dimension`
+* `outcome`, `outcome_history`, `metadata`
+* `routing_model`, `routing_floor`, `acting_principal_type`
+* `prev_hash`, the stored copy of the previous hash. The check recomputes the previous hash from the rows and does not read this column.
+
+The 0.9.0 release does not change this list. A new column does not join the hash, because that would break every existing log.
 
 ## What a pass does NOT mean
 
