@@ -1,6 +1,6 @@
 # Input normalization: what the gate also reads
 
-From 0.8.0, fivedrisk reads each tool call twice more before it scans and scores it: once as a shell would read a `Bash` command, and once with invisible characters removed and compatibility letters folded. Look-alike letters from other scripts stay as they are. This page says what each copy contains, which checks read it, and what it cannot see.
+From 0.8.0, fivedrisk reads each tool call twice more before it scans and scores it: once as a shell would read a `Bash` command, and once with invisible characters removed and compatibility letters folded. From 0.9.0, a third copy of a `Bash` command also follows the variables that the command itself assigns. Look-alike letters from other scripts stay as they are. This page says what each copy contains, which checks read it, and what it cannot see.
 
 ## The rule
 For one call, a normalized copy can raise a band and never lower one. Across a session, a call refused before scoring still feeds session drift with its own scores. One session effect remains: a call that no longer runs no longer spends its share of `max_session_budget_tokens`, so a later call can fit the cap. Under a preset where more than one drift rule applies, a call that is newly held earlier in a session can change which drift rule fires. A later call can then be held for approval where 0.7.2 refused it outright. It is never allowed.
@@ -10,11 +10,12 @@ For one call, a normalized copy can raise a band and never lower one. Across a s
 - A check that can block reads the original input and each copy. One hit is enough.
 - A check that can allow, exempt or bind reads the original input only.
 
-## The two copies
+## The copies
 
 | Copy | Made from | What changes |
 |---|---|---|
 | Shell view | The `command` of a `Bash` call | Quotes and backslashes are removed as a POSIX shell removes them. An unquoted `${IFS}` or `$IFS` ends the word, as a blank does, and each run of unquoted blanks reads as one space. Quoted blanks stay. Other expansions (`$name`, `${name}`, `$@`, `$*`, `$1` to `$9`) read as empty. A brace list such as `{rm,-rf,/}` is expanded, also when an item is quoted or holds another list. Escapes in `$'...'` and in the arguments of `printf` and `echo` are decoded once. A `$(...)` or backquote substitution whose whole body is `printf` or `echo` with literal arguments is replaced by its output. |
+| Variable view | The `command` of a `Bash` call | The shell view, except that a variable assigned earlier in the same command reads as its value instead of as empty. See [The variable view](#the-variable-view). |
 | Text view | Every string value of the input, keys excluded | Invisible and format characters are removed (zero-width characters, joiners, bidirectional controls, variation selectors, tag characters, the soft hyphen and others). Text is put in Unicode compatibility form (NFKC), so full-width and mathematical letters become plain letters. Each run of spaces and tabs becomes one space. Line breaks stay. |
 
 A copy exists only when it differs from the original. Letter case never changes in a copy: the built-in patterns ignore case, and your own patterns keep the case you wrote.
@@ -33,7 +34,32 @@ A copy exists only when it differs from the original. Letter case never changes 
 
 The public functions `scan_input_for_injection`, `scan_output_for_leakage`, `scan_retrieved_content` and `scan_semantic_review` also scan the text view of the text they receive. Pass `normalize=False` to scan the original only. The Agent SDK post-tool hook follows the policy key below.
 
-When a copy raises the band, the rationale ends with `[normalized view: shell; findings: ...]` or `[normalized view: text; findings: ...]`.
+When a copy raises the band, the rationale ends with `[normalized view: shell; findings: ...]`, `[normalized view: shell_variables; findings: ...]` or `[normalized view: text; findings: ...]`.
+
+## The variable view
+The variable view reads one command string. It keeps no state between calls.
+
+What it follows:
+- An assignment `NAME=value` is recorded when it stands alone, for example `X=rm; $X -rf /`, which reads as `X=rm; rm -rf /`.
+- Separators between commands are `;`, `&&`, `||`, `|`, `&` and a line break.
+- The value is read with quotes and backslashes removed, so `X='rm -rf /'` records `rm -rf /`.
+- `NAME+=value` appends to the recorded value.
+- A later `$NAME` or `${NAME}` reads as the last value recorded before it. A later assignment changes later words only.
+- Adjacent expansions join, so `a=r; b=m; $a$b` reads as `rm`. Text beside an expansion joins too, as in `${a}m`.
+- An unquoted expansion splits on blanks and line breaks. After a literal `IFS=,`, it also splits on each character of that value.
+- Assignments are also recorded after `export`, `readonly`, `declare`, `typeset` and `local`. For the last three, only the flags `-g`, `-r` and `-x` are allowed.
+- An assignment before a POSIX special builtin, such as `:` or `export`, is recorded. So is one followed only by redirections, or by an expansion the view cannot read, which may be empty, as in `X=rm $E`.
+- Reserved words such as `{`, `if`, `then`, `do` and `!` before an assignment do not stop it.
+- Names are case sensitive: `x=rm; $X` reads `$X` as empty.
+
+What it does not record:
+- An assignment before a command, as in `X=1 cmd`. The shell sets it for that command only.
+- A value that holds an expansion or a substitution: `$(...)`, a backquote, `$OTHER`, `${OTHER}` or arithmetic. The name keeps the value it had before.
+- A value that holds a `$` or a backquote after quote removal, for example `X='$(date)'`.
+
+What it does not expand: no `export` across calls, no arithmetic, no `eval`, no indirect expansion such as `${!X}`, no arrays, and no default-value forms such as `${X:-y}`. Substrings such as `${X:0:2}`, positional parameters set by `set --`, loop variables of `for`, and values set by `read` or `printf -v` are not followed either. A `declare` with any other flag, such as `-i`, `-l`, `-a` or `-n`, records nothing.
+
+The view reads more than a shell keeps in two cases. An assignment inside a subshell, `( )` or `$( )`, counts for later words, though a shell drops it. An assignment inside a function body counts even when the function is never called. In both cases the view can only raise a band.
 
 ## Findings
 The normalizer names what it saw. A finding alone does not change the band unless you set `input_findings: ask`.
@@ -71,6 +97,7 @@ A call past a limit is not normalized and not cut short. It is held at ORANGE or
 - 1,000,000 characters across all string values of one call, or containers nested deeper than 32.
 - A `Bash` command over 100,000 characters.
 - In the shell view: more than 16 brace lists, more than 64 items in one list, more than 32 substitutions replaced, substitutions nested deeper than 32, or a view more than 4 times the length of the command.
+- In the variable view: more than 64 assignments recorded, more than 64 expansions replaced by a value, or expanded values longer than 4 times the command in total.
 
 An error inside the normalizer blocks the call and writes one audit row. It is never skipped.
 
@@ -84,7 +111,7 @@ Each row written after the normalizer ran carries `input_normalization`, canonic
 `raised` names the copy that raised the band, or is null. `unicode` is the Unicode version of the Python that ran the check: compatibility form depends on it, so two interpreters can read rare characters differently. `version` changes when the removal set or a step changes. The column is NULL when `normalize_input` is false and on rows blocked before the normalizer ran (invalid input, a missing session id, a refused admission control). The column joins the hash chain when it is set.
 
 ## What it cannot see
-- A command that a script builds, decodes or fetches at run time. Variable assignment is not followed: `a=rm; $a -rf /` reads `$a` as empty.
+- A command that a script builds, decodes or fetches at run time. The variable view follows only literal assignments in the same command (see above). These still read `$B` or the expansion as empty: `A=rm; B=$A; $B -rf /`, `${U:-rm} -rf /`, `for x in rm; do $x -rf /; done`, and `X=rm sh -c '$X -rf /'`.
 - Anything piped into an interpreter, for example `echo ... | base64 -d | sh` or `curl ... | sh`. The shell view decodes no pipeline.
 - Percent-encoding, HTML entities, base64 and hex in ordinary text.
 - `eval`, aliases, arithmetic and here-documents beyond their text.

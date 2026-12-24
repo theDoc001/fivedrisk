@@ -1,7 +1,8 @@
 """Read one Bash command the way a POSIX shell reads it, without running anything.
 
-Out of scope: assignment, arithmetic, `eval`, aliases, decoding pipelines, and anything that
-needs execution. See docs/input-normalization.md for what each step reads.
+With `variables=True` it also follows `NAME=literal` assignments made earlier in the same
+command. Out of scope: arithmetic, `eval`, aliases, decoding pipelines, and anything that needs
+execution. See docs/input-normalization.md for what each step reads.
 """
 
 from __future__ import annotations
@@ -14,12 +15,20 @@ COMMAND_LIMIT = 100_000   # characters
 BRACE_LISTS = 16
 BRACE_ITEMS = 64
 SUBSTITUTIONS = 32        # substitutions replaced by their output
+VARIABLES = 64            # assignments recorded, and expansions replaced, each
 NESTING = 32              # nested substitutions
 GROWTH = 4                # view length at most 4 times the command
 
 _TRIGGERS = ("'", '"', "\\", "$", "`", "{")
 _SEPARATORS = frozenset(";|&\n()<>")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_ASSIGN = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)(\+?)=")
+# Words that may stand before a command and leave it in the current shell.
+_RESERVED = frozenset("{ } ! if then else elif fi do done while until time".split())
+# POSIX special builtins: an assignment before one stays in the shell (sh, bash --posix).
+_SPECIAL = frozenset(": . eval exec export readonly set shift times trap unset return exit"
+                     " break continue".split())
+_DECLARE = frozenset("export readonly declare typeset local".split())
 _FLAGS = re.compile(r"-[neE]+")
 _CONVERSION = re.compile(r"(%.?)", re.S)
 _SIMPLE = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n", "r": "\r",
@@ -41,6 +50,8 @@ class _State:
         self.found, self.substitutions, self.depth, self.budget = set(), 0, 0, GROWTH * len(raw)
         self.lists = 0  # brace lists expanded in this command, nested ones included
         self.no_brace: dict[str, int] = {}
+        self.vars: Optional[dict[str, str]] = None  # None: assignments are not followed
+        self.assigned, self.expanded, self.grown = 0, 0, 0
 
 
 def _decode(text: str, st: _State) -> str:
@@ -210,6 +221,7 @@ class _Word:
     def __init__(self) -> None:
         # marks: (finding, position) of a quote, backslash or expansion between two characters
         self.chars, self.marks, self.literal, self.started, self.length = [], [], True, False, 0
+        self.expanded = False  # a recorded variable was expanded into this word
 
     def add(self, text: str) -> None:
         self.chars.append(text)
@@ -226,7 +238,7 @@ def _empty_pair(s: str, open_at: int, close_at: int, st: _State) -> None:
             st.found.add("shell_quote_in_word")
 
 
-def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
+def _dollar(s: str, i: int, w: _Word, st: _State, quoted: bool = False) -> int:
     """Read the expansion at s[i] == '$' into the word; return the next index."""
     nxt = s[i + 1:i + 2]
     if nxt == "(" and s[i + 2:i + 3] == "(":   # arithmetic: out of scope, read as text
@@ -252,13 +264,94 @@ def _dollar(s: str, i: int, w: _Word, st: _State) -> int:
             w.add("$")
             return i + 1
         name, after = m.group(), m.end()
-    w.literal = False
     if name.startswith("IFS") and (nxt == "{" or name == "IFS"):
+        w.literal = False
         st.found.add("shell_ifs")
         w.add(" ")
+    elif st.vars is not None and name in st.vars:
+        _expand(st.vars[name], w, st, quoted)
     else:
+        w.literal = False
         w.mark("shell_expansion_in_word")
     return after
+
+
+def _expand(value: str, w: _Word, st: _State, quoted: bool) -> None:
+    """Add the recorded value of a variable. Unquoted, each IFS character splits like a blank."""
+    st.expanded += 1
+    st.grown += len(value)
+    if st.expanded > VARIABLES or st.grown > st.budget:
+        raise _Bound
+    if not quoted:
+        ifs = st.vars.get("IFS", " \t\n") if st.vars else " \t\n"
+        value = "".join(" " if ch in ifs or ch in "\t\n" else ch for ch in value)
+    w.add(value)
+    w.expanded = True
+    w.started = True
+
+
+def _record(seg: list, st: _State, text: int = 3) -> None:
+    """Record one `NAME=value` or `NAME+=value` word whose value is literal. The name is read
+    from the raw word (`text` 3) or, for an argument of `export` and its kind, the read word."""
+    m = _ASSIGN.match(seg[text])
+    if not m or not seg[1].startswith(m.group()):
+        return
+    name, value = m.group(1), seg[1][m.end():]
+    if not seg[2] or seg[5] or "$" in value or "`" in value:
+        return  # not recorded: the name keeps the value it had
+    st.assigned += 1
+    if st.assigned > VARIABLES:
+        raise _Bound
+    st.vars[name] = st.vars.get(name, "") + value if m.group(2) else value
+
+
+def _assign(segments: list, st: _State) -> None:
+    """Record the assignments of one simple command that stay in the shell after it."""
+    words, target = [], False
+    for k, seg in enumerate(segments):
+        if seg[0] == "sep":   # a redirection: its target and an fd number are not words
+            if words and words[-1] is segments[k - 1] and seg[1] in "<>" \
+                    and words[-1][3].isdigit():
+                words.pop()
+            target = True
+        elif seg[0] == "word":
+            if not target:
+                words.append(seg)
+            target = False
+    while words and words[0][3] == words[0][1] and words[0][1] in _RESERVED:
+        words.pop(0)
+    k = 0
+    while k < len(words) and _ASSIGN.match(words[k][3]):
+        k += 1
+    # A word that reads as blank vanishes. A word with an expansion not followed may too.
+    # An unquoted word with a recorded value splits on blanks, as `C='export X=1'; $C` does.
+    rest = [piece for seg in words[k:] for piece in (
+        [seg] if seg[4] or not seg[5] else
+        [["word", part, True, part, False, False] for part in seg[1].split()])
+        if piece[4] or piece[1].strip(" \t\n")]
+    while len(rest) > 1 and rest[0][2] and rest[0][1] in ("builtin", "command"):
+        rest.pop(0)
+    command = rest[0][1] if rest and rest[0][2] else None
+    if not rest or not rest[0][2] or command in _SPECIAL:
+        for seg in words[:k]:   # else `X=1 cmd`: the assignment is for cmd only
+            _record(seg, st)
+    if command in _DECLARE:
+        args = rest[1:]
+        flags = "".join(seg[1][1:] for seg in args if seg[1][:1] in "-+")
+        if command in ("declare", "typeset", "local") and set(flags) - set("grx"):
+            return  # -i, -a, -n and the case flags change what is stored
+        for seg in args:
+            _record(seg, st, text=1)
+
+
+def _command_end(s: str, i: int) -> bool:
+    """Whether the separator at s[i] ends a simple command; `>&`, `&>` and `>|` do not."""
+    c = s[i]
+    if c in "<>":
+        return False
+    if c in "&|" and (s[i - 1:i] in ("<", ">") or (c == "&" and s[i + 1:i + 2] == ">")):
+        return False
+    return True
 
 
 def _ifs_end(s: str, i: int, st: _State) -> int:
@@ -290,7 +383,7 @@ def _double(s: str, i: int, w: _Word, st: _State) -> int:
                 w.add(s[k + 1])
             k += 2
         elif c == "$":
-            k = _dollar(s, k, w, st)
+            k = _dollar(s, k, w, st, quoted=True)
         elif c == "`":
             k = _backquote(s, k, w, st)
         else:
@@ -302,27 +395,35 @@ def _double(s: str, i: int, w: _Word, st: _State) -> int:
 
 
 def _scan(s: str, st: _State) -> list:
-    """Segments of one command: ["word", text, literal], ["space", text] or ["sep", text]."""
+    """Segments of one command: ["word", text, literal, raw, quoted, expanded], ["space", text]
+    or ["sep", text]. With variables on, each simple command's assignments are recorded at
+    its end, so later words read them."""
     segments: list = []
     w = _Word()
+    start, command = 0, 0   # where the current word and the current simple command start
 
-    def flush() -> None:
+    def flush(end: int) -> None:
         nonlocal w
         if w.started or w.chars:
             text = "".join(w.chars)
             for finding, pos in w.marks:
                 if 0 < pos < len(text) and _alnum(text[pos - 1]) and _alnum(text[pos]):
                     st.found.add(finding)
-            segments.append(["word", text, w.literal])
+            quoted = any(f == "shell_quote_in_word" for f, _ in w.marks)
+            segments.append(["word", text, w.literal, s[start:end], quoted, w.expanded])
         w = _Word()
 
     i, n = 0, len(s)
     while i < n:
         c = s[i]
         if c in " \t" or c in _SEPARATORS:
-            flush()
+            flush(i)
+            if st.vars is not None and c not in " \t" and _command_end(s, i):
+                _assign(segments[command:], st)
+                command = len(segments) + 1
             segments.append(["space" if c in " \t" else "sep", c])
             i += 1
+            start = i
         elif c == "'" or s[i:i + 2] == "$'":
             ansi = c == "$"   # $'...' decodes escapes
             end = _quote_end(s, i + ansi, ansi)
@@ -336,9 +437,9 @@ def _scan(s: str, st: _State) -> list:
             i = _double(s, i, w, st)
         elif c == "$" and (end := _ifs_end(s, i, st)):
             st.found.add("shell_ifs")
-            flush()
+            flush(i)
             segments.append(["space", " "])
-            i = end
+            i = start = end
         elif c == "$":
             i = _double(s, i + 1, w, st) if s[i + 1:i + 2] == '"' else _dollar(s, i, w, st)
         elif c == "`":
@@ -351,7 +452,9 @@ def _scan(s: str, st: _State) -> list:
         else:
             w.add(c)
             i += 1
-    flush()
+    flush(n)
+    if st.vars is not None:
+        _assign(segments[command:], st)
     return segments
 
 
@@ -429,13 +532,18 @@ def _substitute(body: str, opener: str, closer: str, st: _State) -> str:
     return output.rstrip("\n")
 
 
-def shell_view(command: str) -> tuple[str, frozenset[str], bool]:
-    """(view, findings, bound). At a bound the view is the command and nothing is read."""
+def shell_view(command: str, variables: bool = False) -> tuple[str, frozenset[str], bool]:
+    """(view, findings, bound). At a bound the view is the command and nothing is read.
+
+    With `variables`, a `$NAME` or `${NAME}` whose name an earlier simple command in this
+    command assigned a literal value reads as that value instead of as empty."""
     if len(command) > COMMAND_LIMIT:
         return command, frozenset(), True
-    if not any(t in command for t in _TRIGGERS):
+    if not any(t in command for t in _TRIGGERS) or (variables and "=" not in command):
         return command, frozenset(), False
     st = _State(command)
+    if variables:
+        st.vars = {}
     try:
         view = _render(_scan(_braces(command, st), st), st)
         if len(view) > st.budget:
