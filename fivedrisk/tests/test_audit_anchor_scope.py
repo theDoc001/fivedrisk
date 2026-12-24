@@ -19,7 +19,8 @@ COVERED = [
     "policy_version", "session_id", "fired_rule_id", "floor_band", "acting_principal_id",
     "config_hash", "policy_preset",
 ]
-COVERED_WHEN_SET = ["call_id", "call_origin", "context_hash", "input_normalization", "session_state"]
+COVERED_WHEN_SET = ["call_id", "call_origin", "context_hash", "input_normalization", "session_state",
+                    "rule_id", "matched_rules"]
 NOT_COVERED = [
     "data_sensitivity", "tool_privilege", "reversibility", "external_impact", "autonomy_context",
     "max_dimension", "outcome", "routing_model", "routing_floor", "metadata",

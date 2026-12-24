@@ -35,7 +35,7 @@ CHAINED_FIELDS = (
 #: set at write time cannot later be edited or nulled without breaking the chain.
 #: `metadata` stays outside the chain: adding it would change the hash of existing rows.
 CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash", "input_normalization",
-                    "session_state")
+                    "session_state", "rule_id", "matched_rules")
 
 
 def chain_hash(prev_hash: Optional[str], values: dict) -> str:

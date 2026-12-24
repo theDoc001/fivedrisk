@@ -215,6 +215,15 @@ class Decision:
     call_id: Optional[str] = None          # as logged: NULL when absent or invalid
     call_origin: Optional[str] = None
     trace: Dict[str, Any] = field(default_factory=dict)
+    rule_id: Optional[str] = None          # as logged; see docs/rule-ids.md
+    matched_rules: tuple[str, ...] = ()
+
+
+#: The rule id of a block before scoring, by stage. `scan`, `admission` and `error` add a part.
+_BLOCK_RULE_IDS = {"input": "input.invalid", "session": "session.required",
+                   "identity": "admission.identity_required",
+                   "budget": "admission.max_session_budget_tokens",
+                   "destination": "destination.deny"}
 
 
 def _unsupported_controls(policy: Policy) -> list[str]:
@@ -317,9 +326,10 @@ class _Call:
             accumulators[self.session_id].cancel_reservation(self.reservation_id)
 
     def block(self, stage: str, finding: str, row_reason: Optional[str] = None,
-              **extra: Any) -> Decision:
+              rule_id: Optional[str] = None, **extra: Any) -> Decision:
         if stage != "error":  # an exception leaves the reservation pending
             self.cancel()
+        rule_id = rule_id or _BLOCK_RULE_IDS.get(stage) or f"{stage}.block"
         # A field that failed the input rule is not logged as if it were valid.
         name = self.tool_name
         if type(name) is not str or not name.strip():
@@ -333,15 +343,15 @@ class _Call:
             name, row_reason or finding, self.state_key, source=self.surface.source(stage),
             session_op=op, acting_principal_id=principal,
             acting_principal_type=str(self.identity.principal_type) if principal else None,
-            **self.config)
+            rule_id=rule_id, **self.config)
         return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **self.call,
-                        **extra)
+                        rule_id=rule_id, matched_rules=(rule_id,), **extra)
 
     def failed(self, exc: BaseException) -> Decision:
         if _log_is_busy(exc):
             raise exc  # the log itself is busy: a second write would wait out the timeout again
-        return self.block("error", str(exc), error=str(exc), error_type=type(exc).__name__,
-                          exc=exc)
+        return self.block("error", str(exc), rule_id=f"error.{type(exc).__name__}",
+                          error=str(exc), error_type=type(exc).__name__, exc=exc)
 
     def matrix(self) -> list:
         return self.hooks._drift_transition_matrix
@@ -360,7 +370,8 @@ class _Call:
         return Decision(sentinel, scored.band, stage, scored.rationale if finding is None
                         else finding, row_id, scored=scored,
                         reservation_id=self.reservation_id,
-                        reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call)
+                        reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call,
+                        rule_id=scored.rule_id or None, matched_rules=tuple(scored.matched_rules))
 
 
 def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
@@ -371,8 +382,8 @@ def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
         if unsupported:
             reason = (f"{surface.admission_prefix} cannot enforce configured admission "
                       f"controls: " + ", ".join(unsupported))
-            return call.block("admission", reason, error=reason,
-                              error_type="UnsupportedPolicyControls")
+            return call.block("admission", reason, rule_id=f"admission.{unsupported[0]}",
+                              error=reason, error_type="UnsupportedPolicyControls")
     elif surface.admission == "enforce":
         identity = admission.acting_identity
         if not hooks._perform_identity_admission(tool_name, call.session_id, policy, identity):
@@ -424,6 +435,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
         if finding:
             call.raised(view)
             return call.block("scan", finding[1], surface.scan_prefix + finding[1],
+                              rule_id=f"scan.{finding[0]}",
                               semantic_review=finding[0] == "semantic_review")
         if check and check.decision == "block":
             call.raised(view)
@@ -461,12 +473,19 @@ def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
         best.rationale += (f" [normalized view: {best_view}; findings: "
                            f"{', '.join(norm.findings) or 'none'}]")
         call.raised(best_view)
+    policy = call.policy
+    if (policy.unlisted_tool == "hold" and best.floor_band is None
+            and best.action.tool_name not in policy.tool_defaults):
+        _hold(best, policy, "unlisted_tool=hold: no tool_defaults entry for this tool",
+              "unlisted_tool")
     if norm is not None and norm.bound:
-        _hold(best, call.policy, "normalizer_bound: the input is past a normalizer limit "
-                                 "(1,000,000 characters, nesting 32, or a Bash command over "
-                                 "100,000 characters or past its expansion limits)")
-    elif norm is not None and norm.findings and call.policy.input_findings == "ask":
-        _hold(best, call.policy, f"input_findings=ask: {', '.join(norm.findings)}")
+        _hold(best, policy, "normalizer_bound: the input is past a normalizer limit "
+                            "(1,000,000 characters, nesting 32, or a Bash command over "
+                            "100,000 characters or past its expansion limits)",
+              "normalizer.bound")
+    elif norm is not None and norm.findings and policy.input_findings == "ask":
+        _hold(best, policy, f"input_findings=ask: {', '.join(norm.findings)}",
+              "input_findings.ask")
     return best
 
 
@@ -537,6 +556,7 @@ def _finish(call: _Call, scored: ScoredAction) -> Decision:
         budget = policy.retry_budget
         if budget is not None and attempts > budget:
             call.cancel()
+            scored.take_rule("retry_budget")
             return call.scored("retry", BLOCK, scored, f"5D retry budget: attempt {attempts} at "
                                f"this action in this session exceeds retry_budget={budget}",
                                session_state.refused_op(call.matrix(), None, call.principal(),

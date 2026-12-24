@@ -84,8 +84,9 @@ def pretooluse_hook(
         }
     }
     if decision != "allow":  # reason is required for deny/ask
+        rule = f" [rule: {verdict.rule_id}]" if verdict.rule_id else ""
         hook_output["hookSpecificOutput"]["permissionDecisionReason"] = (
-            f"5D {verdict.band}: {verdict.reason}"
+            f"5D {verdict.band}: {verdict.reason}{rule}"
         )
     return hook_output, decision == "deny"
 

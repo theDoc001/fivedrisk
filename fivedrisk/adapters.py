@@ -70,6 +70,8 @@ class Verdict:
     context_hash: Optional[str] = None           # CallContext.digest() when a context was passed
     call_id: Optional[str] = None                # the host's id for this call, if any
     call_origin: Optional[str] = None            # "direct" | "nested" | None (unknown)
+    rule_id: Optional[str] = None                # the rule that set the band (docs/rule-ids.md)
+    matched_rules: tuple = ()                    # every rule that raised a dimension or the band
 
     @property
     def allowed(self) -> bool:
@@ -111,7 +113,8 @@ def to_verdict(
         context=context,
     )
     ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id,
-           "call_id": d.call_id, "call_origin": d.call_origin, "context_hash": d.context_hash}
+           "call_id": d.call_id, "call_origin": d.call_origin, "context_hash": d.context_hash,
+           "rule_id": d.rule_id, "matched_rules": tuple(d.matched_rules)}
     if d.stage in ("scan", "destination", "session"):
         reason = f"5D input block: {d.finding}" if d.stage == "scan" else d.finding
         return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=reason,

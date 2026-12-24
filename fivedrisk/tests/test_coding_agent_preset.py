@@ -73,9 +73,9 @@ def test_the_preset_file_holds_no_second_copy_of_the_rules(policy):
 
 
 def test_every_default_rule_has_a_class_comment_in_the_source():
-    import fivedrisk.policy as module
+    import fivedrisk.command_rules as module
     source = Path(module.__file__).read_text()
-    table = source[source.index("DEFAULT_BASH_OVERRIDES: Dict"):source.index("@dataclass\nclass Policy")]
+    table = source[source.index("_DEFAULT_RULES: list"):source.index("DEFAULT_BASH_OVERRIDES: Dict")]
     assert table.count("# Class:") >= 20
 
 

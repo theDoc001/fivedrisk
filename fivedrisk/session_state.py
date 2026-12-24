@@ -126,12 +126,20 @@ def encode(state: dict) -> str:
     return json.dumps(state, sort_keys=True, separators=(",", ":"))
 
 
-def hold(scored: ScoredAction, policy: Policy, note: str) -> None:
-    """Raise to at least ORANGE and say why. Never lowers."""
+def hold(scored: ScoredAction, policy: Policy, note: str, rule_id: Optional[str] = None) -> None:
+    """Raise to at least ORANGE and say why. Never lowers. When it raises, `rule_id` names it."""
     if _BAND_ORDER.index(scored.band) < _BAND_ORDER.index(Band.ORANGE):
         scored.band = Band.ORANGE
         scored.routing = _route_model(Band.ORANGE, scored.action.data_class, policy=policy)
+        if rule_id is not None:
+            scored.take_rule(rule_id)
     scored.rationale += f" [{note}; held at ORANGE or above]"
+
+
+def drift_rule_ids(reason: str) -> list[str]:
+    """`drift.<name>` for each part of a drift reason, such as `markov_absorption: ...`."""
+    names = [part.split(":")[0].strip() for part in reason.split(";")]
+    return [f"drift.{n}" for n in names if n] or ["drift.session"]
 
 
 _DRIFT_KEYS = ("data_tier", "band_tier", "calls", "data_classes", "external", "irreversible",
@@ -171,18 +179,23 @@ def scored_op(policy: Policy, matrix: list, principal: Optional[str] = None,
             and changes_state(scored, policy)
         new, bump = _fold(state, scored, matrix, scored.session_id or "", memory)
         if bump is not None:
+            names = drift_rule_ids(bump.reason)
+            for name in names:
+                scored.take_rule(name)
+            scored.rule_id = names[0]
             scored.band = bump.escalated_band
             scored.rationale = f"{scored.rationale} [SafetyDrift: {bump.reason}]"
             scored.routing = _route_model(scored.band, scored.action.data_class, policy=policy)
         if state["unverified"]:
-            hold(scored, policy, UNVERIFIED_NOTE)
+            hold(scored, policy, UNVERIFIED_NOTE, "session.unverified")
         if state.get(FALLBACK_FLAG):
-            hold(scored, policy, FALLBACK_NOTE)
+            hold(scored, policy, FALLBACK_NOTE, "session.log_fallback")
         if held:
             hold(scored, policy, f"refusal_hold: {top} refused calls in this "
-                                 + ("session" if refused >= top else "caller's last calls"))
+                                 + ("session" if refused >= top else "caller's last calls"),
+                 "refusal_hold")
         if recent is None:
-            hold(scored, policy, PRINCIPAL_NOTE)
+            hold(scored, policy, PRINCIPAL_NOTE, "session.principal_unverified")
         red = scored.band == Band.RED
         return _with_recent({**new, "refusals": new["refusals"] + red}, principal, recent,
                             spec[2] if spec else 50, red)

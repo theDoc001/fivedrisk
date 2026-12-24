@@ -124,7 +124,10 @@ def _pre_change_hash(prev, row) -> str:
     fields = ("timestamp", "tool_name", "tool_input_hash", "band", "composite_score",
               "rationale", "source", "policy_version", "session_id", "fired_rule_id",
               "floor_band", "acting_principal_id", "config_hash", "policy_preset")
-    blob = json.dumps({"prev": prev or "", "row": {k: row.get(k) for k in fields}},
+    chained = {k: row.get(k) for k in fields}
+    # 0.9.0: every scored row sets rule_id and matched_rules, which join the chain when set.
+    chained.update({k: row[k] for k in ("rule_id", "matched_rules") if row.get(k) is not None})
+    blob = json.dumps({"prev": prev or "", "row": chained},
                       sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 

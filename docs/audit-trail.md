@@ -140,7 +140,7 @@ The command exits 1 if the chain or the anchor fails, and 0 if both hold. An unr
 `record_hash` covers the previous row's hash and these fields of the row:
 
 * Always: `timestamp`, `tool_name`, `tool_input_hash`, `band`, `composite_score`, `rationale`, `source`, `policy_version`, `session_id`, `fired_rule_id`, `floor_band`, `acting_principal_id`, `config_hash`, `policy_preset`.
-* Only on a row where the field holds a value: `call_id`, `call_origin`, `context_hash`, `input_normalization`, `session_state`.
+* Only on a row where the field holds a value: `call_id`, `call_origin`, `context_hash`, `input_normalization`, `session_state`, `rule_id`, `matched_rules`. The last two were added in 0.9.0 and name the rule of the decision (see [rule-ids.md](rule-ids.md)).
 
 These fields are not covered. A change to them passes `verify_chain()`, with or without an anchor:
 

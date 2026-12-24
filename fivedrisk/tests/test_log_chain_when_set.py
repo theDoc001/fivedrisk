@@ -63,5 +63,6 @@ def test_the_chained_field_list_is_unchanged():
     )
     # 0.8.0 (spec N6): the input_normalization column joins the chain when set; so does
     # session_state, the session snapshot that drift reads back.
-    assert set(DecisionLog._CHAINED_WHEN_SET) == set(NEW_COLUMNS) | {"input_normalization",
-                                                                     "session_state"}
+    # 0.9.0: rule_id and matched_rules join the chain when set.
+    assert set(DecisionLog._CHAINED_WHEN_SET) == set(NEW_COLUMNS) | {
+        "input_normalization", "session_state", "rule_id", "matched_rules"}

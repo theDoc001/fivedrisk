@@ -89,7 +89,11 @@ CREATE TABLE IF NOT EXISTS decisions (
     -- What the input normaliser found and which normalized copy raised the band (JSON).
     -- NULL when the policy turns it off and on rows blocked before it ran.
     input_normalization TEXT,
-    session_state TEXT
+    session_state TEXT,
+    -- The rule id that set the band, and every rule id that raised a dimension or the band
+    -- (JSON list). See docs/rule-ids.md. NULL on rows written before 0.9.0.
+    rule_id TEXT,
+    matched_rules TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_decisions_band ON decisions(band);
@@ -233,6 +237,7 @@ class DecisionLog:
         ("prev_hash", "TEXT"), ("record_hash", "TEXT"),
         ("call_id", "TEXT"), ("call_origin", "TEXT"), ("context_hash", "TEXT"),
         ("input_normalization", "TEXT"), ("session_state", "TEXT"),
+        ("rule_id", "TEXT"), ("matched_rules", "TEXT"),
     )
 
     #: What a pre-0.7.0 row cannot answer, in the words a reader needs. Exposed as an
@@ -248,7 +253,8 @@ class DecisionLog:
         "start of the verifiable chain. Rows written before 0.8.0 have NULL in call_id, "
         "call_origin, context_hash, input_normalization and session_state, for the same reason. "
         "These five join the hash chain only on a row where they hold a value, so an older row "
-        "still verifies."
+        "still verifies. Rows written before 0.9.0 have NULL in rule_id and matched_rules; "
+        "these two also join the chain only where they hold a value."
     )
 
     def _ensure_schema(self) -> None:
@@ -379,6 +385,9 @@ class DecisionLog:
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
                 "session_state": session_state,
+                "rule_id": scored.rule_id or None,
+                "matched_rules": (json.dumps(list(scored.matched_rules))
+                                  if scored.matched_rules else None),
             }
             return self._insert_chained(conn, row)
 
@@ -444,6 +453,7 @@ class DecisionLog:
         session_op: Optional[Callable[..., dict]] = None,
         acting_principal_id: Optional[str] = None,
         acting_principal_type: Optional[str] = None,
+        rule_id: Optional[str] = None,
     ) -> int:
         """Record a terminal unscored block in the audit trail.
 
@@ -492,6 +502,8 @@ class DecisionLog:
                 "context_hash": context_hash,
                 "input_normalization": input_normalization,
                 "session_state": session_state,
+                "rule_id": rule_id,
+                "matched_rules": json.dumps([rule_id]) if rule_id else None,
             }
             return self._insert_chained(conn, row)
 

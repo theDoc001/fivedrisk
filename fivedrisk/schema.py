@@ -298,6 +298,10 @@ class Action:
     # Set by the classifier only when a `script_scan` mode other than `score` changed the
     # dimensions: {"mode", "with_script", "without_script"}. The scorer reads it; never logged.
     script_scan: Optional[Dict[str, Any]] = field(default=None, repr=False, compare=False)
+    # Set by the classifier: the rule id that set each dimension's value, and every rule id
+    # that raised a dimension, in order. The scorer names the rule of the band from them.
+    dim_sources: Dict[str, str] = field(default_factory=dict, repr=False, compare=False)
+    rule_matches: tuple = field(default=(), repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if type(self.tool_name) is not str or not self.tool_name.strip():
@@ -377,6 +381,17 @@ class ScoredAction:
     # matched, so "a floor fired" is never inferred from an empty id.
     fired_rule_id: Optional[str] = None
     floor_band: Optional[str] = None
+    # --- Rule id (docs/rule-ids.md) ---
+    # `rule_id` names the source that set the final band. `matched_rules` names every source
+    # that raised a dimension or the band, in order. `fired_rule_id` keeps its floor-only meaning.
+    rule_id: str = ""
+    matched_rules: tuple = ()
+
+    def take_rule(self, rule_id: str) -> None:
+        """Name `rule_id` as the source of the band, and add it to `matched_rules`."""
+        self.rule_id = rule_id
+        if rule_id not in self.matched_rules:
+            self.matched_rules = (*self.matched_rules, rule_id)
 
     def to_dict(self) -> Dict[str, Any]:
         d = {
@@ -397,6 +412,9 @@ class ScoredAction:
             d["floor_band"] = self.floor_band
         if self.fired_rule_id is not None:
             d["fired_rule_id"] = self.fired_rule_id
+        if self.rule_id:
+            d["rule_id"] = self.rule_id
+            d["matched_rules"] = list(self.matched_rules)
         return d
 
 

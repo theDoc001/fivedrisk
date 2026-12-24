@@ -174,6 +174,43 @@ def _band_for(dims: tuple[int, ...], policy: Policy) -> tuple[Band, float, float
     return band, composite, normalized, max_dim
 
 
+def _band_rule(dims: tuple[int, ...], sources: dict, band: Band, policy: Policy) -> str:
+    """The rule id of the band `_band_for` gave: the source of the spike dimension when the
+    spike set the band, else `score.composite`."""
+    max_dim = max(dims)
+    spike = (Band.RED if max_dim >= policy.red_threshold
+             else Band.ORANGE if max_dim >= policy.orange_threshold else Band.GREEN)
+    if band == Band.GREEN or spike != band:
+        return "score.composite"
+    name = next(n for n, d in zip(DIMENSION_NAMES, dims) if d == max_dim)
+    return sources.get(name) or f"dimension.{name}"
+
+
+def _floor_rule_id(policy: Policy, rule: Any) -> str:
+    """`floor:<id>`, or `floor:<index>` for a floor rule with no id."""
+    if rule.id:
+        return f"floor:{rule.id}"
+    index = next((i for i, r in enumerate(policy.floor) if r is rule), None)
+    return f"floor:{index}"
+
+
+def _with_floor(action: Action, band: Band, rule_id: str, script_note: Optional[str],
+                floor_rule: Any, policy: Policy) -> tuple[Band, str, tuple[str, ...]]:
+    """(band, rule id, matched rules) after `script_scan: ask` and a matched floor. Each names
+    itself when it sets the band; a band above GREEN adds its rule id to the matched rules."""
+    if script_note is not None and script_note.startswith("script_scan=ask"):
+        rule_id = "script_scan.ask"
+    if floor_rule is not None:
+        raised = max(band, floor_rule.band, key=_BAND_ORDER.index)
+        if raised != band:
+            rule_id = _floor_rule_id(policy, floor_rule)
+        band = raised
+    matched = tuple(action.rule_matches)
+    if band != Band.GREEN and rule_id not in matched:
+        matched = (*matched, rule_id)
+    return band, rule_id, matched
+
+
 def _apply_script_scan(action: Action, band: Band, policy: Policy) -> tuple[Band, Optional[str]]:
     """Apply `script_scan: ask` (the script text alone stops at ORANGE) and name the mode
     wherever `ask` or `off` changed the band. Floors apply after this, so they still raise."""
@@ -242,15 +279,14 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
         policy = Policy()
 
     band, composite, normalized, max_dim = _band_for(action.dimensions, policy)
+    rule_id = _band_rule(action.dimensions, action.dim_sources, band, policy)
     band, script_note = _apply_script_scan(action, band, policy)
 
-    # Step 5c: Policy floor. A floored action is at least its floor band
-    # regardless of the computed score, and cannot be lowered at runtime (this
-    # only ever raises the band). Applied here, before routing, so routing and
-    # rationale reflect the enforced band.
+    # Step 5c: Policy floor. A floored action is at least its floor band regardless of the
+    # computed score, and cannot be lowered at runtime (this only ever raises the band).
+    # Applied here, before routing, so routing and rationale reflect the enforced band.
     floor_rule = policy._matched_floor(action.tool_name, action.tool_input, context)
-    if floor_rule is not None:
-        band = max(band, floor_rule.band, key=_BAND_ORDER.index)
+    band, rule_id, matched = _with_floor(action, band, rule_id, script_note, floor_rule, policy)
 
     # Step 6: Model routing recommendation (caller is free to ignore)
     routing = _route_model(band, action.data_class, policy=policy)
@@ -276,4 +312,6 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
         # FloorRule, which normalises to None: absent, not empty.
         fired_rule_id=(floor_rule.id or None) if floor_rule is not None else None,
         floor_band=str(floor_rule.band) if floor_rule is not None else None,
+        rule_id=rule_id,
+        matched_rules=matched,
     )

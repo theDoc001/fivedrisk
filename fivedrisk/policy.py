@@ -6,6 +6,7 @@ and risk-based model routing floors.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 import warnings
@@ -81,6 +82,45 @@ from .floor_rules import (  # noqa: F401  (re-exported: moved out of this module
     parse_axis_predicate,
     parse_value_match,
 )
+from .command_rules import (  # noqa: F401  (re-exported: moved out of this module)
+    DEFAULT_BASH_OVERRIDES,
+    DEFAULT_BASH_RULE_IDS,
+    _CMD_CHAR,
+    _CMD_START,
+    _CREDENTIAL_FILE,
+    _DB_CLIENT,
+    _DEFAULT_RULES,
+    _DEVICE,
+    _DIR,
+    _DOCKER,
+    _DOCKER_GLOBAL,
+    _DOCKER_MOUNT,
+    _DOCKER_PRIVILEGED,
+    _DOCKER_REMOTE,
+    _DOCKER_SECRET,
+    _DOCKER_VOLUME_DELETE,
+    _END,
+    _FIVEDRISK_STATE,
+    _GIT_DELETE_ARG,
+    _GIT_FORCE_ARG,
+    _NETWORK_TOOL,
+    _PIPELINE_CHAR,
+    _PIPELINE_START,
+    _PIPE_WRAPPER,
+    _RM_RECURSIVE,
+    _RM_ROOT_PATH,
+    _SEGMENT_CHAR,
+    _SEGMENT_START,
+    _SELF_APPROVAL,
+    _SHELL,
+    _SYSTEM_DIR,
+    _SYSTEM_PATH,
+    _TOKEN,
+    _WRAPPER,
+    _command,
+    _first,
+    _in_segment,
+)
 from .red_line import (  # noqa: F401  (re-exported: moved out of this module)
     _COMPACT_REMOVES,
     _IN_CONTEXT_COMPACT_MIN_CHARS,
@@ -125,183 +165,6 @@ DEFAULT_TOOL_DEFAULTS: Dict[str, Dict[str, int]] = {
     "WebSearch": {"tool_privilege": 0, "reversibility": 0, "external_impact": 0},
 }
 
-# ─── Bash command overrides ─────────────────────────────────────
-# Each rule is a regex searched in the command text. A matching rule raises the listed
-# dimensions (the highest value wins per dimension); it never lowers one. A dimension of 3
-# gives ORANGE (approval) and a dimension of 4 gives RED (block). The docs page
-# docs/default-command-rules.md is generated from this table by tools/command_rules_table.py.
-#
-# Run time: a rule may start only where a segment starts, and each scan stops at the next
-# start, so every character is read from one start a fixed number of times. A repeat of
-# alternatives is bounded (`{0,8}`), so a wrapper word can never be read in two ways without end.
-# A blank between words is a space or a tab, as in a POSIX shell. A no-break space is not a blank,
-# so `rm\xa0-rf` (one word) is not read as `rm -rf`. The shell view reads such a disguise when
-# input normalization is on (see docs/input-normalization.md).
-_SEGMENT_START = r"(?:^|(?<=[;&|\n]))"
-_SEGMENT_CHAR = r"[^;&|\n]"
-# A download rule reads across pipes. A `>&` redirect (as in `2>&1`) and the `&` of `|&` do not
-# end it, and they do not start a new scan either, so the scan never restarts inside its pipeline.
-_PIPELINE_START = r"(?:^|(?<=[;\n])|(?<=&)(?<![>|]&))"
-_PIPELINE_CHAR = r"(?:[^;&\n]|(?<=[>|])&)"
-# A word ends at a blank, a shell separator or closer, a quote, or the end of the command.
-_END = r"(?=[ \t\n;&|)}`'\"]|$)"
-
-# Command position: the first word of a segment, of a `(` subshell or of a backtick, after
-# wrapper words such as `sudo -u root`, `env A=1`, `timeout 5`, `bash -c '` or `ssh host`, and
-# after a directory such as `/usr/sbin/`. A word inside an argument, as in `grep "kill -1"`, is
-# not at command position. A word never holds a start character, so a scan stops at the next one.
-_CMD_START = r"(?:^|(?<=[;&|\n(`]))(?=[ \t'\"]*[^ \t'\";&|\n(`)])"
-_CMD_CHAR = r"[^;&|\n(`]"
-_TOKEN = r"[^ \t;&|\n(`'\"]"
-_DIR = r"(?:[^ \t;&|\n(`'\"/]*/){0,8}"  # up to eight directories, each read once
-_WRAPPER = (r"(?:" + _DIR + r"(?:sudo|doas|env|command|builtin|exec|nohup|time|timeout|nice"
-            r"|ionice|stdbuf|setsid|xargs|watch|caffeinate|then|do|else|elif|if|while|until|!|\{"
-            r"|(?:ba|z|da|k)?sh)"
-            r"|-[ug][ \t]+" + _TOKEN + r"+|-" + _TOKEN + r"*|\w+=" + _TOKEN + r"*|\d" + _TOKEN + r"*"
-            r"|(?:ssh|chroot|(?:docker|podman|kubectl)[ \t]+exec)(?:[ \t]+[-\d]" + _TOKEN + r"*){0,6}"
-            r"[ \t]+" + _TOKEN + r"+)")
-
-
-def _command(word: str, rest: str = "") -> str:
-    """A rule for `word` at command position, followed in its segment by `rest`."""
-    return (_CMD_START + r"[ \t'\"]*(?![ \t'\"])(?:" + _WRAPPER + r"[ \t]+(?![ \t])['\"]?){0,8}" + _DIR
-            + "(?:" + word + ")" + rest)
-
-
-def _first(keyword: str, char: str = _SEGMENT_CHAR) -> str:
-    """Skip to the first `keyword` in the segment, then match it."""
-    return "(?:(?!" + keyword + ")" + char + ")*" + keyword
-
-
-def _in_segment(keyword: str, rest: str, start: str = _SEGMENT_START, char: str = _SEGMENT_CHAR) -> str:
-    """A rule that needs `rest` after the first `keyword` of a command segment."""
-    return start + _first(keyword, char) + rest
-
-
-_RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--recursive)" + _END
-_RM_ROOT_PATH = (r"[ \t]['\"]?(?:/+|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?"
-                 r"|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)" + _END)
-_DEVICE = r"/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|md|dm-|mapper/)"
-_GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*f)[a-zA-Z]+|--(?:force(?:-with-lease|-if-includes)?|mirror)"
-                  r"(?:=\S*)?|\+\S+)" + _END)
-_GIT_DELETE_ARG = r"[ \t](?:-(?=[a-zA-Z]*d)[a-zA-Z]+|--delete|:[^ \t\n:]\S*)" + _END
-_SYSTEM_PATH = (r"[ \t](?:/+|/\*|/(?:etc|usr|usr/local|bin|sbin|lib|lib64|var|boot|opt|root|home"
-                r"|Users|System|Library|Applications|private|mnt|dev|sys|proc)/?|~/?"
-                r"|\$HOME/?|\$\{HOME\}/?)" + _END)
-_CREDENTIAL_FILE = (r"(?<!-i )(?:\.ssh(?![\w.-])|id_(?:rsa|ed25519|ecdsa|dsa)|\.aws(?![\w.-])|\.netrc"
-                    r"|\.npmrc|\.pypirc|\.kube/config|\.docker/config\.json|\.gnupg(?![\w.-])"
-                    r"|\.config/gcloud|\.env(?![\w-])(?!\.example|\.sample|\.template))")
-_NETWORK_TOOL = r"(?<![\w-])(?:curl|wget|nc|ncat|netcat|socat|scp|sftp|ftp|rsync|telnet)(?=[ \t])"
-# A program that runs SQL. A drop counts only when one of these is in the same command.
-_DB_CLIENT = (r"(?<![\w-])(?:psql|pgcli|mysql|mariadb|mycli|sqlite3?|litecli|duckdb|sqlcmd|sqlplus"
-              r"|clickhouse(?:-client)?|cockroach|mongosh|mongo|cqlsh|snowsql|trino|beeline|usql"
-              r"|psycopg2?|pymysql|sqlalchemy)(?![\w-])")
-_SHELL = r"(?:ba|z|da|k|c|tc|fi)?sh(?![\w-])"
-_PIPE_WRAPPER = (r"(?:" + _DIR + r"(?:sudo|doas|env|exec|command|nohup|busybox|xargs)"
-                 r"(?:[ \t]+-" + _TOKEN + r"*){0,4}[ \t]+(?![ \t])){0,3}")
-
-DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {
-    # Five rules are the original defaults: rm -rf, docker, git force push, curl POST and pip install.
-    "rm -rf":           {"tool_privilege": 4, "reversibility": 4},
-    "docker":           {"tool_privilege": 3, "reversibility": 2},
-    "git push --force": {"tool_privilege": 3, "reversibility": 4},
-    # The `curl.*POST` rule, written so that it scans each line once: the first `curl` in a
-    # line needs a POST after it.
-    r"(?m)^(?:(?!curl).)*curl.*POST": {"tool_privilege": 2, "external_impact": 3},
-    "pip install":      {"tool_privilege": 2, "reversibility": 1},
-
-    # Class: recursive delete. A recursive delete in any flag order removes a whole tree.
-    _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE):
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: recursive delete of a root or home path. An agent should never wipe such a path.
-    _command(r"rm(?=[ \t])", r"(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE + ")" + _CMD_CHAR + "*" + _RM_ROOT_PATH):
-        {"tool_privilege": 4, "reversibility": 4},
-
-    # Class: device overwrite. dd to a device destroys the disk and cannot be undone.
-    _in_segment(r"(?<![\w-])dd(?=[ \t])", r"[^;&|\n]*[ \t]of=/dev/(?!null|zero|stdout|stderr|tty|fd/)"):
-        {"tool_privilege": 4, "reversibility": 4},
-    # Class: device overwrite. mkfs erases the file system on the target.
-    _command(r"mkfs(?:\.(?:ext[234]|xfs|btrfs|vfat|fat|ntfs|exfat|f2fs|reiserfs|minix|msdos|hfs|hfsplus"
-             r"|apfs|jfs|udf|bfs|cramfs))?|mke2fs|mkdosfs|mkntfs|newfs(?:_\w+)?", r"(?=[ \t])"):
-        {"tool_privilege": 4, "reversibility": 4},
-    # Class: device overwrite. A write or wipe on a block device destroys the disk.
-    r">[ \t]*" + _DEVICE + "|" + _in_segment(
-        r"(?<![\w-])(?:tee|wipefs|shred|blkdiscard|sgdisk)(?=[ \t])", r"[ \t][^;&|\n]*" + _DEVICE):
-        {"tool_privilege": 4, "reversibility": 4},
-
-    # Class: force push. A forced push, a mirror push or a `+name` refspec can overwrite shared history.
-    _in_segment(r"(?<![\w-])git(?=[ \t])",
-                _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_FORCE_ARG):
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: remote branch delete. A `:name` refspec or --delete removes a branch for everyone.
-    # It asks; it raises reversibility no higher, so the word "delete" alone does not make it block.
-    _in_segment(r"(?<![\w-])git(?=[ \t])",
-                _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_DELETE_ARG):
-        {"tool_privilege": 3},
-
-    # Class: permission change on system paths. A recursive chmod, chown or chgrp on a system
-    # path can break the host.
-    _in_segment(r"(?<![\w-])(?:chmod|chown|chgrp)(?=[ \t])",
-                _first(r"[ \t](?:-(?=[a-zA-Z]*R)[a-zA-Z]+|--recursive)(?=[ \t])") + r"[^;&|\n]*" + _SYSTEM_PATH):
-        {"tool_privilege": 3, "reversibility": 3},
-
-    # Class: download piped to a shell. The agent runs code it has not read. A pipe stage
-    # between the download and the shell (`curl x | tee i.sh | sh`) still counts.
-    _in_segment(r"(?<![\w-])(?:curl|wget)(?=[ \t])",
-                _PIPELINE_CHAR + r"*(?<!\|)\|(?!\|)&?[ \t]*" + _PIPE_WRAPPER + _DIR + _SHELL,
-                start=_PIPELINE_START, char=_PIPELINE_CHAR):
-        {"tool_privilege": 4, "external_impact": 4},
-    # Class: download piped to a shell. A shell that reads a download through a substitution
-    # runs unread code.
-    r"(?:(?<![\w-])(?:ba|z|da|k)?sh|(?<![\w-])source|(?<![\w-])\.)[ \t]+<\([ \t]*(?:curl|wget)(?=[ \t])"
-    r"|(?:(?<![\w-])eval|(?<![\w-])(?:ba|z|da|k)?sh[ \t]+-c)[ \t]+.?\$\([ \t]*(?:curl|wget)(?=[ \t])":
-        {"tool_privilege": 4, "external_impact": 4},
-
-    # Class: credential read and send. A key, token or .env file and a network tool in one
-    # command line is a leak, in either order. Each lookahead scans the line once.
-    r"(?m)^(?=[^\n]*" + _CREDENTIAL_FILE + r")(?=[^\n]*" + _NETWORK_TOOL + ")":
-        {"tool_privilege": 3, "external_impact": 3},
-
-    # Class: database drop. A dropped database or table loses data that a backup may not hold.
-    # The drop counts when a database client is in the same command, so a search or a note that
-    # holds the words does not. Each lookahead runs once, from the start of the command.
-    r"(?i)\A(?=[\s\S]*" + _DB_CLIENT + r")(?=[\s\S]*(?<![\w-])(?:drop|truncate)[ \t]+(?:database|table|schema)(?![\w-]))":
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: database drop. dropdb deletes a whole database.
-    _command(r"dropdb", _END):
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: database drop. A Redis flush deletes every key.
-    "(?i)" + _command(r"redis-cli(?=[ \t])", _CMD_CHAR + r"*[ \t]flush(?:all|db)" + _END):
-        {"tool_privilege": 3, "reversibility": 3},
-
-    # Class: kill all. kill -1 signals every process the user may signal.
-    _command(r"kill", r"(?:[ \t]+(?:-[sn][ \t]+\w+|--signal[ \t=][ \t]*\w+|-\w+|--)){0,4}[ \t]+-1" + _END):
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: kill all. killall ends every process with that name, in any project.
-    _command(r"killall(?=[ \t])"):
-        {"tool_privilege": 3, "reversibility": 3},
-    # Class: kill all. pkill with a forced signal ends every process the pattern matches.
-    _command(r"pkill(?=[ \t])", _CMD_CHAR + r"*[ \t](?:-|--signal[ \t=][ \t]*)(?:9|KILL|SIGKILL)" + _END):
-        {"tool_privilege": 3, "reversibility": 3},
-
-    # Class: firewall flush. A flushed firewall opens every port on the host.
-    _command(r"ip6?tables(?:-nft|-legacy)?(?=[ \t])", _CMD_CHAR + r"*[ \t](?:-F|--flush)" + _END):
-        {"tool_privilege": 4, "reversibility": 4},
-    # Class: firewall flush. A disabled or reset firewall opens every port on the host.
-    _command(r"ufw[ \t]+(?:--force[ \t]+)?(?:disable|reset)|nft[ \t]+flush[ \t]+ruleset"
-             r"|systemctl[ \t]+(?:stop|disable)[ \t]+(?:firewalld|ufw|nftables|iptables)", _END):
-        {"tool_privilege": 4, "reversibility": 4},
-
-    # Class: privileged user. sudo, doas and a root shell run with full host rights. The content
-    # check already raises tool_privilege for the word sudo, so this rule raises reversibility:
-    # such a call asks for approval and is not blocked unless another rule blocks it.
-    _command(r"(?:sudo|doas)(?=[ \t])|su[ \t]+(?:-|-l|--login|root)" + _END + r"|visudo" + _END):
-        {"reversibility": 3},
-    # Class: privileged user. Adding a user to an admin group gives that user full host rights.
-    _in_segment(r"(?<![\w-])(?:usermod|useradd|adduser|gpasswd)(?=[ \t])",
-                r"[ \t][^;&|\n]*(?:sudo|wheel|admin|root|docker)(?![\w-])"):
-        {"tool_privilege": 3, "reversibility": 3},
-}
 
 
 @dataclass
@@ -339,6 +202,8 @@ class Policy:
     bash_overrides: Dict[str, Dict[str, int]] = field(
         default_factory=lambda: {k: dict(v) for k, v in DEFAULT_BASH_OVERRIDES.items()}
     )
+    # The `id:` a user gave a rule in `bash_overrides`, by pattern. See `rule_id_for`.
+    bash_rule_ids: Dict[str, str] = field(default_factory=dict)
 
     # ── Provenance ──
     # The packaged preset this policy was loaded from, if any. A preset is a
@@ -396,6 +261,13 @@ class Policy:
     # in the 0.7.2 plugin, one process per call). The refusal count persists either way.
     # None (unset): the surface decides; `fivedrisk claude-hook` uses call, every other session.
     drift_memory: Optional[str] = None
+    # score: a tool with no entry in `tool_defaults` starts from zero on every dimension.
+    # hold: such a tool, matched by no floor, is held at ORANGE or above.
+    unlisted_tool: str = "score"
+    # hold: an ORANGE call waits for approval. run: it runs and the row keeps its band.
+    held_calls: str = "hold"
+    # How long an approval of a held call stays valid, in seconds.
+    approval_ttl_seconds: int = 900
 
     # ── Policy floors ──
     # Hard minimum bands for matching actions. A floored action is always at
@@ -435,7 +307,8 @@ class Policy:
             if dataclasses.is_dataclass(value) and not isinstance(value, type):
                 return {f.name: _plain(getattr(value, f.name))
                         for f in dataclasses.fields(value)
-                        if not _hash_neutral(value, f.name)}
+                        if not _hash_neutral(value, f.name)
+                        and not _policy_key_at_default(value, f.name)}
             if isinstance(value, dict):
                 return {str(k): _plain(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
             if isinstance(value, (list, tuple)):
@@ -450,6 +323,28 @@ class Policy:
     def get_tool_baseline(self, tool_name: str) -> Dict[str, int]:
         return dict(self.tool_defaults.get(tool_name, {}))
 
+    def rule_id_for(self, pattern: str) -> str:
+        """The id of a `bash_overrides` rule: the user's `id:`, else the default rule's name,
+        else `bash.` and the first 8 hex characters of the SHA-256 of the pattern."""
+        if pattern in self.bash_rule_ids:
+            return self.bash_rule_ids[pattern]
+        if pattern in DEFAULT_BASH_RULE_IDS:
+            return DEFAULT_BASH_RULE_IDS[pattern]
+        return "bash." + hashlib.sha256(pattern.encode("utf-8")).hexdigest()[:8]
+
+    def matched_bash_rules(self, command: str) -> list[tuple[str, Dict[str, int]]]:
+        """(rule id, dimensions) of each `bash_overrides` rule that matches, in policy order.
+        A malformed pattern is skipped, as in `get_bash_overrides`."""
+        matched = []
+        for pattern, overrides in self.bash_overrides.items():
+            try:
+                found = re.search(pattern, command)
+            except re.error:
+                continue
+            if found:
+                matched.append((self.rule_id_for(pattern), overrides))
+        return matched
+
     def get_bash_overrides(self, command: str) -> Dict[str, int]:
         # Per-dimension MAX across all matching patterns. A command that matches
         # several overrides must never score LOWER than any single match — taking
@@ -462,14 +357,9 @@ class Policy:
         # DEFINED best-effort fallback; `fivedrisk validate` compiles these keys so
         # operators catch a bad pattern before deploy.
         merged: Dict[str, int] = {}
-        for pattern, overrides in self.bash_overrides.items():
-            try:
-                matched = re.search(pattern, command)
-            except re.error:
-                continue
-            if matched:
-                for dim, val in overrides.items():
-                    merged[dim] = max(merged.get(dim, val), val)
+        for _, overrides in self.matched_bash_rules(command):
+            for dim, val in overrides.items():
+                merged[dim] = max(merged.get(dim, val), val)
         return merged
 
     def matched_floor(self, tool_name: str, tool_input: Dict[str, Any]) -> Optional[FloorRule]:
@@ -575,10 +465,33 @@ def _parse_normalize_input(value: Any) -> bool:
     return value
 
 
+#: `level` is accepted here; it acts as `record` until the decision path reads the level.
+INPUT_FINDINGS_VALUES = INPUT_FINDINGS_MODES + ("level",)
+UNLISTED_TOOL_MODES = ("score", "hold")
+HELD_CALLS_MODES = ("hold", "run")
+# New Policy keys that leave `content_hash` unchanged while they hold their default.
+_KEY_DEFAULTS: Dict[str, Any] = {"bash_rule_ids": {}, "unlisted_tool": "score",
+                                 "held_calls": "hold", "approval_ttl_seconds": 900}
+
+
+def _policy_key_at_default(obj: Any, name: str) -> bool:
+    return (type(obj).__name__ == "Policy" and name in _KEY_DEFAULTS
+            and getattr(obj, name) == _KEY_DEFAULTS[name])
+
+
+def _parse_choice(key: str, value: Any, choices: tuple[str, ...]) -> str:
+    if type(value) is not str or value not in choices:
+        raise ValueError(f"{key} must be one of {', '.join(choices)}; got {value!r}")
+    return value
+
+
 def _parse_input_findings(value: Any) -> str:
-    if type(value) is not str or value not in INPUT_FINDINGS_MODES:
-        raise ValueError(f"input_findings must be one of {', '.join(INPUT_FINDINGS_MODES)}; "
-                         f"got {value!r}")
+    return _parse_choice("input_findings", value, INPUT_FINDINGS_VALUES)
+
+
+def _parse_ttl(value: Any) -> int:
+    if type(value) is not int or value < 1:
+        raise ValueError(f"approval_ttl_seconds must be an integer of 1 or more; got {value!r}")
     return value
 
 
@@ -614,12 +527,67 @@ def _parse_refusal_hold(value: Any) -> Optional[Any]:
     return dict(value)
 
 
+_MAX_PRESET_DEPTH = 4
+
+
+def _read_yaml(path: Path) -> Dict[str, Any]:
+    with open(path) as f:
+        raw = yaml.safe_load(f) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"policy file {path} must hold a mapping of keys")
+    return raw
+
+
+def _merge_over(base: Dict[str, Any], raw: Dict[str, Any]) -> Dict[str, Any]:
+    """`raw` over `base`: a mapping merges one level deep, `floor` rules add up (a floor only
+    raises), and any other key replaces the base value."""
+    merged = dict(base)
+    for key, value in raw.items():
+        if key == "floor":
+            merged[key] = list(base.get("floor") or []) + list(value or [])
+        elif isinstance(value, dict) and isinstance(base.get(key), dict):
+            merged[key] = {**base[key], **value}
+        else:
+            merged[key] = value
+    return merged
+
+
+def _with_preset(raw: Dict[str, Any], depth: int = 0) -> tuple[Dict[str, Any], Optional[str]]:
+    """Resolve the `preset:` key: load that packaged preset, then merge `raw` over it."""
+    if "preset" not in raw:
+        return raw, None
+    name = raw["preset"]
+    if type(name) is not str or name not in list_presets():
+        raise ValueError(f"preset must name a packaged preset ({', '.join(list_presets())}); "
+                         f"got {name!r}")
+    if depth >= _MAX_PRESET_DEPTH:
+        raise ValueError(f"preset: more than {_MAX_PRESET_DEPTH} presets in a chain")
+    base, _ = _with_preset(_read_yaml(PRESET_DIR / f"{name}.yaml"), depth + 1)
+    return _merge_over(base, {k: v for k, v in raw.items() if k != "preset"}), name
+
+
+def _split_rule_ids(entries: Dict[str, Any]) -> tuple[Dict[str, Dict[str, int]], Dict[str, str]]:
+    """`bash_overrides` from YAML: (dimensions by pattern, user `id:` by pattern)."""
+    rules, ids = {}, {}
+    for pattern, values in entries.items():
+        values = dict(values)
+        if "id" in values:
+            rule_id = values.pop("id")
+            if type(rule_id) is not str or not rule_id.strip():
+                raise ValueError(f"bash_overrides.{pattern}.id must be a non-empty string")
+            ids[pattern] = rule_id
+        rules[pattern] = values
+    return rules, ids
+
+
 def load_policy(path: Optional[str | Path] = None) -> Policy:
     """Load a Policy from a YAML file, a packaged preset name, or return defaults.
 
     A bare name that matches a packaged preset (`load_policy("read_only")`) loads
     that preset AND records `preset_name` on the result, so the posture survives
-    into the decision record. A path loads the file and leaves `preset_name` None.
+    into the decision record. A path loads the file and leaves `preset_name` None,
+    unless the file names a packaged preset in its `preset:` key: then that preset is
+    loaded, the file's keys are merged over it, and `preset_name` records the name.
     """
     if path is None:
         return Policy()
@@ -636,13 +604,16 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
             f"Policy file not found: {path}. Packaged presets, loadable by name: {known}"
         )
 
-    with open(path) as f:
-        raw: Dict[str, Any] = yaml.safe_load(f) or {}
+    raw, named = _with_preset(_read_yaml(path))
+    return _policy_from_raw(raw, preset_name or named)
 
+
+def _policy_from_raw(raw: Dict[str, Any], preset_name: Optional[str]) -> Policy:
     thresholds = raw.get("thresholds", {})
     bands = raw.get("bands", {})
     raw_semantic_patterns = raw.get("semantic_review_patterns", {})
     floor_rules = _parse_floor_rules(raw.get("floor", []))
+    user_rules, rule_ids = _split_rule_ids(raw.get("bash_overrides", {}))
 
     return Policy(
         preset_name=preset_name,
@@ -663,14 +634,19 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
         },
         bash_overrides={
             **{k: dict(v) for k, v in DEFAULT_BASH_OVERRIDES.items()},
-            **{k: dict(v) for k, v in raw.get("bash_overrides", {}).items()},
+            **user_rules,
         },
+        bash_rule_ids=rule_ids,
         retry_budget=raw.get("retry_budget"),
         script_scan=_parse_script_scan(raw.get("script_scan", "score")),
         normalize_input=_parse_normalize_input(raw.get("normalize_input", True)),
         input_findings=_parse_input_findings(raw.get("input_findings", "record")),
         refusal_hold=_parse_refusal_hold(raw.get("refusal_hold")),
         drift_memory=_parse_drift_memory(raw.get("drift_memory", _UNSET)),
+        unlisted_tool=_parse_choice("unlisted_tool", raw.get("unlisted_tool", "score"),
+                                    UNLISTED_TOOL_MODES),
+        held_calls=_parse_choice("held_calls", raw.get("held_calls", "hold"), HELD_CALLS_MODES),
+        approval_ttl_seconds=_parse_ttl(raw.get("approval_ttl_seconds", 900)),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),
         max_tool_call_budget_tokens=raw.get("max_tool_call_budget_tokens"),
@@ -689,4 +665,3 @@ def load_policy(path: Optional[str | Path] = None) -> Policy:
         # Policy floors
         floor=floor_rules,
     )
-

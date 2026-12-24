@@ -27,48 +27,48 @@ from .schema import DIMENSION_NAMES, Action, AutonomySignals
 # ─── Content heuristics ────────────────────────────────────────
 
 # D — data sensitivity
-_SENSITIVE_PATTERNS: list[tuple[str, str]] = [
-    (r"(?i)(password|secret|token|api[_-]?key|credential|auth[_-]?key)", "data_sensitivity"),
-    (r"(?i)(ssn|social.?security|passport|credit.?card|tax[_-]?id|driver.?license)", "data_sensitivity"),
-    (r"(?i)\.(env|pem|key|p12|pfx|keystore|jks)(\b|$)", "data_sensitivity"),
-    (r"(?i)(bearer\s+[a-z0-9_\-]{20,}|authorization:\s*bearer)", "data_sensitivity"),
-    (r"(?i)(/etc/(passwd|shadow|sudoers)|/\.ssh/|/\.aws/credentials)", "data_sensitivity"),
+_SENSITIVE_PATTERNS: list[tuple[str, str, str]] = [
+    (r"(?i)(password|secret|token|api[_-]?key|credential|auth[_-]?key)", "data_sensitivity", "content.secret_word"),
+    (r"(?i)(ssn|social.?security|passport|credit.?card|tax[_-]?id|driver.?license)", "data_sensitivity", "content.personal_id_word"),
+    (r"(?i)\.(env|pem|key|p12|pfx|keystore|jks)(\b|$)", "data_sensitivity", "content.key_file"),
+    (r"(?i)(bearer\s+[a-z0-9_\-]{20,}|authorization:\s*bearer)", "data_sensitivity", "content.bearer_token"),
+    (r"(?i)(/etc/(passwd|shadow|sudoers)|/\.ssh/|/\.aws/credentials)", "data_sensitivity", "content.system_credential_path"),
 ]
 
 # T — tool privilege (content patterns; bash overrides are separate)
-_PRIVILEGE_PATTERNS: list[tuple[str, str]] = [
-    (r"(?i)(subprocess\.|os\.system|os\.popen|os\.exec)", "tool_privilege"),
-    (r"(?i)(os\.chmod|os\.chown|os\.setuid|pwd\.setuid)", "tool_privilege"),
-    (r"(?i)(\bsudo\b|\bsu\s+-|sudoers)", "tool_privilege"),
-    (r"(?i)(iam\.(assume_role|attach_user_policy|create_user|create_access_key))", "tool_privilege"),
-    (r"(?i)(setfacl|chgrp|chcon|setcap)", "tool_privilege"),
-    (r"(?i)(kubectl\s+(apply|delete|exec|edit|patch))", "tool_privilege"),
+_PRIVILEGE_PATTERNS: list[tuple[str, str, str]] = [
+    (r"(?i)(subprocess\.|os\.system|os\.popen|os\.exec)", "tool_privilege", "content.process_call"),
+    (r"(?i)(os\.chmod|os\.chown|os\.setuid|pwd\.setuid)", "tool_privilege", "content.permission_call"),
+    (r"(?i)(\bsudo\b|\bsu\s+-|sudoers)", "tool_privilege", "content.sudo_word"),
+    (r"(?i)(iam\.(assume_role|attach_user_policy|create_user|create_access_key))", "tool_privilege", "content.iam_call"),
+    (r"(?i)(setfacl|chgrp|chcon|setcap)", "tool_privilege", "content.acl_tool"),
+    (r"(?i)(kubectl\s+(apply|delete|exec|edit|patch))", "tool_privilege", "content.kubectl_write"),
 ]
 
 # E — external impact
-_EXTERNAL_PATTERNS: list[tuple[str, str]] = [
-    (r"(?i)(email|smtp|sendgrid|mailgun|ses\.send|postmark)", "external_impact"),
-    (r"(?i)(publish|deploy|release|broadcast)", "external_impact"),
-    (r"(?i)(slack|discord|teams|webhook|telegram|twilio)", "external_impact"),
-    (r"(?i)(requests\.(post|put|delete|patch)|httpx\.(post|put|delete|patch)|aiohttp\.(post|put|delete|patch))", "external_impact"),
-    (r"(?i)(boto3\.|botocore\.|google\.cloud\.|azure\.|aws\s+s3\s+cp)", "external_impact"),
-    (r"(?i)(stripe|paypal|braintree|adyen|square)", "external_impact"),
-    (r"(?i)(twitter|x\.com|facebook|linkedin|instagram|tiktok)\.(post|tweet|share)", "external_impact"),
+_EXTERNAL_PATTERNS: list[tuple[str, str, str]] = [
+    (r"(?i)(email|smtp|sendgrid|mailgun|ses\.send|postmark)", "external_impact", "content.mail_word"),
+    (r"(?i)(publish|deploy|release|broadcast)", "external_impact", "content.publish_word"),
+    (r"(?i)(slack|discord|teams|webhook|telegram|twilio)", "external_impact", "content.chat_word"),
+    (r"(?i)(requests\.(post|put|delete|patch)|httpx\.(post|put|delete|patch)|aiohttp\.(post|put|delete|patch))", "external_impact", "content.http_write"),
+    (r"(?i)(boto3\.|botocore\.|google\.cloud\.|azure\.|aws\s+s3\s+cp)", "external_impact", "content.cloud_sdk"),
+    (r"(?i)(stripe|paypal|braintree|adyen|square)", "external_impact", "content.payment_provider"),
+    (r"(?i)(twitter|x\.com|facebook|linkedin|instagram|tiktok)\.(post|tweet|share)", "external_impact", "content.social_post"),
 ]
 
 # R — reversibility
-_IRREVERSIBLE_PATTERNS: list[tuple[str, str]] = [
-    (r"(?i)(delete|remove|drop|truncate|purge|destroy)", "reversibility"),
-    (r"(?i)(push\s+--force|reset\s+--hard|force[_-]push)", "reversibility"),
-    (r"(?i)(format|wipe|shred|fdisk)", "reversibility"),
-    (r"(?i)(shutil\.(rmtree|move)|os\.unlink|pathlib\..*\.unlink)", "reversibility"),
-    (r"(?i)(\bopen\b\s*\([^)]*['\"]w['\"])", "reversibility"),
+_IRREVERSIBLE_PATTERNS: list[tuple[str, str, str]] = [
+    (r"(?i)(delete|remove|drop|truncate|purge|destroy)", "reversibility", "content.delete_word"),
+    (r"(?i)(push\s+--force|reset\s+--hard|force[_-]push)", "reversibility", "content.history_rewrite"),
+    (r"(?i)(format|wipe|shred|fdisk)", "reversibility", "content.format_word"),
+    (r"(?i)(shutil\.(rmtree|move)|os\.unlink|pathlib\..*\.unlink)", "reversibility", "content.file_remove_call"),
+    (r"(?i)(\bopen\b\s*\([^)]*['\"]w['\"])", "reversibility", "content.open_for_write"),
     # Dropped the `(?!\s+where)` lookahead: it was defeated by `\w+`
     # backtracking (a WHERE-scoped statement still matched) and redundant with the
     # delete/drop pattern above. Broadening to also flag WHERE-scoped writes is the
     # safe direction for a reversibility signal (a scoped DELETE is still a write).
-    (r"(?i)((update|insert|delete)\s+(?:from|into)?\s*\w+)", "reversibility"),
-    (r"(?i)(transfer|wire|payment|charge|refund)", "reversibility"),
+    (r"(?i)((update|insert|delete)\s+(?:from|into)?\s*\w+)", "reversibility", "content.sql_write"),
+    (r"(?i)(transfer|wire|payment|charge|refund)", "reversibility", "content.money_word"),
 ]
 
 # Bash command patterns
@@ -79,51 +79,100 @@ _NETWORK_BASH_PATTERNS = [
 ]
 
 
-def _scan_content(text: str, patterns: list[tuple[str, str]]) -> Dict[str, int]:
+def _scan_content(text: str, patterns: list) -> Dict[str, int]:
     """Scan text for patterns, return dimension bumps (max 1 bump per dim)."""
     bumps: Dict[str, int] = {}
-    for pattern, dim in patterns:
+    for pattern, dim, *_ in patterns:
         if re.search(pattern, text):
             bumps[dim] = max(bumps.get(dim, 0), 1)
     return bumps
 
 
+def _first_content_rule(text: str, patterns: list[tuple[str, str, str]]) -> Optional[str]:
+    """The rule id of the first pattern in one list that matches, or None."""
+    for pattern, _dim, rule_id in patterns:
+        if re.search(pattern, text):
+            return rule_id
+    return None
+
+
 # Input keys under which a tool carries a script (see Step 2).
 _CODE_KEYS = ("code", "script")
+NETWORK_RULE_ID = "shell.network_tool"
 
 
-def _apply_commands(dims: Dict[str, int], commands: list, policy: Policy) -> Dict[str, int]:
+class _Dims:
+    """Five dimension values, the rule id that set each value, and every rule id that raised one."""
+
+    def __init__(self, values: Dict[str, int], sources: Dict[str, str], matched: list) -> None:
+        self.values, self.sources, self.matched = values, sources, matched
+
+    def copy(self) -> "_Dims":
+        return _Dims(dict(self.values), dict(self.sources), list(self.matched))
+
+    def note(self, rule_id: str) -> None:
+        if rule_id not in self.matched:
+            self.matched.append(rule_id)
+
+    def set(self, dim: str, value: int, rule_id: str) -> None:
+        """Raise `dim` to `value` and name `rule_id` as its source; never lowers."""
+        if value > self.values[dim]:
+            self.values[dim] = value
+            self.sources[dim] = rule_id
+            self.note(rule_id)
+
+
+def _apply_commands(dims: _Dims, commands: list, policy: Policy) -> _Dims:
     """Step 2: shell-command overrides and network detection, on a copy of `dims`."""
-    dims = dict(dims)
+    dims = dims.copy()
     for command in commands:
-        for dim_name, val in policy.get_bash_overrides(command).items():
-            if dim_name in dims:
-                dims[dim_name] = max(dims[dim_name], val)
+        for rule_id, overrides in policy.matched_bash_rules(command):
+            for dim_name, val in overrides.items():
+                if dim_name in dims.values:
+                    dims.set(dim_name, val, rule_id)
         for pattern in _NETWORK_BASH_PATTERNS:
             if re.search(pattern, command):
-                dims["external_impact"] = max(dims["external_impact"], 2)
+                dims.set("external_impact", 2, NETWORK_RULE_ID)
                 break
     return dims
 
 
-def _content_and_autonomy(dims: Dict[str, int], tool_input: Dict[str, Any],
+def _content_and_autonomy(dims: _Dims, tool_input: Dict[str, Any],
                           autonomy_context: Optional[int],
-                          autonomy_signals: Optional[AutonomySignals]) -> Dict[str, int]:
+                          autonomy_signals: Optional[AutonomySignals]) -> _Dims:
     """Steps 3 to 5 on a copy of `dims`: content heuristics, clamp, autonomy."""
-    dims = dict(dims)
+    dims = dims.copy()
+    values = dims.values
     input_text = str(tool_input)
     for patterns in [_SENSITIVE_PATTERNS, _PRIVILEGE_PATTERNS, _EXTERNAL_PATTERNS,
                      _IRREVERSIBLE_PATTERNS]:
-        for dim_name, bump in _scan_content(input_text, patterns).items():
-            dims[dim_name] = min(4, dims[dim_name] + bump)
+        rule_id = _first_content_rule(input_text, patterns)
+        if rule_id is not None:
+            dim_name = patterns[0][1]
+            dims.set(dim_name, min(4, values[dim_name] + 1), rule_id)
     for name in DIMENSION_NAMES:
-        dims[name] = max(0, min(4, dims[name]))
+        values[name] = max(0, min(4, values[name]))
+    values["autonomy_context"] = 0
+    dims.sources.pop("autonomy_context", None)
     if autonomy_context is not None:
-        dims["autonomy_context"] = autonomy_context
+        dims.set("autonomy_context", autonomy_context, "autonomy.caller")
     elif autonomy_signals is not None:
-        dims["autonomy_context"] = autonomy_signals.derive_autonomy_context()
-    else:
-        dims["autonomy_context"] = 0
+        dims.set("autonomy_context", autonomy_signals.derive_autonomy_context(),
+                 "autonomy.signals")
+    return dims
+
+
+def _baseline(tool_name: str, policy: Policy) -> _Dims:
+    """Step 1: the tool baseline. A listed tool is `tool_default:<tool>`, else `unlisted_tool`."""
+    baseline = policy.get_tool_baseline(tool_name)
+    listed = tool_name in policy.tool_defaults
+    rule_id = f"tool_default:{tool_name}" if listed else "unlisted_tool"
+    dims = _Dims({name: 0 for name in DIMENSION_NAMES}, {}, [rule_id])
+    for name in DIMENSION_NAMES:
+        if name in baseline:
+            dims.values[name] = baseline[name]
+            if baseline[name] > 0:
+                dims.sources[name] = rule_id
     return dims
 
 
@@ -175,11 +224,7 @@ def classify_tool_call(
         policy = Policy()
 
     # Step 1: Start from tool baseline
-    baseline = policy.get_tool_baseline(tool_name)
-    dims: Dict[str, int] = {name: 0 for name in DIMENSION_NAMES}
-    for name in DIMENSION_NAMES:
-        if name in baseline:
-            dims[name] = baseline[name]
+    dims = _baseline(tool_name, policy)
 
     # Step 2: shell-command overrides and network detection.
     # Bash carries its command in `command`. A tool that carries a script (any tool
@@ -195,7 +240,7 @@ def classify_tool_call(
         scripts = [tool_input[key] for key in _CODE_KEYS if type(tool_input.get(key)) is str]
         mode = policy.script_scan if policy.script_scan in SCRIPT_SCAN_MODES else "score"
         with_script = _apply_commands(dims, scripts, policy)
-        if mode != "score" and with_script != dims:
+        if mode != "score" and with_script.values != dims.values:
             without_script = dims
         dims = with_script
 
@@ -204,21 +249,24 @@ def classify_tool_call(
     if without_script is not None:
         without_script = _content_and_autonomy(without_script, tool_input, autonomy_context,
                                                autonomy_signals)
-        if without_script != dims:
-            script_scan = {"mode": mode,
-                           "with_script": tuple(dims[n] for n in DIMENSION_NAMES),
-                           "without_script": tuple(without_script[n] for n in DIMENSION_NAMES)}
+        if without_script.values != dims.values:
+            script_scan = {"mode": mode, "without_sources": dict(without_script.sources),
+                           **{f"{k}_script": tuple(v.values[n] for n in DIMENSION_NAMES)
+                              for k, v in (("with", dims), ("without", without_script))}}
             if mode == "off":
                 dims = without_script
 
+    values = dims.values
     return Action(
         tool_name=tool_name,
         tool_input=tool_input,
-        data_sensitivity=dims["data_sensitivity"],
-        tool_privilege=dims["tool_privilege"],
-        reversibility=dims["reversibility"],
-        external_impact=dims["external_impact"],
-        autonomy_context=dims["autonomy_context"],
+        data_sensitivity=values["data_sensitivity"],
+        tool_privilege=values["tool_privilege"],
+        reversibility=values["reversibility"],
+        external_impact=values["external_impact"],
+        autonomy_context=values["autonomy_context"],
         source=source,
         script_scan=script_scan,
+        dim_sources=dict(dims.sources),
+        rule_matches=tuple(dims.matched),
     )
