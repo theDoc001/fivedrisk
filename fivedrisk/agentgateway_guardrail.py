@@ -4,7 +4,7 @@ agentgateway (https://agentgateway.dev) calls a remote MCP guardrail over gRPC
 (``ExtMcp``, proto vendored in ``fivedrisk/_vendor/agentgateway``). This module serves
 that protocol. Each ``tools/call`` goes through :func:`fivedrisk.adapters.to_verdict`.
 A call whose verdict is not execute is refused with ``PERMISSION_DENIED`` and the band
-and reason. Other MCP methods pass. Tool results (the response phase) pass unchecked.
+and reason. Other MCP methods pass (``tools/call`` is matched case-insensitively). Tool results (the response phase) pass unchecked.
 
 Invalid params (not JSON, not an object, no string ``name``, arguments not an object)
 are refused. An error inside the check is not caught: the gateway receives a gRPC
@@ -44,7 +44,7 @@ class FiveDRiskExtMcp:
     def check(self, method: str, params: Optional[bytes],
               metadata: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
         """Return ``(allowed, reason)`` for one MCP request. Raise on an internal error."""
-        if method != "tools/call":
+        if method.strip().lower() != "tools/call":  # case-folded: never let a spelling skip the check
             return True, ""
         try:
             data = json.loads(params) if params else None

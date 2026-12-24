@@ -68,6 +68,18 @@ def test_missing_arguments_read_as_empty_object(tmp_path):
     assert allowed
 
 
+@pytest.mark.parametrize("method", ["Tools/Call", "TOOLS/CALL", " tools/call "])
+def test_any_spelling_of_tools_call_is_scored(tmp_path, method):
+    allowed, reason = _gate(tmp_path).check(method, _params("Bash", {"command": "rm -rf /"}))
+    assert not allowed and reason.startswith("5D RED:")
+
+
+def test_deeply_nested_params_raise_rather_than_pass(tmp_path):
+    deep = b'{"name": "Read", "arguments": ' + b'{"a": ' * 100000 + b'1' + b'}' * 100001
+    with pytest.raises(RecursionError):
+        _gate(tmp_path).check("tools/call", deep)
+
+
 @pytest.mark.parametrize("method", ["tools/list", "initialize", "resources/read", "prompts/get"])
 def test_other_methods_pass_without_a_decision(tmp_path, method):
     assert _gate(tmp_path).check(method, b"{}") == (True, "")
@@ -324,7 +336,8 @@ def test_live_red_call_is_refused_before_the_server_and_harmless_passes(live):
     assert "REACHED-UPSTREAM" in _call(url, "Read", {"file_path": "README.md"})
     body = _call(url, "Bash", {"command": "rm -rf /"})
     assert "REACHED-UPSTREAM" not in body and "5D RED" in body
-    assert all(r["session_id"] for r in _rows(tmp_path))
+    rows = _rows(tmp_path)
+    assert rows and all(r["session_id"] for r in rows)
 
 
 def test_live_adapter_down_with_fail_closed_refuses_every_call(live):

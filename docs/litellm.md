@@ -26,7 +26,7 @@ guardrails:
       allow_yellow: true
 ```
 
-The list form `[post_call, pre_mcp_call]` ran in a live proxy (litellm 1.115.0). Other modes, such as `pre_call`, raise an error at start. The `mcp_block_behavior` key (`tool_result` or `raise`) decides whether an MCP block reaches the client as an error or as a tool result. I did not verify its effect on this class.
+The list form is accepted by litellm 1.115.0. Other modes, such as `pre_call`, raise an error at start. The `mcp_block_behavior` key (`tool_result` or `raise`) decides whether an MCP block reaches the client as an error or as a tool result. I did not verify its effect on this class.
 
 ## What the client receives
 
@@ -36,7 +36,7 @@ Streamed responses (`stream: true`): the guardrail asks LiteLLM to hold every ch
 
 ## Limits
 
-- Tested against a live LiteLLM proxy, litellm 1.115.0, on 127.0.0.1 with a fake model: chat with and without streaming, and the guardrail raising an error (`fivedrisk/tests/test_litellm_live_proxy.py`, skipped without `litellm[proxy]`). MCP gateway calls were checked by hand in a live proxy, not by a test in this repository.
+- Tested against a live LiteLLM proxy, litellm 1.115.0, on 127.0.0.1 with a fake model: chat with and without streaming, and the guardrail raising an error (`fivedrisk/tests/test_litellm_live_proxy.py`, skipped without `litellm[proxy]`). No test in this repository runs the MCP modes (`pre_mcp_call`, `during_mcp_call`) in a live proxy.
 - It sees only what LiteLLM routes. Calls that bypass the proxy are not checked.
 - ORANGE blocks. The refusal message ends with `[approval id: ID]`. After a person approves the id, send the same call again with the id in `request_data`. It runs once. See [Approving a held call](approvals.md).
 - MCP tool results (`post_mcp_call`) are not checked.
@@ -44,7 +44,7 @@ Streamed responses (`stream: true`): the guardrail asks LiteLLM to hold every ch
 
 ## Pin LiteLLM
 
-LiteLLM had malicious releases on PyPI in 2026 (1.82.7, 1.82.8 and 1.107.0; see the LiteLLM security posts). The `litellm` extra sets a minimum version only. Pin the version you tested and check its hash:
+LiteLLM had malicious releases on PyPI in 2026: 1.82.7 and 1.82.8 ([March post](https://docs.litellm.ai/blog/security-update-march-2026)) and 1.107.0 ([October post](https://docs.litellm.ai/blog/security-incident-oct-21-2026)). The `litellm` extra sets a minimum version only. Pin the version you tested and check its hash:
 
 ```bash
 pip download litellm==1.115.0 --no-deps -d wheels

@@ -10,7 +10,7 @@ agentgateway calls a remote MCP guardrail over gRPC (the `ExtMcp` protocol). Thi
 - Other MCP methods, such as `tools/list` or `initialize`, pass without a decision.
 - Not checked: tool results (the response phase passes unchanged), LLM traffic, calls that do not go through the gateway.
 
-GREEN and YELLOW pass. ORANGE and RED are refused. Invalid params are refused: not JSON, not an object, a `name` that is missing or not a string, or `arguments` that are not an object. Missing `arguments` are read as an empty object. Each `tools/call` writes one row to the audit log.
+A call passes only when the verdict is execute; with the default rules that means GREEN and YELLOW. Any other verdict is refused. Invalid params are refused before scoring and write no audit row: not JSON, not an object, a `name` that is missing or not a string, or `arguments` that are not an object. Missing `arguments` are read as an empty object. Each scored `tools/call` writes one row to the audit log.
 
 ## Run it
 
@@ -56,5 +56,6 @@ A refused call returns a tool result with `isError: true`. Its text names the ba
 - Tested in-process over gRPC, and live against agentgateway 1.8.1 on 127.0.0.1 with a stdio MCP server: a RED call refused before the server, a harmless call passed, and every call refused with the service down (`fivedrisk/tests/test_agentgateway_guardrail.py`; the live part runs when `FIVEDRISK_AGENTGATEWAY_BIN` names the binary).
 - Not tested: load, many clients at once, HTTP MCP targets, the Kubernetes setup.
 - ORANGE blocks. There is no approval flow. Your stack owns review.
+- Rules match on the tool name the MCP server exposes. A server that names its shell tool `bash` or `mcp__x__Bash` does not match a rule written for `Bash`. Check the names in `tools/list` against your policy.
 - The latency of this path is not measured.
 - The protocol file is vendored from agentgateway v1.8.1 (`fivedrisk/_vendor/agentgateway/`). A later gateway version can change the protocol. Pin your gateway version and send one known RED call before you rely on it.
