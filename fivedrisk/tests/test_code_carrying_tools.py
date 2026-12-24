@@ -32,7 +32,7 @@ LITERAL = {
 @pytest.mark.parametrize("name", sorted(LITERAL))
 def test_literal_command_in_a_script_scores_as_in_bash(name, field):
     action, got = dims("REPL", {field: LITERAL[name]})
-    assert got == BASH == {"tool_privilege": 4, "reversibility": 4, "external_impact": 2}
+    assert got == BASH == {"tool_privilege": 4, "reversibility": 4, "external_impact": 3}
     assert score(action, Policy()).band == score(BASH_ACTION, Policy()).band == Band.RED
 
 

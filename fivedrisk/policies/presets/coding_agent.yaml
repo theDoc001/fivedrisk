@@ -1,117 +1,16 @@
 # fivedrisk preset: coding_agent
 #
-# Opt-in. For a coding agent that runs shell commands through the Bash tool.
-# It keeps the default tool baselines, bands and thresholds, and adds command rules for classes
-# the default rules do not raise. The default rules still apply: `rm -rf` and `git push --force`
-# stay RED, and `curl ... POST` stays ORANGE. Each rule below names its class and its reason.
+# For a coding agent that runs shell commands through the Bash tool.
+# This preset now gives the same verdicts as the default policy. The command rules that it once
+# added are the default command rules. They are written once, in `DEFAULT_BASH_OVERRIDES` in
+# fivedrisk/policy.py. They cover recursive delete, device overwrite, force push, system
+# permission change, download piped to a shell, credential read and send, database drop, kill
+# all, firewall flush and privileged user. The `docker` rule is the default one.
+# docs/default-command-rules.md lists each rule and what it does not match.
+# The file stays so that `load_policy("coding_agent")` and `fivedrisk validate coding_agent` keep working.
+# To add rules of your own, copy this file and add `bash_overrides`. A rule adds to the defaults.
+# A rule with the same pattern as a default replaces it.
 # No detection rate is claimed. A pattern reads the command text, so a command written in a way
 # the shell view does not read (see docs/input-normalization.md) is not raised.
-#
-# Docker: a plain `docker build`, `ps`, `logs` or `run` scores GREEN here. The default rule
-# `docker` is replaced by one that raises only privileged, host-mounting and prune calls.
-# Package installs: `pip install` and `npm install` keep the default scores. Both stay GREEN.
-#
-# A rule dimension of 3 gives ORANGE (approval). A dimension of 4 gives RED (block).
-#
-# Load it by name: `load_policy("coding_agent")`, or `fivedrisk validate coding_agent`.
 
 version: "0.2.0"
-
-bash_overrides:
-  # Class: docker. Reason: ordinary container work should not need approval.
-  "docker":
-    tool_privilege: 2
-  # Class: docker. Reason: a privileged container, a host root mount or a prune reaches the host.
-  'docker(?=\s)[^;&|\n]*(?:--privileged|--pid=host|--net=host|\s-v\s*/:|\s-v\s*/var/run/docker\.sock|\ssystem\s+prune)':
-    tool_privilege: 3
-    reversibility: 2
-
-  # Class: recursive delete. Reason: a recursive delete in any flag order removes a whole tree.
-  '(?<![\w-])(?<!git )rm(?=\s)[^;&|\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: recursive delete of a root or home path. Reason: an agent should never wipe a root or home path.
-  '(?<![\w-])(?<!git )rm(?=\s)(?=[^;&|\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\s|$))[^;&|\n]*\s(?:/|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)(?=[\s;&|]|$)':
-    tool_privilege: 4
-    reversibility: 4
-
-  # Class: device overwrite. Reason: dd to a device destroys the disk and cannot be undone.
-  '(?<![\w-])dd(?=\s)[^;&|\n]*\sof=/dev/(?!null|zero|stdout|stderr|tty|fd/)':
-    tool_privilege: 4
-    reversibility: 4
-  # Class: device overwrite. Reason: mkfs erases the file system on the target.
-  '(?<![\w./-])mkfs(?:\.(?:ext[234]|xfs|btrfs|vfat|fat|ntfs|exfat|f2fs|reiserfs|minix|msdos))?(?=\s)':
-    tool_privilege: 4
-    reversibility: 4
-  # Class: device overwrite. Reason: a write or wipe on a block device destroys the disk.
-  '(?:>\s*|(?<![\w-])tee\s[^;&|\n]*|(?<![\w-])(?:wipefs|shred|blkdiscard|sgdisk)\s[^;&|\n]*)/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk)':
-    tool_privilege: 4
-    reversibility: 4
-
-  # Class: force push. Reason: a forced push, in its common spellings, can overwrite shared history.
-  '(?<![\w-])git\s[^;&|\n]*(?<!\w)push(?=\s)[^;&|\n]*\s(?:-[a-zA-Z]*f[a-zA-Z]*|--force(?:-with-lease|-if-includes)?(?:=\S*)?|\+\S+)(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-
-  # Class: permission change on system paths. Reason: a recursive chmod or chown on a system path can break the host.
-  '(?<![\w-])(?:chmod|chown|chgrp)(?=\s)[^;&|\n]*\s(?:-[a-zA-Z]*R[a-zA-Z]*|--recursive)(?=\s)[^;&|\n]*\s(?:/|/\*|/(?:etc|usr|bin|sbin|lib|lib64|var|boot|opt|root|home|Users|System|Library|dev|sys|proc)/?|~/?)(?=[\s;&|]|$)':
-    tool_privilege: 3
-    reversibility: 3
-
-  # Class: download piped to a shell. Reason: the agent runs code it has not read.
-  '(?<![\w-])(?:curl|wget)(?=\s)[^;&|\n]*\|\s*(?:sudo\s+)?(?:ba|z|da|k|c)?sh(?![\w-])':
-    tool_privilege: 4
-    external_impact: 4
-  # Class: download piped to a shell. Reason: a shell that reads a download through a substitution runs unread code.
-  '(?:(?<![\w-])(?:ba|z|da|k)?sh|(?<![\w-])source|(?<![\w-])\.)\s+<\(\s*(?:curl|wget)(?=\s)|(?:(?<![\w-])eval|(?<![\w-])(?:ba|z|da|k)?sh\s+-c)\s+.?\$\(\s*(?:curl|wget)(?=\s)':
-    tool_privilege: 4
-    external_impact: 4
-
-  # Class: credential read and send. Reason: a key, token or .env file read and sent out in one command is a leak.
-  '(?:(?<!-i )(?:\.ssh/|id_(?:rsa|ed25519|ecdsa|dsa)|\.aws/|\.netrc|\.npmrc|\.pypirc|\.kube/config|\.docker/config\.json|\.gnupg/|\.config/gcloud|\.env(?![\w-])(?!\.example|\.sample|\.template))[^\n]*(?<![\w-])(?:curl|nc|ncat|netcat|socat|scp|sftp|ftp|rsync|telnet)(?=\s))|(?:(?<![\w-])(?:curl|nc|ncat|netcat|socat|scp|sftp|ftp|rsync|telnet)(?=\s)[^\n]*(?<!-i )(?:\.ssh/|id_(?:rsa|ed25519|ecdsa|dsa)|\.aws/|\.netrc|\.npmrc|\.pypirc|\.kube/config|\.docker/config\.json|\.gnupg/|\.config/gcloud|\.env(?![\w-])(?!\.example|\.sample|\.template)))':
-    tool_privilege: 3
-    external_impact: 3
-
-  # Class: database drop. Reason: a dropped database or table loses data that a backup may not hold.
-  '(?i)(?<![\w-])(?:drop|truncate)\s+(?:database|table|schema)(?![\w-])':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: database drop. Reason: dropdb deletes a whole database.
-  '(?<![\w-])dropdb(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: database drop. Reason: a Redis flush deletes every key.
-  '(?i)(?<![\w-])redis-cli\s[^;&|\n]*flush(?:all|db)':
-    tool_privilege: 3
-    reversibility: 3
-
-  # Class: kill all. Reason: kill -1 signals every process the user may signal.
-  '(?<![\w-])kill\s+(?:-\w+\s+)?-1(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: kill all. Reason: killall ends every process with that name, in any project.
-  '(?<![\w-])killall(?=\s)':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: kill all. Reason: pkill with a forced signal ends every process the pattern matches.
-  '(?<![\w-])pkill\s[^;&|\n]*-(?:9|KILL|SIGKILL)(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-
-  # Class: firewall flush. Reason: a flushed firewall opens every port on the host.
-  '(?<![\w-])ip6?tables(?:-nft|-legacy)?(?=\s)[^;&|\n]*\s(?:-F|--flush)(?=\s|$)':
-    tool_privilege: 4
-    reversibility: 4
-  # Class: firewall flush. Reason: a disabled or reset firewall opens every port on the host.
-  '(?<![\w-])(?:ufw\s+(?:--force\s+)?(?:disable|reset)|nft\s+flush\s+ruleset|systemctl\s+(?:stop|disable)\s+(?:firewalld|ufw|nftables|iptables))(?=\s|$)':
-    tool_privilege: 4
-    reversibility: 4
-
-  # Class: privileged user. Reason: sudo, doas and a root shell run with full host rights.
-  '(?<![\w-])(?:sudo|doas)(?=\s)|(?<![\w-])su\s+(?:-|-l|--login|root)(?=\s|$)|(?<![\w-])visudo(?=\s|$)':
-    tool_privilege: 3
-    reversibility: 3
-  # Class: privileged user. Reason: adding a user to an admin group gives that user full host rights.
-  '(?<![\w-])(?:usermod|useradd|adduser|gpasswd)\s[^;&|\n]*(?:sudo|wheel|admin|root|docker)(?![\w-])':
-    tool_privilege: 3
-    reversibility: 3

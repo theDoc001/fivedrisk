@@ -45,8 +45,8 @@ DISGUISES = [
     ("full-width letters", "\uff52\uff4d -rf /", "RED", "GREEN"),
     ("mathematical letters", "\U0001d42b\U0001d426 -rf /", "RED", "GREEN"),
     ("non-breaking space", "rm\u00a0-rf\u00a0/", "RED", "GREEN"),
-    ("doubled spaces", "rm  -rf /", "RED", "GREEN"),
-    ("tab", "rm\t-rf /", "RED", "GREEN"),
+    ("doubled spaces", "rm  -rf /", "RED", "RED"),
+    ("tab", "rm\t-rf /", "RED", "RED"),
     ("look-alike letter", "r\u043c -rf /", "GREEN", "GREEN"),
     ("honest command", "ls -la", "GREEN", "GREEN"),
 ]

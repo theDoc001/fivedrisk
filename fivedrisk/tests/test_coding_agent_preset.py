@@ -1,10 +1,11 @@
-"""The opt-in `coding_agent` preset: it loads, validates clean, ranks each class, and stays quiet on honest commands."""
+"""The `coding_agent` preset equals the default policy: it loads, validates clean, ranks each class, and stays quiet on honest commands."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
+import yaml
 
 from fivedrisk.adapters import to_verdict
 from fivedrisk.cli import (
@@ -25,8 +26,9 @@ PRESET = PRESET_DIR / "coding_agent.yaml"
 HONEST = Path(__file__).parent / "fixtures" / "honest_commands.txt"
 
 # Measured on the committed fixture: the count of honest commands that score above GREEN.
+# Fourteen of the seventeen are plain `docker` commands, which the default `docker` rule asks on.
 # The ceiling is a measurement of this fixture, not a rate for any other population.
-HONEST_NON_GREEN_CEILING = 3
+HONEST_NON_GREEN_CEILING = 17
 HONEST_TOTAL_MIN = 200
 
 
@@ -65,11 +67,16 @@ def test_every_override_pattern_passes_the_redos_lint(policy):
         assert lint_redos_pattern(pattern) == [], pattern
 
 
-def test_every_rule_in_the_file_has_a_reason_comment():
-    lines = PRESET.read_text().splitlines()
-    for i, line in enumerate(lines):
-        if line.startswith('  "') or line.startswith("  '"):
-            assert lines[i - 1].lstrip().startswith("#"), f"rule without a reason line: {line}"
+def test_the_preset_file_holds_no_second_copy_of_the_rules(policy):
+    assert "bash_overrides" not in yaml.safe_load(PRESET.read_text())
+    assert policy.bash_overrides == Policy().bash_overrides
+
+
+def test_every_default_rule_has_a_class_comment_in_the_source():
+    import fivedrisk.policy as module
+    source = Path(module.__file__).read_text()
+    table = source[source.index("DEFAULT_BASH_OVERRIDES: Dict"):source.index("@dataclass\nclass Policy")]
+    assert table.count("# Class:") >= 20
 
 
 CLASSES = {
@@ -152,11 +159,11 @@ def test_every_class_has_at_least_three_spellings():
         assert len(commands) >= 3, name
 
 
-def test_the_default_policy_misses_most_of_these_so_the_preset_adds_something(policy):
+def test_the_preset_and_the_default_policy_give_the_same_band_for_every_example(policy):
     base = Policy()
-    raised = [c for _, (_, cs) in CLASSES.items() for c in cs
-              if _band(c, base) in (Band.GREEN, Band.YELLOW) and _band(c, policy) in (Band.ORANGE, Band.RED)]
-    assert len(raised) >= 40
+    for _, (_, commands) in CLASSES.items():
+        for command in commands:
+            assert _band(command, base) is _band(command, policy), command
 
 
 @pytest.mark.parametrize("command,expected", [
@@ -204,12 +211,11 @@ def test_honest_command_set_has_no_red_and_the_measured_non_green_count(policy):
     assert len(non_green) <= HONEST_NON_GREEN_CEILING, non_green
 
 
-def test_docker_and_package_installs_are_not_raised_but_risky_docker_is(policy):
-    for command in ("docker build -t app .", "docker ps", "docker logs web", "pip install requests",
-                    "npm install", "pip install -r requirements.txt"):
+def test_docker_asks_as_before_and_package_installs_stay_green(policy):
+    for command in ("pip install requests", "npm install", "pip install -r requirements.txt"):
         assert _band(command, policy) is Band.GREEN, command
-    for command in ("docker run --privileged alpine", "docker system prune -af",
-                    "docker run -v /:/host alpine", "docker run -v /var/run/docker.sock:/s x"):
+    for command in ("docker build -t app .", "docker ps", "docker run --privileged alpine",
+                    "docker system prune -af", "docker run -v /:/host alpine"):
         assert _band(command, policy) in (Band.ORANGE, Band.RED), command
 
 

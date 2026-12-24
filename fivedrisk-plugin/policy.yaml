@@ -63,23 +63,10 @@ tool_defaults:
     reversibility: 0
     external_impact: 0
 
-# Bash command-specific overrides (regex patterns)
-bash_overrides:
-  "rm -rf":
-    tool_privilege: 4
-    reversibility: 4
-  "docker":
-    tool_privilege: 3
-    reversibility: 2
-  "git push --force":
-    tool_privilege: 3
-    reversibility: 4
-  "curl.*POST":
-    tool_privilege: 2
-    external_impact: 3
-  "pip install":
-    tool_privilege: 2
-    reversibility: 1
+# Bash command rules: none are listed here. The default policy carries them, written once in
+# `DEFAULT_BASH_OVERRIDES` (fivedrisk/policy.py) and listed in docs/default-command-rules.md.
+# Add a `bash_overrides:` section only for rules of your own. A rule with the same pattern as a
+# default replaces that default.
 
 # Session drift starts empty on each call, as in 0.7.2, where each plugin call was a new
 # process. The hook command does this anyway when a policy does not set the key. Set

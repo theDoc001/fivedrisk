@@ -17,7 +17,7 @@ Add `--json` to print the same report as one JSON object. Each input line is `{"
 
 ```
 Replay of recorded calls against examples/payment_policy/policy.yaml
-Policy content hash: c680b144a337f5cc
+Policy content hash: e7777c3e3057d27f
 Total calls scored: 8
 Calls per band: GREEN 4, YELLOW 0, ORANGE 3, RED 1
 
