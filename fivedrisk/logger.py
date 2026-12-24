@@ -15,12 +15,12 @@ Design principles:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from . import log_chain as _chain
 from . import session_state as _state
 from .schema import ScoredAction
 
@@ -278,45 +278,10 @@ class DecisionLog:
 
     # ─── Core decision logging ──────────────────────────────────
 
-    #: Fields covered by `record_hash`, in this order. Adding a column to the table does NOT
-    #: extend the chain: an existing log's hashes must stay verifiable, so this tuple is a
-    #: compatibility surface and changing it starts a new chain rather than fixing an old one.
-    #:
-    #: 🔴 DECISION-TIME FACTS ONLY, and the omissions are deliberate rather than accidental.
-    #: `outcome` and `outcome_history` are legitimately mutated after the row is written, by
-    #: `update_outcome`. Including them would make the chain fail on ordinary, authorised use —
-    #: an integrity alarm that fires on correct work is one people learn to ignore, and a
-    #: verifier nobody trusts protects nothing. The trade is stated plainly here and in
-    #: `verify_chain`: **the chain does not attest to the outcome fields.** What it attests to is
-    #: that the decision as recorded — who, what, which policy, what band, which rule — has not
-    #: been altered or removed since it was written.
-    _CHAINED_FIELDS = (
-        "timestamp", "tool_name", "tool_input_hash", "band", "composite_score",
-        "rationale", "source", "policy_version", "session_id",
-        "fired_rule_id", "floor_band", "acting_principal_id", "config_hash",
-        "policy_preset",
-    )
-    #: Fields added to the chain only on a row where they hold a value. A row without them
-    #: hashes exactly as it did before they existed, so an older log still verifies; a value
-    #: set at write time cannot later be edited or nulled without breaking the chain.
-    #: `metadata` stays outside the chain: adding it would change the hash of existing rows.
-    _CHAINED_WHEN_SET = ("call_id", "call_origin", "context_hash", "input_normalization",
-                         "session_state")
-
-    @staticmethod
-    def _chain_hash(prev_hash: Optional[str], values: dict) -> str:
-        """`record_hash` for one row: the previous hash folded into this row's fields.
-
-        Deterministic and dependency-free (sha256 over a canonical JSON encoding). The previous
-        hash is included so an edit or deletion anywhere invalidates every later row rather than
-        only its own — that is the whole difference between a chain and a per-row checksum.
-        """
-        row = {k: values.get(k) for k in DecisionLog._CHAINED_FIELDS}
-        row.update({k: values[k] for k in DecisionLog._CHAINED_WHEN_SET
-                    if values.get(k) is not None})
-        payload = {"prev": prev_hash or "", "row": row}
-        blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
-        return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+    #: The chain lives in `log_chain.py`. These names stay so existing callers keep working.
+    _CHAINED_FIELDS = _chain.CHAINED_FIELDS
+    _CHAINED_WHEN_SET = _chain.CHAINED_WHEN_SET
+    _chain_hash = staticmethod(_chain.chain_hash)
 
     def _next_state(self, conn: sqlite3.Connection, session_id: Optional[str],
                     session_op: Optional[Callable[..., dict]], scored: Any) -> Optional[str]:
@@ -343,21 +308,8 @@ class DecisionLog:
         return _state.encode(new)
 
     def _insert_chained(self, conn: sqlite3.Connection, row: dict) -> int:
-        """Chain and insert one row, inside the caller's BEGIN IMMEDIATE transaction, so a
-        concurrent writer waits instead of forking the chain or the session state."""
-        prev = conn.execute(
-            "SELECT record_hash FROM decisions WHERE record_hash IS NOT NULL "
-            "ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-        row["prev_hash"] = prev[0] if prev else None
-        row["record_hash"] = self._chain_hash(row["prev_hash"], row)
-        cols = list(row)
-        cursor = conn.execute(
-            f"INSERT INTO decisions ({', '.join(cols)}) "
-            f"VALUES ({', '.join('?' for _ in cols)})",
-            tuple(row[c] for c in cols),
-        )
-        return cursor.lastrowid  # type: ignore[return-value]
+        """Chain and insert one row inside the caller's write transaction."""
+        return _chain.insert_chained(conn, row)
 
     def log(
         self,
@@ -439,37 +391,9 @@ class DecisionLog:
         ``verify_chain(anchor=...)``.
         """
         with self._connect() as conn:
-            row = conn.execute(
-                "SELECT id, record_hash FROM decisions WHERE record_hash IS NOT NULL "
-                "ORDER BY id DESC LIMIT 1"
-            ).fetchone()
-            count = conn.execute(
-                "SELECT COUNT(*) FROM decisions WHERE record_hash IS NOT NULL"
-            ).fetchone()[0]
-        if row is None:
-            return {"id": None, "record_hash": None, "count": 0}
-        return {"id": row[0], "record_hash": row[1], "count": count}
+            return _chain.chain_head(conn)
 
-    @staticmethod
-    def _anchor_problem(anchor: object) -> Optional[str]:
-        """Why ``anchor`` is not a usable anchor, or None. Strict: the anchor is a trust input."""
-        if not isinstance(anchor, dict):
-            return "anchor is not a JSON object"
-        missing = [k for k in ("id", "record_hash", "count") if k not in anchor]
-        if missing:
-            return "anchor lacks key(s): " + ", ".join(missing)
-        a_id, a_hash, a_count = anchor["id"], anchor["record_hash"], anchor["count"]
-        if isinstance(a_count, bool) or not isinstance(a_count, int) or a_count < 0:
-            return "anchor count is not a non-negative integer"
-        if a_id is None and a_hash is None:
-            if a_count != 0:
-                return "anchor has no row id but a non-zero count"
-            return None
-        if isinstance(a_id, bool) or not isinstance(a_id, int) or a_id < 1:
-            return "anchor id is not a positive integer"
-        if not isinstance(a_hash, str) or not a_hash:
-            return "anchor record_hash is not a non-empty string"
-        return None
+    _anchor_problem = staticmethod(_chain.anchor_problem)
 
     def verify_chain(self, anchor: Optional[dict] = None) -> dict:
         """Re-compute the hash chain and report the FIRST row that does not verify.
@@ -502,53 +426,7 @@ class DecisionLog:
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute("SELECT * FROM decisions ORDER BY id ASC").fetchall()
-
-        problem = self._anchor_problem(anchor) if anchor is not None else None
-        if problem is not None:
-            return {"ok": False, "checked": 0, "skipped_pre_chain": 0, "first_bad_id": None,
-                    "reason": "anchor malformed: " + problem}
-
-        checked = skipped = 0
-        prev_hash: Optional[str] = None
-        anchored_hash: Optional[str] = None
-        anchored_count = 0
-        anchor_seen = False
-        for r in rows:
-            d = dict(r)
-            if d.get("record_hash") is None:
-                skipped += 1
-                continue
-            expected = self._chain_hash(prev_hash, d)
-            if expected != d["record_hash"]:
-                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
-                        "first_bad_id": d["id"],
-                        "reason": "record_hash does not recompute — this row or an earlier one "
-                                  "was changed after it was written"}
-            prev_hash = d["record_hash"]
-            checked += 1
-            if anchor is not None and d["id"] == anchor["id"]:
-                anchor_seen = True
-                anchored_hash = d["record_hash"]
-                anchored_count = checked
-        if anchor is not None and anchor["id"] is not None:
-            if not anchor_seen:
-                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
-                        "first_bad_id": anchor["id"],
-                        "reason": "anchored row is missing: the log was truncated or "
-                                  "replaced after the anchor was taken"}
-            if anchored_hash != anchor["record_hash"]:
-                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
-                        "first_bad_id": anchor["id"],
-                        "reason": "anchored row record_hash differs from the anchor: rows "
-                                  "were rewritten after the anchor was taken"}
-            if anchored_count != anchor["count"]:
-                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
-                        "first_bad_id": anchor["id"],
-                        "reason": f"anchor count differs: the anchor says {anchor['count']} "
-                                  f"chained rows up to the anchored row, the log has "
-                                  f"{anchored_count}"}
-        return {"ok": True, "checked": checked, "skipped_pre_chain": skipped,
-                "first_bad_id": None, "reason": None}
+        return _chain.verify_rows((dict(r) for r in rows), anchor)
 
     def log_egress_block(
         self,
