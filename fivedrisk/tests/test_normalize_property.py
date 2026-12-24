@@ -61,7 +61,7 @@ def test_normalize_call_never_raises():
 def test_version_is_pinned_to_the_removal_set():
     removal = sorted(normalize._REMOVE)
     digest = hashlib.sha256(",".join(f"{cp:X}" for cp in removal).encode()).hexdigest()
-    assert (NORMALIZER_VERSION, len(removal), digest[:16]) == ("2", 439, PINNED_DIGEST)
+    assert (NORMALIZER_VERSION, len(removal), digest[:16]) == ("3", 439, PINNED_DIGEST)
 
 
 # sha256 of the spec N3 removal set, computed from the spec ranges, not from the module.

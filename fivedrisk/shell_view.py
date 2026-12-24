@@ -331,6 +331,8 @@ def _assign(segments: list, st: _State) -> None:
         if piece[4] or piece[1].strip(" \t\n")]
     while len(rest) > 1 and rest[0][2] and rest[0][1] in ("builtin", "command"):
         rest.pop(0)
+    if rest and (rest[0][5] or not any(rest[0] is seg for seg in words)):
+        st.found.add("variable_command_word")   # a recorded value stands as the command name
     command = rest[0][1] if rest and rest[0][2] else None
     if not rest or not rest[0][2] or command in _SPECIAL:
         for seg in words[:k]:   # else `X=1 cmd`: the assignment is for cmd only

@@ -140,7 +140,7 @@ def test_call_with_no_change_has_no_view():
 def test_record_is_canonical_json():
     result = normalize_call("Write", {"t": "ig\u200bnore"})
     record = json.loads(result.record("text"))
-    assert record == {"findings": ["invisible_in_word"], "raised": "text",
+    assert record == {"findings": ["invisible_in_word"], "level": 1, "raised": "text",
                       "unicode": unicodedata.unidata_version, "version": NORMALIZER_VERSION}
     assert result.record(None) == json.dumps(
         {**record, "raised": None}, sort_keys=True, separators=(",", ":"))

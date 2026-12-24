@@ -78,9 +78,23 @@ The normalizer names what it saw. A finding alone does not change the band unles
 | `shell_expansion_in_word` | An expansion that reads as empty sat between two letters or digits. |
 | `shell_brace_command` | A brace list stands where the command name goes. |
 | `shell_escape_letters` | Decoding an escape produced a plain letter or digit. |
+| `variable_command_word` | In the variable view, the command name of a simple command comes from a recorded variable, as in `X=rm; $X -rf build`. A variable in an argument, as in `F=a.txt; cat $F`, is no finding. |
 | `normalizer_bound` | The input passed a limit (see below). |
 
 Honest input can raise a finding. Example: `sed -i'' ...` raises `shell_quote_in_word`.
+
+## Levels
+Each call also gets one level from 0 to 4. The level says how much the copies had to undo. It is recorded only: in this version it does not change a band.
+
+| Level | When |
+|---|---|
+| 0 | Nothing changed. |
+| 1 | Some copy changed, but nothing below applies. Ordinary quoting such as `echo "a b"` is level 1. |
+| 2 | In a command field: a finding whose name starts with `shell_`, the finding `variable_command_word`, or a command that both the shell view and the text view change. Examples: `r"m" -rf build`, `X=rm; $X -rf build`. |
+| 3 | In a command field: `invisible_in_word`, `bidi_override`, `tag_characters` or `mixed_script`. Examples: `rm` with a zero-width space inside, `rм -rf x` with a Cyrillic `м`. |
+| 4 | `normalizer_bound`, in any field. |
+
+The highest level that applies wins. A command field is the `command` of a `Bash` call, and the top-level `code` and `script` values of any tool. Findings in other fields, such as a mixed-script email body, give level 0 or 1. The shell view and the variable view count as one view, so `F=a.txt; cat $F` is level 1.
 
 ## Policy keys
 
@@ -107,10 +121,10 @@ An error inside the normalizer blocks the call and writes one audit row. It is n
 Each row written after the normalizer ran carries `input_normalization`, canonical JSON:
 
 ```json
-{"findings": ["shell_quote_in_word"], "raised": "shell", "unicode": "16.0.0", "version": "2"}
+{"findings": ["shell_quote_in_word"], "level": 2, "raised": "shell", "unicode": "16.0.0", "version": "3"}
 ```
 
-`raised` names the copy that raised the band, or is null. `unicode` is the Unicode version of the Python that ran the check: compatibility form depends on it, so two interpreters can read rare characters differently. `version` changes when the removal set or a step changes. The column is NULL when `normalize_input` is false and on rows blocked before the normalizer ran (invalid input, a missing session id, a refused admission control). The column joins the hash chain when it is set.
+`level` is the level above. `raised` names the copy that raised the band, or is null. `unicode` is the Unicode version of the Python that ran the check: compatibility form depends on it, so two interpreters can read rare characters differently. `version` changes when the removal set or a step changes. The column is NULL when `normalize_input` is false and on rows blocked before the normalizer ran (invalid input, a missing session id, a refused admission control). The column joins the hash chain when it is set.
 
 ## What it cannot see
 - A command that a script builds, decodes or fetches at run time. The variable view follows only literal assignments in the same command (see above). These still read `$B` or the expansion as empty: `A=rm; B=$A; $B -rf /`, `${U:-rm} -rf /`, `for x in rm; do $x -rf /; done`, `X=rm sh -c '$X -rf /'`, and `export X=rm; bash -c '$X -rf /'`. A variable used inside the string of a nested shell is not followed, with or without `export`.

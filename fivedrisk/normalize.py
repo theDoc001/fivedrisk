@@ -15,7 +15,7 @@ from typing import Any, Optional
 
 from .shell_view import shell_view
 
-NORMALIZER_VERSION = "2"
+NORMALIZER_VERSION = "3"
 TEXT_LIMIT = 1_000_000   # characters across all string values of one call
 DEPTH_LIMIT = 32         # nested containers, the tool_input dict included
 
@@ -39,6 +39,10 @@ _WORD = re.compile(r"[^\W_]+")
 _TAG_FLAG = re.compile("\U0001f3f4[\U000e0020-\U000e007e]+\U000e007f")
 _TAG = re.compile("[\U000e0000-\U000e007f]")
 _CONFUSABLE_SCRIPTS = frozenset({"CYRILLIC", "GREEK", "ARMENIAN", "CHEROKEE"})
+# Levels 2 and 3 read only command fields: `Bash.command` and these keys of any tool, the
+# script keys of the classifier. A test keeps the two lists equal.
+_CODE_KEYS = ("code", "script")
+_LEVEL3 = frozenset({"invisible_in_word", "bidi_override", "tag_characters", "mixed_script"})
 
 
 def _ascii_alnum(ch: str) -> bool:
@@ -123,10 +127,12 @@ class Normalized:
     views: tuple[tuple[str, dict], ...] = ()
     findings: tuple[str, ...] = ()
     bound: bool = False
+    level: int = 0   # 0 to 4, see docs/input-normalization.md
 
     def record(self, raised: Optional[str]) -> str:
         """Canonical JSON for the audit column `input_normalization`."""
-        return json.dumps({"findings": list(self.findings), "raised": raised,
+        return json.dumps({"findings": list(self.findings), "level": self.level,
+                           "raised": raised,
                            "unicode": unicodedata.unidata_version,
                            "version": NORMALIZER_VERSION},
                           sort_keys=True, separators=(",", ":"))
@@ -166,24 +172,55 @@ def _map_strings(value: Any, found: set) -> Any:
 _BOUND = ("normalizer_bound",)
 
 
+def _level(views: list, command_found: set, command_text_changed: bool, bound: bool) -> int:
+    """4 at a bound; 3 for a hidden or look-alike letter in a command field; 2 for a shell
+    finding, a variable command word, or a command changed by both the shell and the text
+    view; 1 for any other change; else 0."""
+    if bound:
+        return 4
+    if command_found & _LEVEL3:
+        return 3
+    shell = any(name != "text" for name, _ in views)
+    if any(f.startswith("shell_") or f == "variable_command_word" for f in command_found) \
+            or (shell and command_text_changed):
+        return 2
+    return 1 if views or command_found else 0
+
+
+def _text(tool_name: str, tool_input: dict, found: set, command_found: set) -> tuple[dict, bool]:
+    """The text view of the input, and whether a command field changed in it."""
+    changed, text = False, {}
+    for key, value in tool_input.items():
+        if isinstance(value, str) and (key in _CODE_KEYS or (key, tool_name) == ("command",
+                                                                                  "Bash")):
+            text[key], findings, _ = text_view(value)
+            found |= findings
+            command_found |= findings
+            changed = changed or text[key] != value
+        else:
+            text[key] = _map_strings(value, found)
+    return text, changed
+
+
 def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
     """Build the shell and text views of one call. Keys stay raw; the input is not changed."""
     try:
         if _size(tool_input, 1) > TEXT_LIMIT:
-            return Normalized(findings=_BOUND, bound=True)
+            return Normalized(findings=_BOUND, bound=True, level=4)
     except _Bound:
-        return Normalized(findings=_BOUND, bound=True)
+        return Normalized(findings=_BOUND, bound=True, level=4)
     found: set = set()
     views = []
     bound = False
     command = tool_input.get("command")
     if tool_name == "Bash" and isinstance(command, str):
-        shell, shell_found, bound = shell_view(command)
-        found |= shell_found
+        shell, found, bound = shell_view(command)
+        found = set(found)
         if shell != command:
             views.append(("shell", {**tool_input, "command": shell}))
         if not bound:
-            expanded, _, bound = shell_view(command, variables=True)
+            expanded, var_found, bound = shell_view(command, variables=True)
+            found |= var_found & {"variable_command_word"}
             if not bound and expanded not in (command, shell):
                 views.append(("shell_variables", {**tool_input, "command": expanded}))
                 # The variable view is combined with the text view: a non-breaking space or an
@@ -193,7 +230,10 @@ def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
                     views.append(("shell_variables", {**tool_input, "command": combined}))
     if bound:
         found.add("normalizer_bound")
-    text = _map_strings(tool_input, found)
+    command_found = set(found)
+    text, command_changed = _text(tool_name, tool_input, found, command_found)
     if text != tool_input:
         views.append(("text", text))
-    return Normalized(views=tuple(views), findings=tuple(sorted(found)), bound=bound)
+    level = _level(views, command_found, command_changed, bound)
+    return Normalized(views=tuple(views), findings=tuple(sorted(found)), bound=bound,
+                      level=level)
