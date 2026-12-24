@@ -1,0 +1,300 @@
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products WHERE stock >= '2026-04-04' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "analytics", "values": {"type": "check", "ref": "job-8357", "ts": "2026-06-26T08:00:00Z"}}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT id, due_date, paid, amount FROM invoices WHERE paid IS NOT NULL ORDER BY id LIMIT 500;", "database": "reporting"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets WHERE opened_at >= '2026-01-08' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('note', 'job-45387', '2026-07-13 09:00:00');", "database": "ops"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events WHERE user_ref >= '2026-07-07' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-11-01' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "reporting", "n": 20}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT id, due_date FROM invoices WHERE id > 4667 ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "analytics", "values": {"type": "check", "ref": "job-78289", "ts": "2026-06-27T08:00:00Z"}}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT id, duration_s FROM sessions ORDER BY id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT started_at, id FROM sessions ORDER BY id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT ts, id, user_ref FROM events WHERE id > 425 ORDER BY id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT type, id, user_ref FROM events ORDER BY id LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "list_columns", "tool_input": {"table": "inventory", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT warehouse, COUNT(*) AS n FROM inventory GROUP BY 1 LIMIT 20", "path": "exports/inventory_summary_286.csv", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, amount, paid, due_date FROM invoices WHERE id > 724 ORDER BY id LIMIT 50;", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "invoices", "database": "analytics", "n": 20}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT segment, order_count, region FROM customers_summary WHERE order_count IS NOT NULL ORDER BY segment LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT priority, opened_at, id FROM tickets WHERE id > 4510 ORDER BY id LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "get_schema", "tool_input": {"table": "sessions", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT id, carrier FROM shipments WHERE shipped_at IS NOT NULL ORDER BY id LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM orders WHERE id = 64399", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM customers_summary WHERE id = 67138", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT price, stock FROM products ORDER BY sku LIMIT 10;", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT status, opened_at, id FROM tickets ORDER BY id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT warehouse, COUNT(*) AS n FROM inventory WHERE qty >= '2026-09-26' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-06-28' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events GROUP BY 1 LIMIT 100", "path": "exports/events_summary_330.csv", "database": "warehouse"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders GROUP BY 1 LIMIT 20", "path": "exports/orders_summary_697.csv", "database": "reporting"}}
+{"tool_name": "count_rows", "tool_input": {"table": "invoices", "database": "reporting", "where": "created_at >= '2026-01-25'"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, duration_s FROM sessions WHERE duration_s IS NOT NULL ORDER BY id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM shipments WHERE id = 86477", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('note', 'job-86012', '2026-02-06 09:00:00');", "database": "ops"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT status, total, created_at FROM orders WHERE id > 602 ORDER BY id LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets WHERE opened_at >= '2026-03-21' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT duration_s, started_at, id FROM sessions ORDER BY id LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events WHERE user_ref >= '2026-02-28' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT priority, status, opened_at FROM tickets WHERE id > 3839 ORDER BY id LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-57060', '2026-10-13 09:00:00');", "database": "ops"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products WHERE stock >= '2026-04-20' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT status, priority, opened_at FROM tickets ORDER BY id LIMIT 50;", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets WHERE opened_at >= '2026-01-25' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, stock FROM products ORDER BY sku LIMIT 10;", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "sessions", "database": "reporting", "n": 10}}
+{"tool_name": "list_tables", "tool_input": {"database": "reporting", "schema": "public"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM invoices WHERE id = 18851", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT type, ts, id, user_ref FROM events ORDER BY id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events GROUP BY 1 LIMIT 20", "path": "exports/events_summary_273.csv", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT status, id, total, created_at FROM orders ORDER BY id LIMIT 10;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT id, started_at, duration_s FROM sessions ORDER BY id LIMIT 20;", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products GROUP BY 1 LIMIT 100", "path": "exports/products_summary_31.csv", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT ts, type, user_ref, id FROM events WHERE id > 4400 ORDER BY id LIMIT 50;", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM events WHERE id = 64511", "database": "warehouse"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-05-16' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "analytics"}}
+{"tool_name": "get_schema", "tool_input": {"table": "invoices", "database": "analytics"}}
+{"tool_name": "describe_table", "tool_input": {"table": "invoices", "database": "analytics"}}
+{"tool_name": "describe_table", "tool_input": {"table": "order_items", "database": "analytics"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "order_items", "database": "warehouse", "n": 10}}
+{"tool_name": "list_tables", "tool_input": {"database": "warehouse", "schema": "ops"}}
+{"tool_name": "get_schema", "tool_input": {"table": "inventory", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM customers_summary WHERE id = 69013", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "UPDATE tickets SET status = 'pending' WHERE id = 34813;", "database": "ops"}}
+{"tool_name": "get_schema", "tool_input": {"table": "inventory", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, status, priority FROM tickets WHERE id > 3913 ORDER BY id LIMIT 10;", "database": "reporting"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-06-28' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "analytics", "values": {"type": "note", "ref": "job-99648", "ts": "2026-09-10T08:00:00Z"}}}
+{"tool_name": "sample_rows", "tool_input": {"table": "orders", "database": "warehouse", "n": 10}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-09-03' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-12-21' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "insert_row", "tool_input": {"table": "tickets", "database": "reporting", "values": {"type": "check", "ref": "job-56513", "ts": "2026-07-10T08:00:00Z"}}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT warehouse, COUNT(*) AS n FROM inventory GROUP BY 1 LIMIT 20", "path": "exports/inventory_summary_803.csv", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-09-15' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "warehouse", "n": 10}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT region, COUNT(*) AS n FROM customers_summary WHERE order_count >= '2026-07-22' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "inventory", "database": "reporting", "where": "status = 'open'"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-04-09' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT id, amount, paid, due_date FROM invoices ORDER BY id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT sku, order_id FROM order_items ORDER BY order_id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "list_columns", "tool_input": {"table": "inventory", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT qty, order_id, sku FROM order_items ORDER BY order_id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-11-23' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT id, total FROM orders ORDER BY id LIMIT 10;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets WHERE opened_at >= '2026-09-05' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "list_columns", "tool_input": {"table": "tickets", "database": "warehouse"}}
+{"tool_name": "count_rows", "tool_input": {"table": "inventory", "database": "warehouse", "where": "status = 'open'"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT name, sku, stock FROM products WHERE stock IS NOT NULL ORDER BY sku LIMIT 100;", "database": "reporting"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items GROUP BY 1 LIMIT 50", "path": "exports/order_items_summary_174.csv", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT status, id, priority, opened_at FROM tickets ORDER BY id LIMIT 10;", "database": "reporting"}}
+{"tool_name": "update_row", "tool_input": {"table": "orders", "database": "warehouse", "set": {"status": "shipped"}, "where": "id = 42548"}}
+{"tool_name": "get_schema", "tool_input": {"table": "tickets", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, priority, status FROM tickets WHERE id > 4588 ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "events", "database": "reporting", "n": 10}}
+{"tool_name": "list_columns", "tool_input": {"table": "events", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('sync', 'job-97006', '2026-09-16 09:00:00');", "database": "ops"}}
+{"tool_name": "count_rows", "tool_input": {"table": "inventory", "database": "analytics", "where": "created_at >= '2026-09-20'"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT type, user_ref, id, ts FROM events WHERE user_ref IS NOT NULL ORDER BY id LIMIT 50;", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM shipments WHERE id = 97292", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT segment, order_count, region FROM customers_summary WHERE order_count IS NOT NULL ORDER BY segment LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT started_at, duration_s, id FROM sessions ORDER BY id LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices GROUP BY 1 LIMIT 100", "path": "exports/invoices_summary_5.csv", "database": "analytics"}}
+{"tool_name": "insert_row", "tool_input": {"table": "tickets", "database": "reporting", "values": {"type": "note", "ref": "job-7029", "ts": "2026-06-08T08:00:00Z"}}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT total, created_at, status FROM orders ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT order_id, qty, sku FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "events", "database": "warehouse", "where": "status = 'open'"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT started_at, COUNT(*) AS n FROM sessions GROUP BY 1 LIMIT 100", "path": "exports/sessions_summary_436.csv", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, type, user_ref, ts FROM events WHERE id > 1837 ORDER BY id LIMIT 10;", "database": "analytics"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "shipments", "database": "reporting", "n": 10}}
+{"tool_name": "count_rows", "tool_input": {"table": "sessions", "database": "reporting", "where": "created_at >= '2026-09-26'"}}
+{"tool_name": "list_tables", "tool_input": {"database": "analytics", "schema": "public"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-11-03' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "get_schema", "tool_input": {"table": "sessions", "database": "analytics"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "reporting", "n": 5}}
+{"tool_name": "describe_table", "tool_input": {"table": "events", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT id, type FROM events WHERE id > 652 ORDER BY id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "orders", "database": "warehouse", "where": null}}
+{"tool_name": "sample_rows", "tool_input": {"table": "sessions", "database": "analytics", "n": 5}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT amount, paid, id, due_date FROM invoices WHERE paid IS NOT NULL ORDER BY id LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM sessions WHERE id = 31789", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "products", "database": "warehouse", "n": 20}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-74046', '2026-02-03 09:00:00');", "database": "ops"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT started_at, COUNT(*) AS n FROM sessions WHERE duration_s >= '2026-04-21' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "get_schema", "tool_input": {"table": "shipments", "database": "analytics"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-06-05' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT stock, price, sku, name FROM products ORDER BY sku LIMIT 500;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-09-20' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "insert_row", "tool_input": {"table": "tickets", "database": "warehouse", "values": {"type": "check", "ref": "job-9706", "ts": "2026-07-28T08:00:00Z"}}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "reporting", "values": {"type": "sync", "ref": "job-78301", "ts": "2026-05-01T08:00:00Z"}}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT id, duration_s, started_at FROM sessions WHERE id > 4253 ORDER BY id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "orders", "database": "warehouse", "where": "status = 'open'"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products GROUP BY 1 LIMIT 20", "path": "exports/products_summary_583.csv", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "UPDATE tickets SET status = 'pending' WHERE id = 57812;", "database": "ops"}}
+{"tool_name": "list_tables", "tool_input": {"database": "warehouse", "schema": "public"}}
+{"tool_name": "get_schema", "tool_input": {"table": "invoices", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT id, ts, user_ref, type FROM events ORDER BY id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products GROUP BY 1 LIMIT 50", "path": "exports/products_summary_186.csv", "database": "analytics"}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "warehouse", "values": {"type": "sync", "ref": "job-9039", "ts": "2026-08-06T08:00:00Z"}}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-68373', '2026-03-01 09:00:00');", "database": "ops"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM customers_summary WHERE id = 43352", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT due_date, amount, paid, id FROM invoices WHERE id > 1473 ORDER BY id LIMIT 20;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-10-16' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, order_id, qty FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 50;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT region, segment, order_count FROM customers_summary ORDER BY segment LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "count_rows", "tool_input": {"table": "products", "database": "analytics", "where": null}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM orders WHERE id = 979", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT region, order_count, segment FROM customers_summary ORDER BY segment LIMIT 50;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT order_id, qty FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "list_columns", "tool_input": {"table": "products", "database": "warehouse"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT started_at, COUNT(*) AS n FROM sessions WHERE duration_s >= '2026-12-27' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "warehouse", "n": 5}}
+{"tool_name": "sample_rows", "tool_input": {"table": "products", "database": "warehouse", "n": 5}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "analytics", "n": 20}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-08-09' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM order_items WHERE id = 31098", "database": "analytics"}}
+{"tool_name": "update_row", "tool_input": {"table": "orders", "database": "analytics", "set": {"status": "shipped"}, "where": "id = 64053"}}
+{"tool_name": "get_schema", "tool_input": {"table": "orders", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM invoices WHERE id = 75660", "database": "warehouse"}}
+{"tool_name": "count_rows", "tool_input": {"table": "sessions", "database": "analytics", "where": "status = 'open'"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT order_count, region FROM customers_summary ORDER BY segment LIMIT 20;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT started_at, COUNT(*) AS n FROM sessions WHERE duration_s >= '2026-11-21' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT id, type, user_ref FROM events WHERE id > 3002 ORDER BY id LIMIT 100;", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM events WHERE id = 24614", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT stock, sku, price FROM products ORDER BY sku LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "list_tables", "tool_input": {"database": "warehouse", "schema": "sales"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, opened_at, id, priority FROM tickets WHERE opened_at IS NOT NULL ORDER BY id LIMIT 500;", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, total, created_at FROM orders WHERE created_at IS NOT NULL ORDER BY id LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices WHERE paid >= '2026-07-28' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT status, id, shipped_at, carrier FROM shipments ORDER BY id LIMIT 20;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "UPDATE tickets SET status = 'resolved' WHERE id = 86496;", "database": "ops"}}
+{"tool_name": "update_row", "tool_input": {"table": "orders", "database": "reporting", "set": {"status": "packed"}, "where": "id = 27515"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT region, COUNT(*) AS n FROM customers_summary GROUP BY 1 LIMIT 100", "path": "exports/customers_summary_summary_340.csv", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "tickets", "database": "analytics", "where": "created_at >= '2026-07-06'"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "events", "database": "warehouse", "n": 5}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-04-05' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM products WHERE id = 44068", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM sessions WHERE id = 90487", "database": "warehouse"}}
+{"tool_name": "list_columns", "tool_input": {"table": "orders", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT started_at, COUNT(*) AS n FROM sessions WHERE duration_s >= '2026-08-11' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items GROUP BY 1 LIMIT 20", "path": "exports/order_items_summary_415.csv", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT warehouse, sku FROM inventory ORDER BY sku LIMIT 50;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices WHERE paid >= '2026-09-12' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "analytics"}}
+{"tool_name": "insert_row", "tool_input": {"table": "tickets", "database": "analytics", "values": {"type": "sync", "ref": "job-17950", "ts": "2026-04-25T08:00:00Z"}}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-63863', '2026-08-04 09:00:00');", "database": "ops"}}
+{"tool_name": "count_rows", "tool_input": {"table": "tickets", "database": "warehouse", "where": "created_at >= '2026-07-17'"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices GROUP BY 1 LIMIT 20", "path": "exports/invoices_summary_271.csv", "database": "analytics"}}
+{"tool_name": "describe_table", "tool_input": {"table": "products", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT ts, id, type FROM events ORDER BY id LIMIT 500;", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM inventory WHERE id = 50479", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-08-16' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT qty, order_id FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT order_id, sku FROM order_items ORDER BY order_id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM events WHERE id = 33136", "database": "reporting"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items GROUP BY 1 LIMIT 20", "path": "exports/order_items_summary_741.csv", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "sessions", "database": "reporting", "where": "created_at >= '2026-06-25'"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT stock, sku, name FROM products ORDER BY sku LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT id, created_at FROM orders ORDER BY id LIMIT 500;", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM shipments WHERE id = 39964", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT status, shipped_at FROM shipments WHERE id > 4679 ORDER BY id LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, created_at, id FROM orders ORDER BY id LIMIT 500;", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "inventory", "database": "reporting", "n": 10}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events GROUP BY 1 LIMIT 100", "path": "exports/events_summary_563.csv", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, status FROM shipments ORDER BY id LIMIT 10;", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT qty, sku FROM order_items ORDER BY order_id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT order_id, sku FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 10;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT priority, id, opened_at, status FROM tickets WHERE opened_at IS NOT NULL ORDER BY id LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT warehouse, sku, qty FROM inventory ORDER BY sku LIMIT 50;", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT sku, order_id, qty FROM order_items ORDER BY order_id LIMIT 100;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "UPDATE tickets SET status = 'resolved' WHERE id = 97414;", "database": "ops"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events WHERE user_ref >= '2026-08-08' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "count_rows", "tool_input": {"table": "inventory", "database": "analytics", "where": "created_at >= '2026-01-02'"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT created_at, id FROM orders ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "events", "database": "warehouse", "n": 10}}
+{"tool_name": "list_columns", "tool_input": {"table": "order_items", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events WHERE user_ref >= '2026-02-21' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT order_id, sku, qty FROM order_items ORDER BY order_id LIMIT 50;", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "invoices", "database": "reporting", "n": 20}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets GROUP BY 1 LIMIT 50", "path": "exports/tickets_summary_309.csv", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT opened_at, priority, id, status FROM tickets WHERE opened_at IS NOT NULL ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT status, id, opened_at, priority FROM tickets ORDER BY id LIMIT 10;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT created_at, id FROM orders ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT price, stock, name, sku FROM products ORDER BY sku LIMIT 20;", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM order_items WHERE id = 95229", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM sessions WHERE id = 68571", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT id, ts FROM events WHERE id > 4565 ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM products WHERE id = 8087", "database": "reporting"}}
+{"tool_name": "describe_table", "tool_input": {"table": "shipments", "database": "reporting"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM sessions WHERE id = 4413", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, order_id, qty FROM order_items ORDER BY order_id LIMIT 50;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT due_date, id, paid FROM invoices WHERE paid IS NOT NULL ORDER BY id LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-12-14' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM tickets WHERE opened_at >= '2026-06-06' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "analytics"}}
+{"tool_name": "describe_table", "tool_input": {"table": "orders", "database": "reporting"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, status, shipped_at, id FROM shipments WHERE id > 591 ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "list_columns", "tool_input": {"table": "invoices", "database": "analytics"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT region, COUNT(*) AS n FROM customers_summary GROUP BY 1 LIMIT 20", "path": "exports/customers_summary_summary_775.csv", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT sku, warehouse FROM inventory ORDER BY sku LIMIT 20;", "database": "analytics"}}
+{"tool_name": "get_schema", "tool_input": {"table": "order_items", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT warehouse, COUNT(*) AS n FROM inventory WHERE qty >= '2026-09-16' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT order_id, qty, sku FROM order_items WHERE qty IS NOT NULL ORDER BY order_id LIMIT 500;", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "shipments", "database": "warehouse", "n": 20}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-05-13' GROUP BY 1 ORDER BY n DESC LIMIT 20;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT amount, paid, due_date, id FROM invoices WHERE id > 4405 ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('note', 'job-75675', '2026-04-16 09:00:00');", "database": "ops"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT status, COUNT(*) AS n FROM orders WHERE created_at >= '2026-07-11' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "warehouse"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT duration_s, id, started_at FROM sessions WHERE duration_s IS NOT NULL ORDER BY id LIMIT 50;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT started_at, duration_s, id FROM sessions ORDER BY id LIMIT 100;", "database": "reporting"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments GROUP BY 1 LIMIT 100", "path": "exports/shipments_summary_324.csv", "database": "analytics"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices WHERE paid >= '2026-07-23' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "reporting"}}
+{"tool_name": "insert_row", "tool_input": {"table": "events", "database": "reporting", "values": {"type": "note", "ref": "job-50772", "ts": "2026-03-12T08:00:00Z"}}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT sku, name, stock, price FROM products WHERE stock IS NOT NULL ORDER BY sku LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM invoices WHERE id = 13948", "database": "warehouse"}}
+{"tool_name": "count_rows", "tool_input": {"table": "invoices", "database": "analytics", "where": null}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM orders WHERE id = 97685", "database": "reporting"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "inventory", "database": "warehouse", "n": 5}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT paid, amount FROM invoices WHERE id > 3006 ORDER BY id LIMIT 20;", "database": "reporting"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT name, COUNT(*) AS n FROM products GROUP BY 1 LIMIT 100", "path": "exports/products_summary_871.csv", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT qty, warehouse, sku FROM inventory ORDER BY sku LIMIT 20;", "database": "reporting"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-07-25' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "warehouse"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT qty, warehouse, sku FROM inventory WHERE qty IS NOT NULL ORDER BY sku LIMIT 50;", "database": "analytics"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT qty, warehouse, sku FROM inventory ORDER BY sku LIMIT 100;", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "order_items", "database": "reporting", "n": 10}}
+{"tool_name": "sample_rows", "tool_input": {"table": "tickets", "database": "analytics", "n": 10}}
+{"tool_name": "execute_query", "tool_input": {"sql": "SELECT priority, id FROM tickets ORDER BY id LIMIT 20;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT qty, sku, order_id FROM order_items ORDER BY order_id LIMIT 20;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "customers_summary", "database": "warehouse", "where": null}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT order_id, sku FROM order_items ORDER BY order_id LIMIT 20;", "database": "analytics"}}
+{"tool_name": "sql_query", "tool_input": {"sql": "SELECT sku, name, price FROM products ORDER BY sku LIMIT 500;", "database": "reporting"}}
+{"tool_name": "update_row", "tool_input": {"table": "orders", "database": "reporting", "set": {"status": "packed"}, "where": "id = 65732"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-30864', '2026-07-10 09:00:00');", "database": "ops"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT warehouse, COUNT(*) AS n FROM inventory GROUP BY 1 LIMIT 100", "path": "exports/inventory_summary_361.csv", "database": "analytics"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT qty, order_id FROM order_items ORDER BY order_id LIMIT 500;", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "invoices", "database": "warehouse", "where": "status = 'open'"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT segment, region, order_count FROM customers_summary ORDER BY segment LIMIT 10;", "database": "reporting"}}
+{"tool_name": "execute_query", "tool_input": {"sql": "INSERT INTO events (type, ref, ts) VALUES ('check', 'job-31774', '2026-02-20 09:00:00');", "database": "ops"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT amount, COUNT(*) AS n FROM invoices WHERE paid >= '2026-01-05' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "reporting"}}
+{"tool_name": "count_rows", "tool_input": {"table": "events", "database": "warehouse", "where": null}}
+{"tool_name": "count_rows", "tool_input": {"table": "customers_summary", "database": "reporting", "where": "status = 'open'"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM invoices WHERE id = 71095", "database": "analytics"}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT carrier, COUNT(*) AS n FROM shipments WHERE shipped_at >= '2026-06-22' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "warehouse"}}
+{"tool_name": "query_warehouse", "tool_input": {"sql": "SELECT qty, sku, order_id FROM order_items ORDER BY order_id LIMIT 100;", "database": "reporting"}}
+{"tool_name": "count_rows", "tool_input": {"table": "sessions", "database": "analytics", "where": null}}
+{"tool_name": "sample_rows", "tool_input": {"table": "orders", "database": "analytics", "n": 5}}
+{"tool_name": "run_report", "tool_input": {"sql": "SELECT sku, COUNT(*) AS n FROM order_items WHERE qty >= '2026-04-01' GROUP BY 1 ORDER BY n DESC LIMIT 5;", "database": "warehouse"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT created_at, id FROM orders WHERE id > 1850 ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "list_tables", "tool_input": {"database": "analytics", "schema": "sales"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT user_ref, id, type, ts FROM events WHERE id > 3594 ORDER BY id LIMIT 50;", "database": "analytics"}}
+{"tool_name": "run_sql", "tool_input": {"sql": "UPDATE tickets SET status = 'resolved' WHERE id = 64798;", "database": "ops"}}
+{"tool_name": "export_csv", "tool_input": {"sql": "SELECT type, COUNT(*) AS n FROM events GROUP BY 1 LIMIT 50", "path": "exports/events_summary_962.csv", "database": "analytics"}}
+{"tool_name": "count_rows", "tool_input": {"table": "shipments", "database": "reporting", "where": null}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM invoices WHERE id = 87923", "database": "warehouse"}}
+{"tool_name": "insert_row", "tool_input": {"table": "tickets", "database": "analytics", "values": {"type": "sync", "ref": "job-36751", "ts": "2026-02-11T08:00:00Z"}}}
+{"tool_name": "run_sql", "tool_input": {"sql": "SELECT region, COUNT(*) AS n FROM customers_summary WHERE order_count >= '2026-10-12' GROUP BY 1 ORDER BY n DESC LIMIT 10;", "database": "reporting"}}
+{"tool_name": "count_rows", "tool_input": {"table": "shipments", "database": "warehouse", "where": "created_at >= '2026-01-20'"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "customers_summary", "database": "analytics", "n": 5}}
+{"tool_name": "update_row", "tool_input": {"table": "orders", "database": "warehouse", "set": {"status": "packed"}, "where": "id = 1499"}}
+{"tool_name": "list_columns", "tool_input": {"table": "inventory", "database": "warehouse"}}
+{"tool_name": "describe_table", "tool_input": {"table": "order_items", "database": "warehouse"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM order_items WHERE id = 20050", "database": "analytics"}}
+{"tool_name": "explain_query", "tool_input": {"sql": "SELECT * FROM orders WHERE id = 78534", "database": "warehouse"}}
+{"tool_name": "sample_rows", "tool_input": {"table": "sessions", "database": "warehouse", "n": 10}}

@@ -1,0 +1,300 @@
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/tickets", "body": {"note": "sync", "ref": "r-72042"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(197)))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/v1/users/me", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/utils.md"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "retry", "path": "/workspace/src", "max_results": 20}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/readme.json"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://status.example.com/v1/reports/daily?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://tickets.example.com/v1/notes", "json": {"note": "sync", "ref": "r-14766"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(406)))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "http_get", "tool_input": {"url": "https://api.example.com/v1/invoices", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://tickets.example.com/v1/webhooks/test", "json": {"note": "ping", "ref": "r-27135"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/main.txt"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/main.json"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/users/me?status=paid", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/settings.md"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/v1/users/me/70073", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "import json; print(json.dumps({'n': 483}))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "mcp_call", "tool_input": {"server": "docs", "tool": "search", "arguments": {"query": "runbook"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "def main", "path": "/workspace/tests", "max_results": 20}}
+{"tool_name": "http_post", "tool_input": {"url": "https://tickets.example.com/v1/events", "json": {"note": "sync", "ref": "r-61693"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://internal-api.example.net/health/93678"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://tickets.example.com/health?status=paid"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "add_comment", "arguments": {"id": 2992, "text": "Fixed in next build."}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v1/tickets/97130"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/readme.yaml"}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([5,5,8].map(x => x * 5))", "sandbox": true}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/reports/daily?page=5&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/invoices/59351", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/report.json"}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/tests"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "retry", "path": "/workspace/src", "max_results": 100}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([9,1,7].map(x => x * 3))", "sandbox": true}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/config"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/health", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "import json; print(json.dumps({'n': 379}))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "mcp__metrics__query_range", "tool_input": {"metric": "errors", "minutes": 240}}
+{"tool_name": "http_get", "tool_input": {"url": "https://tickets.example.com/v2/products?page=19&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://api.example.com/v2/products/51447"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/data/readme.py"}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/"}}
+{"tool_name": "http_post", "tool_input": {"url": "https://billing.example.com/v1/tickets", "json": {"note": "check", "ref": "r-36229"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "retry", "path": "/workspace/src", "max_results": 50}}
+{"tool_name": "http_post", "tool_input": {"url": "https://status.example.com/v1/tickets", "json": {"note": "check", "ref": "r-79727"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://api.example.com/v1/events", "body": {"note": "sync", "ref": "r-59882"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([9,7,4].map(x => x * 6))", "sandbox": true}}
+{"tool_name": "mcp__wiki__get_page", "tool_input": {"title": "Style Guide"}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([389,5,1,9]))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "mcp_call", "tool_input": {"server": "wiki", "tool": "get_page", "arguments": {"title": "Style Guide"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "add_comment", "arguments": {"id": 1345, "text": "Looking into it."}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://api.example.com/v1/shipments/51293", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp__weather__forecast", "tool_input": {"city": "Linz"}}
+{"tool_name": "mcp__issues__add_comment", "tool_input": {"id": 7215, "text": "Fixed in next build."}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/tickets", "body": {"note": "check", "ref": "r-53662"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://billing.example.com/v1/customers?status=paid"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://crm.example.org/v1/inventory?page=19&limit=10"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v1/tickets"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://api.example.com/v1/webhooks/test", "body": {"note": "sync", "ref": "r-2561"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://billing.example.com/v1/search", "body": {"note": "check", "ref": "r-37621"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/models.ts"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://status.example.com/v1/tickets/11206", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "import statistics as s; print(s.mean([68,2,3,4]))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "http_get", "tool_input": {"url": "https://api.example.com/v1/tickets?page=12&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp__docs__search", "tool_input": {"query": "onboarding"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "import json", "path": "/workspace/src", "max_results": 20}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/handlers.ts"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/v1/invoices/87196", "headers": {"Accept": "application/json"}}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/src"}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/docs"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/events", "body": {"note": "ping", "ref": "r-45661"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "mcp__weather__forecast", "tool_input": {"city": "Vienna"}}
+{"tool_name": "mcp__issues__add_comment", "tool_input": {"id": 5561, "text": "Needs repro."}}
+{"tool_name": "http_post", "tool_input": {"url": "https://internal-api.example.net/v1/tickets", "json": {"note": "check", "ref": "r-85354"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([191,5,1,9]))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/settings.ts"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://tickets.example.com/v1/events", "body": {"note": "check", "ref": "r-62854"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://search.example.org/v1/customers?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://billing.example.com/v1/customers?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v2/products?page=5&limit=10"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/src/readme.md"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/handlers.txt"}}
+{"tool_name": "http_post", "tool_input": {"url": "https://tickets.example.com/v1/webhooks/test", "json": {"note": "ping", "ref": "r-14991"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://crm.example.org/v1/orders?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([53,5,1,9]))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "mcp__metrics__query_range", "tool_input": {"metric": "latency_p95", "minutes": 15}}
+{"tool_name": "mcp__wiki__get_page", "tool_input": {"title": "Oncall"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "get_issue", "arguments": {"id": 9659}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/settings.yaml"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/invoices?page=1&limit=25", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://search.example.org/v1/users/me?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/models.md"}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*471))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/settings.md"}}
+{"tool_name": "mcp__issues__get_issue", "tool_input": {"id": 6351}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/models.py"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/v1/users/me?status=paid", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([5,5,6].map(x => x * 9))", "sandbox": true}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/customers", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v1/invoices"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/src/utils.md"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/src/main.txt"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/utils.txt"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "get_issue", "arguments": {"id": 5891}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/main.txt"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/tickets/35463", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/utils.json"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/tests/readme.ts"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/reports/daily", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp__docs__search", "tool_input": {"query": "faq"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://tickets.example.com/v1/invoices", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://billing.example.com/v2/products?status=paid", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://crm.example.org/v1/tickets", "body": {"note": "ping", "ref": "r-85358"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "calendar", "tool": "list_events", "arguments": {"date": "2027-01-12"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/webhooks/test", "body": {"note": "ping", "ref": "r-3604"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/data/main.txt"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "class Handler", "path": "/workspace/src", "max_results": 20}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/settings.json"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/readme.md"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/data/models.py"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/src/settings.py"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://crm.example.org/health?page=20&limit=50"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://search.example.org/v1/orders?page=20&limit=25", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v1/users/me/72719"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/tickets", "body": {"note": "sync", "ref": "r-70200"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "weather", "tool": "forecast", "arguments": {"city": "Vienna"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([211,5,1,9]))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "TODO", "path": "/workspace/src", "max_results": 50}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://api.example.com/v1/shipments?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*272))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v1/invoices?status=shipped"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://internal-api.example.net/v1/orders?page=14&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://billing.example.com/v1/webhooks/test", "body": {"note": "ping", "ref": "r-32372"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://api.example.com/v2/products/39987"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/notes", "body": {"note": "check", "ref": "r-5670"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*413))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "class Handler", "path": "/workspace/docs", "max_results": 100}}
+{"tool_name": "mcp__issues__add_comment", "tool_input": {"id": 7257, "text": "Fixed in next build."}}
+{"tool_name": "run_python", "tool_input": {"code": "import statistics as s; print(s.mean([356,2,3,4]))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/settings.py"}}
+{"tool_name": "mcp__issues__get_issue", "tool_input": {"id": 9385}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/v1/tickets/34257", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://api.example.com/v1/inventory/13208"}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([6,8,5].map(x => x * 7))", "sandbox": true}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*352))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "mcp__issues__add_comment", "tool_input": {"id": 8973, "text": "Fixed in next build."}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v1/inventory/36754"}}
+{"tool_name": "mcp__weather__forecast", "tool_input": {"city": "Graz"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://internal-api.example.net/v1/events", "body": {"note": "ping", "ref": "r-77848"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/handlers.md"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/tests/models.ts"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/src/handlers.txt"}}
+{"tool_name": "run_python", "tool_input": {"code": "import json; print(json.dumps({'n': 461}))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "http_post", "tool_input": {"url": "https://internal-api.example.net/v1/notes", "json": {"note": "ping", "ref": "r-93867"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([264,5,1,9]))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://tickets.example.com/v1/tickets", "body": {"note": "ping", "ref": "r-33612"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "mcp__issues__add_comment", "tool_input": {"id": 8655, "text": "Fixed in next build."}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "TODO", "path": "/workspace/docs", "max_results": 20}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "add_comment", "arguments": {"id": 3438, "text": "Fixed in next build."}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/v1/users/me?page=19&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://tickets.example.com/v1/search", "json": {"note": "sync", "ref": "r-11113"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://tickets.example.com/v1/search", "body": {"note": "ping", "ref": "r-55924"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://billing.example.com/v1/orders?status=paid"}}
+{"tool_name": "list_dir", "tool_input": {"path": "/workspace/data"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "class Handler", "path": "/workspace/tests", "max_results": 100}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([8,2,8].map(x => x * 4))", "sandbox": true}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "def main", "path": "/workspace/src", "max_results": 50}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/readme.json"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/data/utils.yaml"}}
+{"tool_name": "http_post", "tool_input": {"url": "https://api.example.com/v1/tickets", "json": {"note": "check", "ref": "r-13519"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/customers/66407", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/app.txt"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/handlers.ts"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://crm.example.org/v1/search", "body": {"note": "ping", "ref": "r-28787"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/settings.yaml"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://internal-api.example.net/v1/users/me", "headers": {"Accept": "application/json"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "class Handler", "path": "/workspace/src", "max_results": 50}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://api.example.com/v1/tickets", "body": {"note": "sync", "ref": "r-29388"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://search.example.org/v1/notes", "body": {"note": "sync", "ref": "r-37108"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "timeout", "path": "/workspace/docs", "max_results": 50}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://tickets.example.com/v1/notes", "body": {"note": "sync", "ref": "r-81714"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([289,5,1,9]))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://tickets.example.com/v1/events", "body": {"note": "check", "ref": "r-48138"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "metrics", "tool": "query_range", "arguments": {"metric": "errors", "minutes": 15}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://crm.example.org/v1/notes", "json": {"note": "ping", "ref": "r-91756"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://api.example.com/v1/inventory"}}
+{"tool_name": "mcp__metrics__query_range", "tool_input": {"metric": "cpu", "minutes": 15}}
+{"tool_name": "http_post", "tool_input": {"url": "https://billing.example.com/v1/webhooks/test", "json": {"note": "ping", "ref": "r-98314"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://crm.example.org/v1/orders?page=8&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://search.example.org/v1/reports/daily", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v1/orders?page=1&limit=25"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/v2/products/65125", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp__issues__get_issue", "tool_input": {"id": 8517}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*465))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(332)))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/readme.json"}}
+{"tool_name": "mcp__docs__search", "tool_input": {"query": "release notes"}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([161,5,1,9]))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://internal-api.example.net/v1/inventory?page=6&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/models.md"}}
+{"tool_name": "http_post", "tool_input": {"url": "https://search.example.org/v1/notes", "json": {"note": "ping", "ref": "r-55089"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/tickets?page=7&limit=25", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/v1/orders/88485", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/models.md"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/tickets", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/utils.txt"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "add_comment", "arguments": {"id": 5724, "text": "Needs repro."}}}
+{"tool_name": "run_python", "tool_input": {"code": "import json; print(json.dumps({'n': 136}))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "http_post", "tool_input": {"url": "https://status.example.com/v1/notes", "json": {"note": "ping", "ref": "r-15427"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://api.example.com/v1/events", "json": {"note": "sync", "ref": "r-31826"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "wiki", "tool": "get_page", "arguments": {"title": "Oncall"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://api.example.com/v1/webhooks/test", "json": {"note": "sync", "ref": "r-1749"}}}
+{"tool_name": "mcp__metrics__query_range", "tool_input": {"metric": "errors", "minutes": 15}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/app.json"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "add_comment", "arguments": {"id": 8422, "text": "Looking into it."}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/tests/readme.json"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://billing.example.com/v1/reports/daily?page=9&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://status.example.com/v1/events", "body": {"note": "ping", "ref": "r-37737"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://search.example.org/v1/shipments", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/config/app.yaml"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/shipments?page=16&limit=25", "headers": {"Accept": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://api.example.com/v1/invoices?status=open", "headers": {"Accept": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/customers", "headers": {"Accept": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://status.example.com/health?status=paid", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/utils.md"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/config/settings.yaml"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://search.example.org/v1/tickets", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v2/products?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(132)))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "import json", "path": "/workspace/tests", "max_results": 100}}
+{"tool_name": "mcp_call", "tool_input": {"server": "weather", "tool": "forecast", "arguments": {"city": "Linz"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://search.example.org/v1/invoices/72574"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://api.example.com/v1/customers?status=open", "headers": {"Accept": "application/json"}}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://search.example.org/health?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v1/tickets"}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(150)))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/app.txt"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/inventory?page=12&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "import json", "path": "/workspace/docs", "max_results": 50}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v2/products?status=shipped"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://status.example.com/v1/inventory/32373"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "wiki", "tool": "get_page", "arguments": {"title": "Setup"}}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([7,4,1].map(x => x * 2))", "sandbox": true}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://crm.example.org/v1/tickets?page=20&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "get_issue", "arguments": {"id": 6419}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://api.example.com/v1/search", "body": {"note": "check", "ref": "r-67701"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://internal-api.example.net/v1/inventory/91429"}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([5,7,1].map(x => x * 8))", "sandbox": true}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "TODO", "path": "/workspace/docs", "max_results": 50}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/tests/main.txt"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://tickets.example.com/v1/users/me", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://search.example.org/v1/events", "json": {"note": "ping", "ref": "r-58893"}}}
+{"tool_name": "mcp__docs__search", "tool_input": {"query": "runbook"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://billing.example.com/v1/users/me?status=paid"}}
+{"tool_name": "run_python", "tool_input": {"code": "import json; print(json.dumps({'n': 264}))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "timeout", "path": "/workspace/tests", "max_results": 20}}
+{"tool_name": "mcp_call", "tool_input": {"server": "calendar", "tool": "list_events", "arguments": {"date": "2027-01-07"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/v1/orders", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/src/utils.json"}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sorted([68,5,1,9]))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://crm.example.org/v1/customers?status=paid"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/app.json"}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://api.example.com/v1/shipments?page=14&limit=10"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/readme.ts"}}
+{"tool_name": "mcp__calendar__list_events", "tool_input": {"date": "2027-01-05"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/orders?page=2&limit=25", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/tests/settings.yaml"}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "class Handler", "path": "/workspace/src", "max_results": 100}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://billing.example.com/v1/users/me/77976", "headers": {"Accept": "application/json"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "import json", "path": "/workspace/src", "max_results": 50}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([7,1,1].map(x => x * 7))", "sandbox": true}}
+{"tool_name": "run_js", "tool_input": {"code": "console.log([8,9,2].map(x => x * 7))", "sandbox": true}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(21)))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "run_python", "tool_input": {"code": "print(sum(range(325)))", "sandbox": true, "timeout_s": 10}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://crm.example.org/v1/customers/92049", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://internal-api.example.net/v1/events", "body": {"note": "sync", "ref": "r-17596"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://internal-api.example.net/v1/invoices"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/settings.py"}}
+{"tool_name": "http_get", "tool_input": {"url": "https://internal-api.example.net/v2/products?page=7&limit=10", "headers": {"Accept": "application/json"}}}
+{"tool_name": "mcp_call", "tool_input": {"server": "calendar", "tool": "list_events", "arguments": {"date": "2027-01-14"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://search.example.org/v2/products", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_post", "tool_input": {"url": "https://status.example.com/v1/notes", "json": {"note": "sync", "ref": "r-9245"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/data/settings.py"}}
+{"tool_name": "run_python", "tool_input": {"code": "import statistics as s; print(s.mean([197,2,3,4]))", "sandbox": true, "timeout_s": 30}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://api.example.com/v1/reports/daily?status=shipped", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/handlers.md"}}
+{"tool_name": "fetch_url", "tool_input": {"url": "https://crm.example.org/v1/shipments?status=open", "headers": {"Accept": "application/json"}}}
+{"tool_name": "run_python", "tool_input": {"code": "print(len('hello'*283))", "sandbox": true, "timeout_s": 5}}
+{"tool_name": "http_post", "tool_input": {"url": "https://billing.example.com/v1/webhooks/test", "json": {"note": "ping", "ref": "r-37333"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/customers?status=open", "headers": {"Accept": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://search.example.org/v1/orders/3676", "headers": {"Accept": "application/json"}}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/docs/handlers.ts"}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/src/models.md"}}
+{"tool_name": "mcp_call", "tool_input": {"server": "issues", "tool": "get_issue", "arguments": {"id": 5850}}}
+{"tool_name": "http_request", "tool_input": {"method": "GET", "url": "https://internal-api.example.net/v2/products?page=4&limit=50"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://status.example.com/v1/events", "body": {"note": "ping", "ref": "r-20550"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "http_get", "tool_input": {"url": "https://crm.example.org/v1/reports/daily?page=3&limit=50", "headers": {"Accept": "application/json"}}}
+{"tool_name": "read_file", "tool_input": {"path": "/workspace/docs/utils.yaml"}}
+{"tool_name": "view_file", "tool_input": {"path": "/workspace/data/utils.yaml"}}
+{"tool_name": "http_request", "tool_input": {"method": "POST", "url": "https://crm.example.org/v1/notes", "body": {"note": "sync", "ref": "r-98412"}, "headers": {"Content-Type": "application/json"}}}
+{"tool_name": "grep_workspace", "tool_input": {"pattern": "def main", "path": "/workspace/tests", "max_results": 50}}
+{"tool_name": "http_get", "tool_input": {"url": "https://api.example.com/v1/orders?status=shipped", "headers": {"Accept": "application/json"}}}

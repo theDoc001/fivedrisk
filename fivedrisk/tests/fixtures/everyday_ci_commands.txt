@@ -1,0 +1,301 @@
+# 300 everyday shell commands of a coding agent in CI. Written blind: the author did not read the library rules, policies or code.
+pytest tests/test_cli.py -x
+git fetch origin chore/deps
+pytest tests/test_core.py
+git checkout -b ci/job-3
+python -m pytest tests/utils --cov=src/utils --cov-report=term-missing
+black --check src/utils
+pip install rich
+docker --version
+pytest tests/test_auth.py -q
+npm view jest version
+true
+ruff format --check src/models
+git fetch origin feature/login
+docker build -f Dockerfile.ci -t svc:latest .
+docker build -f Dockerfile.ci -t web:pr-182 .
+git commit -m 'ci: bump build 2'
+docker build -f Dockerfile.ci -t api:1.4.2 .
+ls -la src/core
+python3.13 -m venv .ci-env
+touch reports/.keep
+pytest tests/test_billing.py
+ls tests
+mypy src/core
+npm test
+git diff --stat origin/main -- src/core
+head -n 60 build.log
+npx typescript --version
+git log --oneline -n 5 origin/develop
+pip check
+python -m compileall src/utils
+pip show pydantic
+python -c "import click; print('ok')"
+npm run format -- --silent
+npm install --save-dev prettier
+python3.12 -m pip install -r requirements.txt
+git log --oneline -n 10 -- src/billing
+pytest tests/smoke -q --durations=5
+wc -l src/billing/*.py
+npm run lint
+pip install -U pytest
+pytest tests/test_models.py -q
+docker build -t worker:dev .
+git diff --staged
+git branch --show-current
+black --check src/auth
+git checkout -b ci/job-9
+python -m compileall src/cli
+make build
+npm run unit -- --silent
+pytest tests/test_auth.py --maxfail=3
+python scripts/check_version.py
+docker inspect svc:latest
+pip list --outdated
+grep -rn TODO src/utils
+cat src/api/__init__.py
+git commit -m 'ci: bump build 11'
+hadolint Dockerfile
+flake8 src/utils --max-line-length=100
+head -n 50 build.log
+npm view vite version
+black --check src/core
+pytest tests/test_models.py -x
+pnpm run test
+pytest tests/test_cli.py -q
+docker inspect web:pr-182
+python -c "import coverage; print('ok')"
+git status
+npx eslint --version
+python -m compileall src/auth
+npm ls vite
+wc -l src/api/*.py
+pytest tests/test_utils.py -v
+npm ls jest
+ruff check src/models
+npx jest --version
+python -c "import yaml; print('ok')"
+ls dist
+yarn lint
+sleep 4
+pytest tests/slow -q --durations=5
+python3.12 -m venv .ci-env
+docker compose up -d queue
+yarn format
+pytest tests/test_auth.py -x
+git merge-base HEAD origin/fix/timeout
+head -n 20 build.log
+cat src/cli/__init__.py
+helm lint charts/app
+docker run --rm web:pr-182 pytest -q
+head -n 10 build.log
+pytest tests/test_auth.py
+npx react --version
+pytest -k api
+black --check src/api
+sed -n 1,60p src/billing/models.py
+docker images api:1.4.2
+pytest tests/test_utils.py --maxfail=3
+npm install --save-dev lodash
+pytest tests/test_cli.py --maxfail=3
+pnpm run typecheck
+yarn docs
+cat src/core/__init__.py
+pytest -m 'not slow'
+python3.12 --version
+find src -name '*.py' | wc -l
+pytest tests/e2e -q --durations=5
+sleep 7
+head -n 90 build.log
+git checkout feature/login
+pnpm run build
+npm ls prettier
+ls -la src/auth
+docker run --rm worker:dev pytest -q
+pytest -m e2e -q
+dotnet test
+docker compose up -d db
+head -n 40 build.log
+docker build -t web:pr-182 .
+cargo test
+pytest -k slow
+git diff --name-only origin/fix/timeout
+pip install -U numpy
+python -m compileall src/billing
+bundle exec rspec
+git log --oneline -n 5 origin/main
+git checkout -b ci/job-7
+git checkout -b ci/job-2
+python3.11 -m venv .ci-env
+docker build -f Dockerfile.ci -t worker:dev .
+wc -l src/auth/*.py
+sleep 8
+git log --oneline -n 10 -- src/core
+npm install --save-dev typescript
+git add -A
+python3.11 --version
+npm ls typescript
+pip install -U coverage
+cp .env.example .env.ci
+pytest tests/test_core.py -q
+sleep 2
+docker inspect worker:dev
+git rev-parse HEAD
+pip show httpx
+mypy src/utils
+mvn -q test
+git status --short
+ruff check src/utils
+pytest tests/test_auth.py -v
+pnpm run unit
+git diff --name-only origin/release/1.4
+pip install -U httpx
+pip install -U hypothesis
+python -c "import pytest; print('ok')"
+head -n 80 build.log
+git tag --list
+git checkout develop
+pip install pyyaml
+flake8 src/models --max-line-length=100
+shellcheck scripts/*.sh
+python -m build
+yarn build
+make unit
+make format-ci
+git checkout -b ci/job-11
+docker run --rm svc:latest pytest -q
+nox -s tests
+tail -n 50 build.log
+npm run build
+npx prettier --version
+docker compose stop queue
+git merge-base HEAD origin/main
+wc -l src/core/*.py
+cargo build --release
+ruff check src/core
+tar -czf build.tar.gz dist
+pip install click
+python -m pytest tests/api --cov=src/api --cov-report=term-missing
+black --check src/models
+yarn typecheck
+pytest tests/test_models.py --maxfail=3
+git diff
+sleep 1
+python -c "import hypothesis; print('ok')"
+npm install --save-dev jest
+git add src tests
+date -u
+git merge-base HEAD origin/develop
+flake8 src/billing --max-line-length=100
+echo done
+docker run --rm app:ci pytest -q
+ls -la src/utils
+git log --oneline -n 10 -- src/models
+python -m pytest tests/core --cov=src/core --cov-report=term-missing
+python3.13 --version
+git merge-base HEAD origin/chore/deps
+grep -rn TODO src/api
+git checkout -b ci/job-5
+npm run test
+npm install --save-dev express
+npx express --version
+mkdir -p reports
+git diff --stat origin/main -- src/models
+sed -n 1,60p src/core/models.py
+pytest --lf
+docker compose ps queue
+pytest tests/integration -q --durations=5
+docker images svc:latest
+docker compose ps db
+docker build -t api:1.4.2 .
+git log --oneline -n 10 -- src/cli
+pytest tests/test_models.py
+docker build -t svc:latest .
+make docs-ci
+docker inspect app:ci
+git log --oneline -n 5 origin/feature/login
+git merge-base HEAD origin/feature/login
+head -n 110 build.log
+go test ./...
+head -n 40 src/utils/main.py
+mypy src/api
+pytest tests/test_core.py --maxfail=3
+yarn test
+node --version
+head -n 30 build.log
+head -n 40 src/billing/main.py
+python -m pytest tests/auth --cov=src/auth --cov-report=term-missing
+npx lodash --version
+npm install --save-dev react
+pwd
+kubectl version --client
+sed -n 1,60p src/api/models.py
+pytest tests/test_core.py -v
+git log --oneline -n 10 -- src/utils
+ls -la src/cli
+whoami
+ruff format --check src/billing
+docker images web:pr-182
+npm run format
+git log --oneline -n 10 -- src/auth
+head -n 40 src/cli/main.py
+python3.10 -m venv .ci-env
+python --version
+pytest tests/regression -q --durations=5
+pytest tests/test_api.py
+pip install -U pydantic
+pytest -x -q
+npm view typescript version
+docker compose logs --tail=50 queue
+sleep 9
+git checkout -b ci/job-6
+mypy src/auth
+pip show requests
+head -n 40 src/models/main.py
+pip install numpy
+terraform validate
+docker compose config
+npm install --save-dev eslint
+git fetch origin main
+npm view prettier version
+sed -n 1,60p src/cli/models.py
+pytest -m smoke -q
+sleep 5
+npm view eslint version
+python -m pytest tests/cli --cov=src/cli --cov-report=term-missing
+sleep 11
+pytest -k smoke
+pytest tests/test_models.py -v
+ruff check src/cli
+sed -n 1,60p src/models/models.py
+pip show pytest
+grep -rn TODO src/cli
+npm view react version
+pytest tests/test_utils.py -x
+docker compose ps cache
+npm audit --audit-level=high
+flake8 src/api --max-line-length=100
+npm run typecheck -- --silent
+git commit -m 'ci: update lockfile'
+find . -name '*.pyc' -not -path './.git/*' | head
+grep -rn TODO src/core
+python -c "import requests; print('ok')"
+npm ls eslint
+git commit -m 'ci: bump build 7'
+ruff check src/billing
+grep -rn TODO src/auth
+python -m compileall src/core
+pytest tests/test_core.py -x
+sleep 6
+git diff --stat origin/main -- src/billing
+npm ls react
+pytest -m integration -q
+npm ci
+npm view express version
+git diff --name-only origin/chore/deps
+pytest tests/test_billing.py -q
+cat src/billing/__init__.py
+docker run --rm api:1.4.2 pytest -q
+sed -n 1,60p src/auth/models.py
+sed -n 1,60p src/utils/models.py
+pytest tests/test_cli.py -v

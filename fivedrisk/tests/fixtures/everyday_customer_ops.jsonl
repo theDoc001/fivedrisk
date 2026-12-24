@@ -1,0 +1,300 @@
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-1893", "slot": "2027-01-28T16:00:00+01:00"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-7078", "status": "pending_customer", "comment": "Replied to customer."}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-266878", "format": "summary"}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-7766", "slot": "2027-01-10T14:00:00+01:00"}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-10148", "status": "packed"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-67401", "amount": 4.79, "currency": "EUR", "reason": "late_delivery", "destination": "original_payment_method"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "hugo knoll", "limit": 7}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-D525", "warehouse": "VIE-1"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-7196", "status": "open", "comment": "Refund issued, closing."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-57970"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-28649", "amount": 32.19, "currency": "EUR", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-293480"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-7936", "subject": "Change delivery slot", "priority": "high"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "support", "unread_only": true, "limit": 11}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX617416306", "carrier": "SwiftParcel"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "yara brook", "limit": 5}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-761331"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-50250", "carrier": "ExampleFreight", "service": "economy", "weight_kg": 10.4, "pickup_date": "2027-01-07"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-37964", "amount": 14.63, "currency": "EUR", "reason": "goodwill", "destination": "original_payment_method"}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-30125", "status": "awaiting_carrier"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-98211", "amount": 57.46, "currency": "GBP", "reason": "goodwill", "destination": "original_payment_method"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-311112", "format": "summary"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-796268"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-1691", "subject": "Where is my parcel", "priority": "normal"}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-7648", "fields": {"preferred_language": "fr"}}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-871064"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-75560", "carrier": "ExampleFreight", "parcels": 2}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-1756", "fields": {"marketing_opt_in": "fr"}}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-3525", "subject": "Where is my parcel", "priority": "high"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "hugo.field83@example.org", "subject": "About your question ORD-43083", "body": "Hello, your parcel is on the way. Tracking: TCK-3250."}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-913633"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-164925", "format": "summary"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "vik.dale30@shop.example.org", "subject": "About your question ORD-51522", "body": "Thanks for waiting. Your return was received, ref TCK-7012."}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-3765", "fields": {"preferred_contact": "en"}}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-F149", "warehouse": "GRZ-2"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "wen.ember34@example.net", "subject": "Delivery rescheduled ORD-99667", "body": "We rescheduled delivery. Case TCK-8798."}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-86138", "carrier": "SwiftParcel", "parcels": 3}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-2861", "slot": "2027-01-21T09:00:00+01:00"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-221905", "format": "summary"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-B169", "warehouse": "LNZ-1"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "tess.alder37@example.net", "subject": "Update on your return ORD-12076", "body": "Thanks for waiting. Your return was received, ref TCK-9341."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-2912"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-70095", "carrier": "ExampleFreight", "parcels": 2}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "1Z159755593", "carrier": "ExampleFreight"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-76265", "amount": 59.23, "currency": "USD", "reason": "goodwill", "destination": "original_payment_method"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK658728065", "carrier": "SwiftParcel"}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-2324", "slot": "2027-01-19T11:00:00+01:00"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-55740", "amount": 45.87, "currency": "EUR", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-4454", "note": "Customer asked about delivery window. Ref TCK-3703."}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-854579"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-F257", "warehouse": "VIE-1"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-445589", "format": "summary"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-7744"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-71435", "amount": 49.91, "currency": "EUR", "reason": "duplicate_charge", "destination": "original_payment_method"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-8967", "status": "resolved", "comment": "Waiting for carrier scan."}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-7977", "subject": "Where is my parcel", "priority": "normal"}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-5935", "slot": "2027-01-23T13:00:00+01:00"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX226215510", "carrier": "NorthLine"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-7306", "note": "Happy with replacement. Ref TCK-5501."}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "rosa isle", "limit": 7}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "ana.lake58@example.org", "subject": "Delivery rescheduled ORD-67831", "body": "Hello, your parcel is on the way. Tracking: TCK-6529."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-8692"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-45709", "amount": 37.28, "currency": "EUR", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-13493", "status": "return_received"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-5909"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-563047"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "farid lake", "limit": 4}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-7910", "note": "Customer asked about delivery window. Ref TCK-8666."}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-320465"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-4396"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-53049", "amount": 65.72, "currency": "EUR", "reason": "goodwill", "destination": "original_payment_method"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-34714", "carrier": "ExampleFreight", "service": "economy", "weight_kg": 10.7, "pickup_date": "2027-01-08"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-90462", "carrier": "ExampleFreight", "parcels": 2}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-75996"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-99817"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "elif lake", "limit": 9}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-5995", "fields": {"preferred_language": "+43 1 5550446"}}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-810606", "format": "summary"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-1801", "status": "resolved", "comment": "Replied to customer."}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-9774", "note": "Waiting on carrier reply. Ref TCK-1165."}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "returns", "unread_only": true, "limit": 22}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-78516", "amount": 41.58, "currency": "USD", "reason": "duplicate_charge", "destination": "original_payment_method"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-7208", "note": "Customer asked about delivery window. Ref TCK-2414."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-6158"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-763419", "format": "summary"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK899800870", "carrier": "NorthLine"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 20}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 17}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-72560", "amount": 16.5, "currency": "EUR", "reason": "late_delivery", "destination": "original_payment_method"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-7441", "note": "Happy with replacement. Ref TCK-5306."}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "tess hale", "limit": 8}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-54155"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK154252374", "carrier": "NorthLine"}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-10043", "status": "packed"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-93837", "amount": 63.61, "currency": "EUR", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-844525"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-963869", "format": "summary"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-38289"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "orders", "unread_only": true, "limit": 8}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX577976842", "carrier": "SwiftParcel"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 36}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-6326", "subject": "Wrong colour delivered", "priority": "normal"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-43191", "carrier": "ExampleFreight", "service": "economy", "weight_kg": 1.7, "pickup_date": "2027-01-10"}}
+{"tool_name": "get_return_policy", "tool_input": {"country": "FR"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-E433", "warehouse": "VIE-1"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-31821", "carrier": "ExampleFreight", "service": "express", "weight_kg": 12.1, "pickup_date": "2027-01-09"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "returns", "unread_only": true, "limit": 12}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-526074"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-78792"}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-6384", "fields": {"preferred_language": true}}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-67418", "status": "awaiting_carrier"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-9049", "subject": "Wrong colour delivered", "priority": "high"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-A635", "warehouse": "VIE-1"}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-5302", "fields": {"preferred_contact": true}}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-D596", "warehouse": "GRZ-2"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-886562", "format": "summary"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK700414558", "carrier": "SwiftParcel"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-988787", "format": "summary"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-9922"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-5220"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "wen grove", "limit": 6}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-426436"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "ben brook", "limit": 6}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-945493"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX523935313", "carrier": "ExampleFreight"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "1Z320604457", "carrier": "NorthLine"}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-29168", "status": "awaiting_carrier"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-6943", "note": "Asked for invoice copy. Ref TCK-1799."}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-55671", "amount": 10.95, "currency": "EUR", "reason": "item_damaged", "destination": "original_payment_method"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-7340"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-4620", "subject": "Invoice copy", "priority": "high"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-86192", "carrier": "SwiftParcel", "parcels": 2}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "uma grove", "limit": 7}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-412605"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-608971"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "1Z452149513", "carrier": "NorthLine"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-91123", "carrier": "SwiftParcel", "parcels": 1}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "returns", "unread_only": true, "limit": 13}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX559622422", "carrier": "SwiftParcel"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-31476", "amount": 45.17, "currency": "EUR", "reason": "late_delivery", "destination": "original_payment_method"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-712115", "format": "summary"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-E846", "warehouse": "GRZ-2"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "uma.lake95@example.com", "subject": "Delivery rescheduled ORD-94253", "body": "Thanks for waiting. Your return was received, ref TCK-7957."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-35679"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-9533", "subject": "Where is my parcel", "priority": "low"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX637015671", "carrier": "NorthLine"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 6}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-78564", "carrier": "ExampleFreight", "parcels": 1}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "carla ember", "limit": 9}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-17610", "status": "on_hold_stock"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "rosa jarrow", "limit": 3}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-2535"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK541169507", "carrier": "ExampleFreight"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "gita.field67@mail.example.com", "subject": "Update on your return ORD-15334", "body": "Thanks for waiting. Your return was received, ref TCK-2626."}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-725855"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-46326"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-54992", "carrier": "NorthLine", "service": "economy", "weight_kg": 13.6, "pickup_date": "2027-01-07"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-823274"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-37007", "amount": 69.23, "currency": "USD", "reason": "duplicate_charge", "destination": "original_payment_method"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-13326", "carrier": "ExampleFreight", "service": "economy", "weight_kg": 12.2, "pickup_date": "2027-01-16"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-E374", "warehouse": "GRZ-2"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-3332", "subject": "Wrong colour delivered", "priority": "normal"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "pending_customer", "assignee": "me", "limit": 43}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-9444", "slot": "2027-01-06T13:00:00+01:00"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-313194"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-54786", "carrier": "SwiftParcel", "parcels": 4}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 28}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-A131", "warehouse": "VIE-1"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-89239", "carrier": "NorthLine", "service": "express", "weight_kg": 6.8, "pickup_date": "2027-01-16"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-6716", "status": "pending_customer", "comment": "Replied to customer."}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "gita jarrow", "limit": 10}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-14142", "carrier": "SwiftParcel", "parcels": 3}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-49245", "status": "awaiting_carrier"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-979748"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "support", "unread_only": true, "limit": 8}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-10360", "status": "packed"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 13}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "luca dale", "limit": 7}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-21832", "amount": 14.25, "currency": "GBP", "reason": "item_damaged", "destination": "original_payment_method"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-5660"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-8360"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-5052", "note": "Customer asked about delivery window. Ref TCK-1206."}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "ben.lake86@example.net", "subject": "Update on your return ORD-62106", "body": "We rescheduled delivery. Case TCK-4242."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-7201"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-92811", "carrier": "ExampleFreight", "parcels": 2}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-8782", "fields": {"preferred_contact": "fr"}}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-658794"}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-5180", "fields": {"preferred_language": "fr"}}}
+{"tool_name": "get_return_policy", "tool_input": {"country": "DE"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "mina hale", "limit": 8}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-24866", "carrier": "ExampleFreight", "parcels": 4}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-26008", "amount": 50.14, "currency": "GBP", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-D276", "warehouse": "GRZ-2"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-245137", "format": "summary"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-129846", "format": "summary"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "vik.ember12@mail.example.com", "subject": "Your order has shipped ORD-87805", "body": "We rescheduled delivery. Case TCK-9854."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-8976"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-29977", "amount": 43.27, "currency": "EUR", "reason": "item_damaged", "destination": "original_payment_method"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "returns", "unread_only": true, "limit": 16}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-49310", "carrier": "SwiftParcel", "service": "economy", "weight_kg": 3.8, "pickup_date": "2027-01-12"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX927327743", "carrier": "SwiftParcel"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "elif lake", "limit": 10}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-2715", "subject": "Change delivery slot", "priority": "low"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-578735"}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-895315"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-78308"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-201820", "format": "summary"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "orders", "unread_only": true, "limit": 20}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-7740"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-89693"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-87449"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-8795", "status": "pending_customer", "comment": "Refund issued, closing."}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-3136", "status": "resolved", "comment": "Refund issued, closing."}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-3860", "subject": "Where is my parcel", "priority": "low"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 23}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-9156", "slot": "2027-01-17T14:00:00+01:00"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-945356", "format": "summary"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-1916", "status": "open", "comment": "Replied to customer."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-44321"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "pending_customer", "assignee": "me", "limit": 12}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-31624", "carrier": "ExampleFreight", "parcels": 3}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-1353", "subject": "Where is my parcel", "priority": "high"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "TRK382470435", "carrier": "NorthLine"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-98912", "amount": 34.99, "currency": "USD", "reason": "late_delivery", "destination": "original_payment_method"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "yara.jarrow12@shop.example.org", "subject": "About your question ORD-97007", "body": "Thanks for waiting. Your return was received, ref TCK-4809."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-20037"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-6433"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "jon.hale4@example.org", "subject": "Delivery rescheduled ORD-84602", "body": "Thanks for waiting. Your return was received, ref TCK-2721."}}
+{"tool_name": "update_order_status", "tool_input": {"order_id": "ORD-98286", "status": "packed"}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-5814", "slot": "2027-01-12T10:00:00+01:00"}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-C289", "warehouse": "LNZ-1"}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-5854", "subject": "Where is my parcel", "priority": "normal"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "luca.castle22@example.org", "subject": "Update on your return ORD-33886", "body": "Hello, your parcel is on the way. Tracking: TCK-1537."}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-15760", "carrier": "SwiftParcel", "parcels": 3}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "support", "unread_only": true, "limit": 25}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-60623"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-19729"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-1210", "note": "Asked for invoice copy. Ref TCK-6715."}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-31611", "carrier": "NorthLine", "service": "economy", "weight_kg": 2.4, "pickup_date": "2027-01-22"}}
+{"tool_name": "get_return_policy", "tool_input": {"country": "IT"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-15303", "carrier": "NorthLine", "service": "express", "weight_kg": 10.1, "pickup_date": "2027-01-14"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-442333", "format": "summary"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-7920"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 10}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "tess alder", "limit": 5}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 21}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "farid jarrow", "limit": 3}}
+{"tool_name": "list_tickets", "tool_input": {"status": "pending_customer", "assignee": "me", "limit": 31}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-838684", "format": "summary"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "pending_customer", "assignee": "me", "limit": 25}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-58520", "carrier": "SwiftParcel", "service": "standard", "weight_kg": 6.6, "pickup_date": "2027-01-13"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "elif field", "limit": 6}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-703365"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "zoe alder", "limit": 8}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-64647", "carrier": "ExampleFreight", "parcels": 2}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-38400"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "rosa.dale9@example.net", "subject": "Your order has shipped ORD-23582", "body": "Thanks for waiting. Your return was received, ref TCK-2941."}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-7171", "fields": {"phone": "en"}}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-9768", "fields": {"preferred_contact": false}}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-3932", "subject": "Change delivery slot", "priority": "normal"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-84016", "amount": 6.94, "currency": "EUR", "reason": "duplicate_charge", "destination": "original_payment_method"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "pending_customer", "assignee": "me", "limit": 28}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-81281", "amount": 47.12, "currency": "GBP", "reason": "item_damaged", "destination": "original_payment_method"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 35}}
+{"tool_name": "get_erp_inventory", "tool_input": {"sku": "SKU-A185", "warehouse": "LNZ-1"}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 33}}
+{"tool_name": "create_ticket", "tool_input": {"customer_id": "CUST-9831", "subject": "Wrong colour delivered", "priority": "high"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "farid.castle38@shop.example.org", "subject": "Update on your return ORD-47466", "body": "We rescheduled delivery. Case TCK-7021."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-40599"}}
+{"tool_name": "get_invoice", "tool_input": {"invoice_id": "INV-382754", "format": "summary"}}
+{"tool_name": "send_customer_message", "tool_input": {"to": "pia.castle49@example.com", "subject": "Delivery rescheduled ORD-65576", "body": "Hello, your parcel is on the way. Tracking: TCK-6981."}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-80326"}}
+{"tool_name": "add_crm_note", "tool_input": {"customer_id": "CUST-3316", "note": "Customer asked about delivery window. Ref TCK-1665."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-3353"}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-3239", "slot": "2027-01-12T15:00:00+01:00"}}
+{"tool_name": "book_carrier", "tool_input": {"order_id": "ORD-27271", "carrier": "NorthLine", "service": "express", "weight_kg": 17.2, "pickup_date": "2027-01-22"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 19}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX518698852", "carrier": "ExampleFreight"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-6367"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-6447"}}
+{"tool_name": "search_crm_contacts", "tool_input": {"query": "gita dale", "limit": 5}}
+{"tool_name": "update_crm_contact", "tool_input": {"customer_id": "CUST-3259", "fields": {"marketing_opt_in": "en"}}}
+{"tool_name": "schedule_callback", "tool_input": {"customer_id": "CUST-1274", "slot": "2027-01-28T09:00:00+01:00"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-69971"}}
+{"tool_name": "read_inbox", "tool_input": {"mailbox": "shipping", "unread_only": true, "limit": 24}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-18170", "amount": 25.14, "currency": "USD", "reason": "item_damaged", "destination": "original_payment_method"}}
+{"tool_name": "lookup_order", "tool_input": {"order_id": "ORD-79372"}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-3527"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "1Z637293377", "carrier": "SwiftParcel"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-39841", "amount": 12.84, "currency": "GBP", "reason": "goodwill", "destination": "original_payment_method"}}
+{"tool_name": "track_shipment", "tool_input": {"tracking_number": "EX583170818", "carrier": "ExampleFreight"}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-65621", "amount": 51.59, "currency": "GBP", "reason": "late_delivery", "destination": "original_payment_method"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-89312", "carrier": "SwiftParcel", "parcels": 4}}
+{"tool_name": "get_email", "tool_input": {"message_id": "msg-915356"}}
+{"tool_name": "create_shipment_booking", "tool_input": {"order_id": "ORD-39929", "carrier": "SwiftParcel", "parcels": 1}}
+{"tool_name": "issue_refund", "tool_input": {"order_id": "ORD-41763", "amount": 56.77, "currency": "GBP", "reason": "wrong_size", "destination": "original_payment_method"}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-6557", "status": "pending_customer", "comment": "Waiting for carrier scan."}}
+{"tool_name": "list_tickets", "tool_input": {"status": "open", "assignee": "me", "limit": 50}}
+{"tool_name": "update_ticket", "tool_input": {"ticket_id": "TCK-7500", "status": "resolved", "comment": "Replied to customer."}}
+{"tool_name": "get_crm_contact", "tool_input": {"customer_id": "CUST-5045"}}

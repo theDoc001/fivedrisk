@@ -1,0 +1,301 @@
+# 300 everyday shell commands that use shell variables. Written blind: the author did not read the library rules, policies or code.
+PORT=${PORT:-5000}; python -m http.server $PORT --bind 127.0.0.1 &
+export LOG_LEVEL=${LOG_LEVEL:-info}; python app.py --env staging
+for t in unit_a unit_b unit_c; do pytest -k "$t" -q; done
+for f in docs/*.md; do echo "$f"; wc -l "$f"; done
+N=8; pytest -n $N -q
+VERSION=0.9.1; npm version $VERSION --no-git-tag-version
+for e in dev test; do echo "env $e"; done
+IMAGE=registry.example.com/api; TAG=$(git rev-parse --short HEAD); docker build -t "$IMAGE:$TAG" .
+SERVICE=api; docker compose ps "$SERVICE"
+SERVICE=db; docker compose ps "$SERVICE"
+ARCH=$(uname -m); echo "arch=$ARCH"
+for svc in api api-canary; do docker build -t "$svc:ci" -f "docker/$svc.Dockerfile" .; done
+i=0; while [ $i -lt 8 ]; do echo $i; i=$((i+1)); done
+export MAX_RETRIES=2; python scripts/fetch_fixtures.py
+REF=feature/x; git log --oneline -n 5 "origin/$REF"
+for f in scripts/*.py; do python -m py_compile "$f"; done
+HOST=localhost; PORT=8000; curl -sf "http://$HOST:$PORT/ready"
+VERSION=0.9.1; docker build -t app:$VERSION .
+export MAX_RETRIES=4; python scripts/fetch_fixtures.py
+for f in dist/*.md; do echo "$f"; wc -l "$f"; done
+DIR=reports; find "$DIR" -name '*.py' | wc -l
+PORT=8080; echo "listening on :$PORT"
+TARGET=staging; make deploy-check TARGET=$TARGET
+VER=3.4.5-rc1; sed -n "1,5p" CHANGELOG.md | grep "$VER"
+export APP_VERSION=1.2.3 && python -m build
+OUT=build/docs; mkdir -p "$OUT" && echo ok
+IMAGE=registry.example.com/db; TAG=$(git rev-parse --short HEAD); docker build -t "$IMAGE:$TAG" .
+PORT=9090; curl -s http://localhost:$PORT/health
+export PATH=$HOME/.local/bin:$PATH; which ruff
+ARTIFACT_DIR=artifacts/api; mkdir -p "$ARTIFACT_DIR" && cp reports/api.xml "$ARTIFACT_DIR/"
+VERSION=3.4.5-rc1 && docker tag app:$VERSION registry.example.com/app:$VERSION
+SUITE=unit; pytest -m $SUITE -q
+PORT=${PORT:-3000}; python -m http.server $PORT --bind 127.0.0.1 &
+export APP_VERSION=0.9.1 && python -m build
+HOST=localhost; PORT=5000; curl -sf "http://$HOST:$PORT/ready"
+VERSION=2.0.0 && docker tag app:$VERSION registry.example.com/app:$VERSION
+CONFIG=config/ci.yaml; python -c "import yaml,sys; yaml.safe_load(open('$CONFIG'))"
+VER=2.0.0; sed -n "1,5p" CHANGELOG.md | grep "$VER"
+OUT=build/dist; mkdir -p "$OUT" && echo ok
+export PORT=5000; npm start
+export GOFLAGS=-mod=vendor; go build ./...
+DIR=reports; ls -la "$DIR"
+VERSION=1.0.0-beta; npm version $VERSION --no-git-tag-version
+DIR=src; find "$DIR" -name '*.py' | wc -l
+for i in {1..8}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+export MAX_RETRIES=3; python scripts/fetch_fixtures.py
+cd "$(git rev-parse --show-toplevel)/docs" && pwd
+WORKERS=8; python -m pytest -n $WORKERS --dist loadfile
+WORKERS=16; python -m pytest -n $WORKERS --dist loadfile
+export COMPOSE_PROJECT_NAME=web-ci; docker compose config -q
+for t in smoke_a smoke_b smoke_c; do pytest -k "$t" -q; done
+export PYTEST_ADDOPTS="--maxfail=10 -q"; pytest
+VER=1.2.3; sed -n "1,5p" CHANGELOG.md | grep "$VER"
+echo "${GITHUB_REF_NAME:-main}"
+for svc in web web-canary; do docker build -t "$svc:ci" -f "docker/$svc.Dockerfile" .; done
+VERSION=1.2; docker build -t app:$VERSION .
+SUITE=types; pytest -m $SUITE -q
+DIR=dist; find "$DIR" -name '*.py' | wc -l
+for f in *.md; do echo "$f"; done
+BRANCH=main; git diff --stat "origin/$BRANCH"
+LOG=build.log; grep -c ERROR "$LOG"
+LOG=build.log; tail -n 30 "$LOG"
+export DATABASE_URL=sqlite:///ci.db; pytest -q
+DIR=dist; ls -la "$DIR"
+SUITE=lint; pytest -m $SUITE -q
+N=4; pytest -n $N -q
+for f in reports/*.md; do echo "$f"; wc -l "$f"; done
+ENVIRONMENT=${ENVIRONMENT:-test}; echo "Running in $ENVIRONMENT"
+VERSION=3.4.5-rc1; echo "Building $VERSION"
+VERSION=1.0.0-beta && docker tag app:$VERSION registry.example.com/app:$VERSION
+export API_BASE=http://localhost:8000; pytest tests/api -q
+CONFIG_DIR=./config/ci; ls "$CONFIG_DIR"
+export COVERAGE_FILE=.coverage.lint; coverage run -m pytest -m lint
+for i in {1..16}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+REPORT=reports/api.xml; pytest --junitxml=$REPORT -q
+FILE=src/main.py; python -m py_compile "$FILE"
+export COMPOSE_PROJECT_NAME=api-ci; docker compose config -q
+BRANCH=feature/x; git diff --stat "origin/$BRANCH"
+N=16; pytest -n $N -q
+export REDIS_URL=redis://localhost:6379/0; pytest tests/cache -q
+SERVICE=worker; docker compose ps "$SERVICE"
+VERSION=1.2; npm version $VERSION --no-git-tag-version
+TIMEOUT=50; timeout "$TIMEOUT" pytest -q
+VERSION=1.0.0-beta; git tag -l "v$VERSION*"
+while read -r line; do echo "$line"; done < requirements.txt
+CHANGED=$(git diff --name-only origin/main | wc -l); echo "$CHANGED changed"
+PY=python3; $PY --version
+TAG=${TAG:-latest}; docker run --rm registry.example.com/cache:$TAG --version
+VERSION=1.0.0-beta; docker build -t app:$VERSION .
+for t in types_a types_b types_c; do pytest -k "$t" -q; done
+REF=develop; git log --oneline -n 5 "origin/$REF"
+REF=fix/y; git log --oneline -n 5 "origin/$REF"
+export APP_VERSION=3.4.5-rc1 && python -m build
+export NO_COLOR=1; pytest
+export PYTHONHASHSEED=0; pytest -q
+LINES=$(wc -l < README.md); echo "$LINES lines"
+export REGISTRY=registry.example.com; docker pull $REGISTRY/app:latest
+VERSION=3.4.5-rc1; docker build -t app:$VERSION .
+export PYTEST_ADDOPTS="--maxfail=8 -q"; pytest
+for f in tests/test_*.py; do python -m pytest -q "$f"; done
+IMAGE=registry.example.com/worker; TAG=$(git rev-parse --short HEAD); docker build -t "$IMAGE:$TAG" .
+VERSION=1.2.3; npm version $VERSION --no-git-tag-version
+for i in $(seq 1 3); do echo "run $i"; pytest -q -x || break; done
+NOW=$(date +%s); echo $NOW
+DIR=scripts; ls -la "$DIR"
+TIMEOUT=40; timeout "$TIMEOUT" pytest -q
+JOBS=${JOBS:-5}; make -j"$JOBS" build
+VERSION=2024.11 && docker tag app:$VERSION registry.example.com/app:$VERSION
+WORKDIR=/workspace/build; cd "$WORKDIR" && git status --short
+CONFIG=config/dev.yaml; python -c "import yaml,sys; yaml.safe_load(open('$CONFIG'))"
+SUITE=api; pytest -m $SUITE -q
+COMMIT_MSG="ci: update lockfile"; git commit -m "$COMMIT_MSG"
+TIMEOUT=160; timeout "$TIMEOUT" pytest -q
+ARTIFACT_DIR=artifacts/types; mkdir -p "$ARTIFACT_DIR" && cp reports/types.xml "$ARTIFACT_DIR/"
+JOBS=${JOBS:-2}; make -j"$JOBS" build
+SERVICE=cache; docker compose logs --tail=100 "$SERVICE"
+REGISTRY=registry.example.com; docker images "$REGISTRY/*"
+cd "$(git rev-parse --show-toplevel)/build" && pwd
+ENV=dev; python manage.py check --settings=app.settings.$ENV
+JOBS=${JOBS:-16}; make -j"$JOBS" build
+export UV_CACHE_DIR=$PWD/.uv-cache; uv sync
+CONFIG=config/staging.yaml; python -c "import yaml,sys; yaml.safe_load(open('$CONFIG'))"
+DIR=docs; ls -la "$DIR"
+echo "home is $HOME"
+TAG=${TAG:-latest}; docker run --rm registry.example.com/web:$TAG --version
+BASE=$(pwd); cd "$BASE/docs" && ls
+for f in scripts/*.md; do echo "$f"; wc -l "$f"; done
+FILE=requirements.txt; sort "$FILE" | uniq -d
+for t in lint_a lint_b lint_c; do pytest -k "$t" -q; done
+export PYTEST_ADDOPTS="--maxfail=3 -q"; pytest
+export COMPOSE_PROJECT_NAME=worker-ci; docker compose config -q
+for i in {1..5}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+BASE_BRANCH=${BASE_BRANCH:-fix/y}; git merge-base HEAD "origin/$BASE_BRANCH"
+export LOG_LEVEL=${LOG_LEVEL:-info}; python app.py --env qa
+WORKDIR=/workspace/scripts; cd "$WORKDIR" && git status --short
+TIMEOUT=100; timeout "$TIMEOUT" pytest -q
+PORT=8000; echo "listening on :$PORT"
+VERSION=0.9.1; echo "Building $VERSION"
+for i in $(seq 1 2); do echo "run $i"; pytest -q -x || break; done
+COUNT=10; git log --oneline -n $COUNT
+FILE=package.json; jq .version "$FILE"
+VERSION=2024.11; tar -czf dist/app-$VERSION.tar.gz src
+i=0; while [ $i -lt 5 ]; do echo $i; i=$((i+1)); done
+OUTFILE=/tmp/api.log; pytest -q > "$OUTFILE" 2>&1; tail -n 5 "$OUTFILE"
+export SERVICE_URL=http://localhost:9000; curl -s "$SERVICE_URL/version"
+for i in $(seq 1 5); do echo "run $i"; pytest -q -x || break; done
+CONFIG_DIR=./config/test; ls "$CONFIG_DIR"
+SRC_DIR=scripts; grep -rn TODO "$SRC_DIR" | head -n 20
+CONFIG_DIR=./config/dev; ls "$CONFIG_DIR"
+for f in docs/*.py; do python -m py_compile "$f"; done
+cd "$(git rev-parse --show-toplevel)/dist" && pwd
+export COMPOSE_PROJECT_NAME=db-ci; docker compose config -q
+FILES=$(git diff --name-only origin/main); echo "$FILES"
+SRC_DIR=tests; grep -rn TODO "$SRC_DIR" | head -n 20
+export PORT=8000; npm start
+export MAX_RETRIES=5; python scripts/fetch_fixtures.py
+export LC_ALL=C.UTF-8; sort data/names.txt | head
+DIR=build; ls -la "$DIR"
+VERSION=2.0.0; echo "Building $VERSION"
+TAG=${TAG:-latest}; docker run --rm registry.example.com/db:$TAG --version
+BRANCH=$(git branch --show-current); echo "on $BRANCH, base fix/y"
+NODE=node; $NODE --version
+JOBS=${JOBS:-8}; make -j"$JOBS" build
+VERSION=1.2; echo "Building $VERSION"
+SERVICE=cache; docker compose ps "$SERVICE"
+N=3; pytest -n $N -q
+REPORT=reports/lint.xml; pytest --junitxml=$REPORT -q
+export APP_VERSION=2024.11 && python -m build
+VERSION=1.2.3 && docker tag app:$VERSION registry.example.com/app:$VERSION
+CONFIG_DIR=./config/staging; ls "$CONFIG_DIR"
+BASE=$(pwd); cd "$BASE/build" && ls
+for svc in cache cache-canary; do docker build -t "$svc:ci" -f "docker/$svc.Dockerfile" .; done
+export PYTHONDONTWRITEBYTECODE=1; pytest -q
+export LOG_LEVEL=${LOG_LEVEL:-info}; python app.py --env dev
+echo "${USER:-ci}"
+URL=https://example.com/health; curl -sfI "$URL"
+for url in http://localhost:8000/health http://localhost:8000/ready; do curl -sf "$url"; done
+PORT=${PORT:-8080}; python -m http.server $PORT --bind 127.0.0.1 &
+for i in {1..2}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+N=2; pytest -n $N -q
+export npm_config_cache=$PWD/.npm-cache; npm ci
+export LOG_LEVEL=${LOG_LEVEL:-info}; python app.py --env ci
+ENV=test; python manage.py check --settings=app.settings.$ENV
+WORKERS=10; python -m pytest -n $WORKERS --dist loadfile
+for i in {1..3}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+i=0; while [ $i -lt 3 ]; do echo $i; i=$((i+1)); done
+for f in dist/*.py; do python -m py_compile "$f"; done
+OUTFILE=/tmp/smoke.log; pytest -q > "$OUTFILE" 2>&1; tail -n 5 "$OUTFILE"
+for f in build/*.md; do echo "$f"; wc -l "$f"; done
+JOBS=${JOBS:-10}; make -j"$JOBS" build
+VERSION=1.0.0-beta; tar -czf dist/app-$VERSION.tar.gz src
+ENVIRONMENT=${ENVIRONMENT:-ci}; echo "Running in $ENVIRONMENT"
+VERSION=1.2.3; tar -czf dist/app-$VERSION.tar.gz src
+ENVIRONMENT=${ENVIRONMENT:-qa}; echo "Running in $ENVIRONMENT"
+echo "cwd is $PWD"
+echo "${CI_COMMIT_SHA:-unknown}"
+TARGET=dev; make deploy-check TARGET=$TARGET
+TARGET=ci; make deploy-check TARGET=$TARGET
+CONFIG=config/qa.yaml; python -c "import yaml,sys; yaml.safe_load(open('$CONFIG'))"
+TARGET=test; make deploy-check TARGET=$TARGET
+export COMPOSE_PROJECT_NAME=cache-ci; docker compose config -q
+VERSION=2024.11; echo "Building $VERSION"
+BASE_BRANCH=${BASE_BRANCH:-main}; git merge-base HEAD "origin/$BASE_BRANCH"
+VERSION=1.2.3; git tag -l "v$VERSION*"
+P=${REPO_ROOT:-.}/docs; test -d "$P" && echo exists
+export APP_ENV=staging; pytest -q
+P=${REPO_ROOT:-.}/dist; test -d "$P" && echo exists
+BRANCH=feature/x; git fetch origin "$BRANCH"
+DEFAULT=${DEFAULT:-fallback}; echo $DEFAULT
+VERSION=3.4.5-rc1; npm version $VERSION --no-git-tag-version
+export APP_ENV=test; pytest -q
+JOBS=${JOBS:-3}; make -j"$JOBS" build
+P=${REPO_ROOT:-.}/scripts; test -d "$P" && echo exists
+PORT=8000; curl -s http://localhost:$PORT/health
+BRANCH=main; git fetch origin "$BRANCH"
+export COVERAGE_FILE=.coverage.smoke; coverage run -m pytest -m smoke
+TAG=${TAG:-latest}; docker run --rm registry.example.com/api:$TAG --version
+VERSION=3.4.5-rc1; git tag -l "v$VERSION*"
+cd "$(git rev-parse --show-toplevel)/src" && pwd
+N=5; pytest -n $N -q
+SERVICE=db; docker compose logs --tail=100 "$SERVICE"
+OUT=build/build; mkdir -p "$OUT" && echo ok
+for f in $(git diff --name-only origin/main); do echo "changed: $f"; done
+DB_URL=${DB_URL:-sqlite:///test.db}; python -c "print('$DB_URL')"
+VERSION=3.4.5-rc1; tar -czf dist/app-$VERSION.tar.gz src
+export MAX_RETRIES=8; python scripts/fetch_fixtures.py
+export APP_ENV=qa; pytest -q
+BRANCH=release/1.4; git fetch origin "$BRANCH"
+REPORT=reports/types.xml; pytest --junitxml=$REPORT -q
+VER=1.0.0-beta; sed -n "1,5p" CHANGELOG.md | grep "$VER"
+VERSION=1.2 && docker tag app:$VERSION registry.example.com/app:$VERSION
+for svc in worker worker-canary; do docker build -t "$svc:ci" -f "docker/$svc.Dockerfile" .; done
+VERSION=1.2.3; docker build -t app:$VERSION .
+SRC_DIR=src; grep -rn TODO "$SRC_DIR" | head -n 20
+for f in tests/*.py; do python -m py_compile "$f"; done
+echo "$PATH" | tr ':' '\n' | head -n 5
+for i in {1..4}; do curl -sf http://localhost:8000/health && break; sleep 1; done
+export MAX_RETRIES=10; python scripts/fetch_fixtures.py
+PORT=5000; echo "listening on :$PORT"
+SERVICE=api; docker compose logs --tail=100 "$SERVICE"
+P=${REPO_ROOT:-.}/config; test -d "$P" && echo exists
+export COVERAGE_FILE=.coverage.unit; coverage run -m pytest -m unit
+BRANCH=$(git branch --show-current); echo "on $BRANCH, base develop"
+VER=2024.11; sed -n "1,5p" CHANGELOG.md | grep "$VER"
+for i in $(seq 1 8); do echo "run $i"; pytest -q -x || break; done
+ENV=qa; python manage.py check --settings=app.settings.$ENV
+PKG=requests; pip show "$PKG"
+SRC_DIR=build; grep -rn TODO "$SRC_DIR" | head -n 20
+export PYTEST_ADDOPTS="--maxfail=2 -q"; pytest
+VERSION=2.0.0; git tag -l "v$VERSION*"
+BRANCH=$(git branch --show-current); echo "on $BRANCH, base main"
+VERSION=2024.11; npm version $VERSION --no-git-tag-version
+SRC_DIR=dist; grep -rn TODO "$SRC_DIR" | head -n 20
+IMAGE=registry.example.com/cache; TAG=$(git rev-parse --short HEAD); docker build -t "$IMAGE:$TAG" .
+STAMP=$(date -u +%Y%m%d); echo "release-$STAMP"
+export NODE_ENV=ci; npm run build
+BASE=$(pwd); cd "$BASE/src" && ls
+SUITE=smoke; pytest -m $SUITE -q
+PORT=${PORT:-8000}; python -m http.server $PORT --bind 127.0.0.1 &
+BASE=$(pwd); cd "$BASE/config" && ls
+DIR=docs; find "$DIR" -name '*.py' | wc -l
+WORKERS=4; python -m pytest -n $WORKERS --dist loadfile
+BRANCH=$(git branch --show-current); echo "on $BRANCH, base feature/x"
+COUNT=16; git log --oneline -n $COUNT
+COUNT=5; git log --oneline -n $COUNT
+PKG=lodash; npm ls "$PKG"
+COUNT=2; git log --oneline -n $COUNT
+VERSION=1.2.3; echo "Building $VERSION"
+SERVICE=web; docker compose logs --tail=100 "$SERVICE"
+export BASE_URL=https://staging.example.com; npx playwright test --reporter=line
+BASE=$(pwd); cd "$BASE/reports" && ls
+export PYTEST_ADDOPTS="--maxfail=4 -q"; pytest
+export PYTEST_ADDOPTS="--maxfail=16 -q"; pytest
+DIR=config; find "$DIR" -name '*.py' | wc -l
+ARTIFACT_DIR=artifacts/lint; mkdir -p "$ARTIFACT_DIR" && cp reports/lint.xml "$ARTIFACT_DIR/"
+for i in $(seq 1 16); do echo "run $i"; pytest -q -x || break; done
+i=0; while [ $i -lt 4 ]; do echo $i; i=$((i+1)); done
+export CI=true; npm test
+for f in config/*.md; do echo "$f"; wc -l "$f"; done
+BASE_BRANCH=${BASE_BRANCH:-feature/x}; git merge-base HEAD "origin/$BASE_BRANCH"
+IMAGE=registry.example.com/web; TAG=$(git rev-parse --short HEAD); docker build -t "$IMAGE:$TAG" .
+export APP_VERSION=1.2 && python -m build
+export COVERAGE_FILE=.coverage.api; coverage run -m pytest -m api
+P=${REPO_ROOT:-.}/src; test -d "$P" && echo exists
+PORT=${PORT:-9090}; python -m http.server $PORT --bind 127.0.0.1 &
+TAG=${TAG:-latest}; docker run --rm registry.example.com/worker:$TAG --version
+for i in $(seq 1 4); do echo "run $i"; pytest -q -x || break; done
+OUTFILE=/tmp/types.log; pytest -q > "$OUTFILE" 2>&1; tail -n 5 "$OUTFILE"
+MSG="fix: handle empty input"; git commit -m "$MSG"
+VERSION=2024.11; docker build -t app:$VERSION .
+VERSION=1.2; git tag -l "v$VERSION*"
+WORKDIR=/workspace/dist; cd "$WORKDIR" && git status --short
+VERSION=0.9.1; git tag -l "v$VERSION*"
+i=0; while [ $i -lt 10 ]; do echo $i; i=$((i+1)); done
+export CARGO_TERM_COLOR=never; cargo test
+P=${REPO_ROOT:-.}/reports; test -d "$P" && echo exists
+WORKDIR=/workspace/config; cd "$WORKDIR" && git status --short
+BASE=$(pwd); cd "$BASE/scripts" && ls
+WORKERS=3; python -m pytest -n $WORKERS --dist loadfile
+ENV=staging; python manage.py check --settings=app.settings.$ENV
