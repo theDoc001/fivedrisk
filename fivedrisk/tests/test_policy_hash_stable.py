@@ -19,13 +19,13 @@ VALUE_MATCH_POLICY = (
 
 
 def test_the_default_policy_hash_is_unchanged():
-    assert Policy().content_hash() == "dc29ff85871a5ddb"
+    assert Policy().content_hash() == "796afd87ade1be6e"
 
 
 def test_a_value_match_policy_hash_is_unchanged(tmp_path):
     path = tmp_path / "p.yaml"
     path.write_text(VALUE_MATCH_POLICY)
-    assert load_policy(str(path)).content_hash() == "302d2e748e03ad2b"
+    assert load_policy(str(path)).content_hash() == "ae0ff543a7c7d4f0"
 
 
 def test_a_field_set_away_from_its_default_does_change_the_hash(tmp_path):

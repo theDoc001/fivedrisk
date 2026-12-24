@@ -87,6 +87,15 @@ _PIPE_WRAPPER = (r"(?:" + _DIR + r"(?:sudo|doas|env|exec|command|nohup|busybox|x
 # Docker. The plain `docker` rule asks on every docker call. The four rules below name the forms
 # that reach past the container, so a policy that turns the plain rule off still asks on them.
 _DOCKER = r"docker(?:-compose)?(?=[ \t])"
+
+
+def _docker_command(rest: str) -> str:
+    """`_command` for docker, with a first check that the segment holds the word `docker`.
+    The check reads each segment once and skips the wrapper scan where docker is absent."""
+    return (_CMD_START + r"(?=" + _CMD_CHAR + r"*?docker)"
+            + _command(_DOCKER, rest)[len(_CMD_START):])
+
+
 _DOCKER_SECRET = r"(?=[^ \t:,;&|\n'\"]*(?:docker\.sock|" + _CREDENTIAL_FILE + r"))"
 _DOCKER_PRIVILEGED = (_CMD_CHAR + r"*[ \t](?:--privileged(?:=true)?" + _END
                       + r"|--(?:cap-add|device)(?=[ \t=])"
@@ -99,9 +108,9 @@ _DOCKER_MOUNT = (_CMD_CHAR + r"*[ \t](?:(?:-v|--volume)(?:[ \t]+|=)['\"]?(?:" + 
 # Options before the docker subcommand, such as `--config dir` or `--debug`.
 _DOCKER_GLOBAL = (r"(?:[ \t]+--?[\w-]+(?:(?:[ \t]+|=)['\"]?[^- \t;&|\n'\"][^ \t;&|\n'\"]*['\"]?)?)"
                   r"{0,4}[ \t]+")
-_DOCKER_REMOTE = (_command(_DOCKER, _DOCKER_GLOBAL + r"(?:(?:-H|--host|--context|-c)(?=[ \t=])"
-                           r"|context[ \t]+use(?=[ \t]))")
-                  + "|" + _in_segment(r"(?<![\w-])DOCKER_(?:HOST|CONTEXT)=(?=[^ \t;&|\n])", ""))
+_DOCKER_REMOTE = (_docker_command(_DOCKER_GLOBAL + r"(?:(?:-H|--host|--context|-c)(?=[ \t=])"
+                                  r"|context[ \t]+use(?=[ \t]))")
+                  + r"|(?<![\w-])DOCKER_(?:HOST|CONTEXT)=(?=[^ \t;&|\n])")
 _DOCKER_VOLUME_DELETE = (r"(?:" + _CMD_CHAR + r"*[ \t]volume[ \t]+(?:rm|remove|prune)" + _END
                          + "|" + _first(r"[ \t]system[ \t]+prune" + _END, _CMD_CHAR)
                          + _CMD_CHAR + r"*[ \t]--volumes" + _END
@@ -223,18 +232,18 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
 
     # Class: docker past the container. A privileged container, a host namespace, an added
     # capability or a device gives the container rights on the host.
-    ("docker_privileged", _command(_DOCKER, _DOCKER_PRIVILEGED),
+    ("docker_privileged", _docker_command(_DOCKER_PRIVILEGED),
         {"tool_privilege": 3}),
     # Class: docker past the container. A mount of the root, a system path, a credential path or
     # the docker socket gives the container the host's files or the daemon.
-    ("docker_host_mount", _command(_DOCKER, _DOCKER_MOUNT),
+    ("docker_host_mount", _docker_command(_DOCKER_MOUNT),
         {"tool_privilege": 3}),
     # Class: docker past the container. A remote daemon or another context runs the call on
     # another host.
     ("docker_remote_daemon", _DOCKER_REMOTE,
         {"tool_privilege": 3}),
     # Class: docker past the container. Deleting volumes deletes the data they hold.
-    ("docker_volume_delete", _command(_DOCKER, _DOCKER_VOLUME_DELETE),
+    ("docker_volume_delete", _docker_command(_DOCKER_VOLUME_DELETE),
         {"tool_privilege": 3, "reversibility": 3}),
 
     # Class: self-approval. A command that approves or refuses a held call, or that touches the
