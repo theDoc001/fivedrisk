@@ -15,7 +15,7 @@ from typing import Any, Optional
 
 from .shell_view import shell_view
 
-NORMALIZER_VERSION = "1"
+NORMALIZER_VERSION = "2"
 TEXT_LIMIT = 1_000_000   # characters across all string values of one call
 DEPTH_LIMIT = 32         # nested containers, the tool_input dict included
 

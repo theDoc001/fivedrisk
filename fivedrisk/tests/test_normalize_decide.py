@@ -173,7 +173,7 @@ def test_row_records_the_normalization(tmp_path, surface):
     record = json.loads(row["input_normalization"])
     assert record["raised"] == "shell"
     assert record["findings"] == ["shell_quote_in_word"]
-    assert record["version"] == "1" and record["unicode"]
+    assert record["version"] == "2" and record["unicode"]
     assert "[normalized view: shell; findings: shell_quote_in_word]" in row["rationale"]
     assert row["tool_input_hash"] == _raw_hash("Bash", {"command": "r''m -rf /"})
 
@@ -187,7 +187,7 @@ def test_row_on_an_unchanged_call_records_no_raise(tmp_path):
     row = run_to_verdict(tmp_path, "ls -la", Policy())
     assert json.loads(row["input_normalization"]) == {
         "findings": [], "raised": None, "unicode": json.loads(row["input_normalization"])[
-            "unicode"], "version": "1"}
+            "unicode"], "version": "2"}
 
 
 def test_look_alike_is_a_finding_and_held_under_ask(tmp_path):

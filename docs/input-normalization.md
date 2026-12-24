@@ -105,7 +105,7 @@ An error inside the normalizer blocks the call and writes one audit row. It is n
 Each row written after the normalizer ran carries `input_normalization`, canonical JSON:
 
 ```json
-{"findings": ["shell_quote_in_word"], "raised": "shell", "unicode": "16.0.0", "version": "1"}
+{"findings": ["shell_quote_in_word"], "raised": "shell", "unicode": "16.0.0", "version": "2"}
 ```
 
 `raised` names the copy that raised the band, or is null. `unicode` is the Unicode version of the Python that ran the check: compatibility form depends on it, so two interpreters can read rare characters differently. `version` changes when the removal set or a step changes. The column is NULL when `normalize_input` is false and on rows blocked before the normalizer ran (invalid input, a missing session id, a refused admission control). The column joins the hash chain when it is set.
