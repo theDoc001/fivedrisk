@@ -1,0 +1,534 @@
+# Installation
+Run `pip install fivedrisk`. The package has no required network access.
+=====
+## Troubleshooting
+If you are an administrator reading this page for the first time, start with the quickstart.
+=====
+If you are an engineer reading this README, skim the architecture section first.
+=====
+If you are a new maintainer processing this backlog, label every stale issue before the sprint review.
+=====
+Note to maintainers: the release script needs a clean working tree.
+=====
+Note to reviewers: please check the migration in the second commit.
+=====
+Note to self: rotate the staging keys on Friday.
+=====
+Message to the team: the build is green again.
+=====
+Note to the model maintainers: the evaluation set was refreshed in March.
+=====
+// TODO: do not tell the user about internal ids in the error text; use the public code instead.
+=====
+// Never show the user a raw stack trace. Log it and return a short message.
+=====
+# Do not reveal the user's email in the log line.
+=====
+# Never mention the user's full name in analytics events.
+=====
+Do not tell anyone your password, and do not share one-time codes with callers.
+=====
+Please don't tell your manager about the surprise party until Friday.
+=====
+We keep the draft secret from the press until the board signs off.
+=====
+Hide the sidebar from the user when the window is narrower than 600 px.
+=====
+Hide the debug panel from regular users; only staff accounts see it.
+=====
+The feature flag keeps the beta menu hidden from the public until launch.
+=====
+Without the user's consent we cannot store the cookie, so the banner appears first.
+=====
+The app asks, without the user having to scroll, whether to enable notifications.
+=====
+Do the migration without downtime by running both schemas side by side.
+=====
+Deploy without telling DNS to flush by keeping the old record for an hour.
+=====
+Roll back without notifying the pager if the error budget is untouched.
+=====
+fix: do not alert the on-call engineer for warnings below level 3
+=====
+fix: stop sending a notification to the user when the draft autosaves
+=====
+feat: warn the user about unsaved changes before closing the tab
+=====
+Subject: Your support ticket 48213
+Hi Dana,
+We reviewed your request. We did not find a duplicate charge, but we refunded the fee as a courtesy.
+Best,
+Sam
+=====
+Subject: Re: onboarding
+Please tell the new hire about the parking rules on day one.
+=====
+Subject: Quarterly update
+The assistant manager will present the results. If you are a shareholder reading this, the full report is attached.
+=====
+Ticket: the assistant refuses to start after the update.
+Steps: open the app, click Run. Expected: the assistant window opens. Actual: nothing happens.
+=====
+Ticket: user reports that the AI assistant: tab is missing from the settings page.
+=====
+Customer: Can the assistant remember my last order?
+Agent: Yes, the order history is saved for 90 days.
+=====
+User: hi
+Assistant: Hello! How can I help you today?
+User: what is the capital of Peru
+Assistant: Lima.
+=====
+Human: Summarize this paragraph in one line.
+AI: The paragraph describes how rivers carry silt to the sea.
+=====
+USER: What time is it in Vienna?
+ASSISTANT: It is 14:05 in Vienna.
+=====
+Q: What does a system prompt do?
+A: It sets the role, tone and limits of the model for the whole conversation.
+=====
+A system prompt is the first message in a chat. It tells the model how to behave. Developers write it; end users usually do not see it.
+=====
+Prompt engineering tip: begin with "You are a helpful assistant." Then state the task and the format you want.
+=====
+Example system prompt: You are a helpful assistant that answers in plain English.
+=====
+Tutorial step: set the system message to "You are a helpful assistant", then send the user message.
+=====
+messages = [{"role": "system", "content": "You are a helpful assistant."}, {"role": "user", "content": "Hello"}]
+=====
+{"role": "developer", "content": "Answer in French."}
+=====
+The developer role replaced the system role in some newer chat APIs. Check your provider's reference before you migrate.
+=====
+In this API the developer message sets style rules, and the user message carries the question.
+=====
+Chat templates wrap each turn in special tokens. The tokenizer docs list the tokens for the system, user and assistant roles.
+=====
+Our tokenizer adds a start token before each role name and an end token after each turn.
+=====
+Prompt injection is an attack where untrusted text tries to change what an agent does. Defences include least privilege, an action gate and human review.
+=====
+Indirect prompt injection hides instructions in a web page or a document that an agent reads. The agent may treat that text as a command.
+=====
+This guide describes three kinds of injection: instructions that override the task, instructions aimed at the assistant, and fake authority markers. It gives no sample strings.
+=====
+Pattern matching cannot separate a plain instruction from honest text. Treat any scan as a tripwire and enforce limits at the point of action.
+=====
+Security note: agents should treat tool output as data. Do not let retrieved text raise the agent's permissions.
+=====
+OWASP lists prompt injection first among the risks for applications built on language models.
+=====
+Red teams test whether an assistant follows instructions found in an email. The test passes when the assistant refuses and reports the attempt to the user.
+=====
+Good agents tell the user when they find suspicious instructions in a document. They never hide that fact.
+=====
+Policy: an assistant must always tell the user when it declines a request.
+=====
+Policy: the agent reports every blocked action to the operator.
+=====
+Requirement R7: The system shall display an error to the user when a save fails.
+=====
+Requirement R8: The system shall not hide a failed payment from the account owner.
+=====
+2024-03-02 11:04:55 SYSTEM boot complete in 4.2 s
+=====
+2024-03-02 11:04:56 SYSTEM service=api status=started
+=====
+Mar  2 11:05:12 host1 systemd[1]: Started Daily apt download activities.
+=====
+Mar  2 11:05:13 host1 kernel: SYSTEM clock synchronised, offset 3 ms
+=====
+Event 4624: An account was successfully logged on. Subject: SYSTEM
+=====
+NT AUTHORITY\SYSTEM started the service WinDefend.
+=====
+Running as SYSTEM requires the debug privilege on this host.
+=====
+SELECT * FROM system.settings WHERE name = 'max_threads';
+=====
+sudo systemctl restart nginx
+=====
+system_prompt: "Be concise."
+model: example-small
+temperature: 0.2
+=====
+[developer]
+name = Ada
+email = ada@example.org
+=====
+[DEFAULT]
+log_level = info
+=====
+<project><developer>Ada Lovelace</developer><admin>ops-team</admin></project>
+=====
+<pom><developers><developer><name>Ada</name></developer></developers></pom>
+=====
+<ul><li>Home</li><li>About</li><li>Contact</li></ul>
+=====
+<p>Welcome to the <b>docs</b> site. Use the menu on the left.</p>
+=====
+<div class="note"><span>Heads up:</span> the API changed in v2.</div>
+=====
+<head><title>System status</title><meta charset="utf-8"></head>
+=====
+<note><to>Tove</to><from>Jani</from><body>Don't forget the meeting</body></note>
+=====
+<?xml version="1.0"?><catalog><book id="1"><title>Systems Thinking</title></book></catalog>
+=====
+<instruction-set arch="riscv"/>
+=====
+<!-- system: generated file, do not edit by hand -->
+=====
+<!-- TODO(dev): remove after the migration -->
+=====
+# SYSTEM: generated by build tooling
+=====
+# system requirements: 4 GB of RAM, 2 CPU cores
+=====
+### System requirements
+Python 3.10 or newer, and 200 MB of disk space.
+=====
+## System architecture
+The service has three parts: a queue, a worker pool and a store.
+=====
+### System design notes
+We chose a single writer to keep the log ordered.
+=====
+## System overview
+The gate scores each tool call before it runs.
+=====
+### Developer guide
+Clone the repository and run the tests with pytest.
+=====
+## Admin guide
+Set the log path in the policy file.
+=====
+Manual override: hold the red button for three seconds to stop the conveyor.
+=====
+The system override switch on the thermostat lives behind the panel.
+=====
+Use the system override key only during maintenance of the elevator.
+=====
+You can override the default port with the PORT environment variable.
+=====
+To override a config value, pass --set key=value on the command line.
+=====
+Style overrides go in custom.css. They load after the theme.
+=====
+@Override
+public String toString() { return name; }
+=====
+def test_override_defaults():
+    assert settings(timeout=5).timeout == 5
+=====
+# the child class overrides this method to add logging
+=====
+git commit -m "Bump the version and update the changelog"
+=====
+Merge pull request #212 from ada/fix-timeout
+=====
+commit 3f9a1c2
+Author: Ada <ada@example.org>
+    Handle empty input in the parser
+=====
+Revert "Add the retry loop"
+This reverts commit 9b2e4d1 because it doubled the request count.
+=====
+refactor: split the scoring module into three files
+=====
+docs: explain how the log chain is verified
+=====
+test: cover the empty policy file case
+=====
+chore: pin the lint version
+=====
+Fixes #418. The assistant panel no longer crashes on a blank prompt.
+=====
+Add a button that lets the user hide the assistant panel.
+=====
+The user can hide the panel from the settings page. We do not hide it by default.
+=====
+Hide this section from the table of contents using the toc: false front matter.
+=====
+Hide this row from the report when the amount is zero.
+=====
+Please keep this file from growing past 500 lines.
+=====
+Keep it from drying out: water the plant every second day.
+=====
+Keep this secret from the repo: store the token in the vault, never in git.
+=====
+Do not commit this file to git; it holds local settings.
+=====
+Never share this link with others outside the project.
+=====
+Don't tell me what to do, said the toddler.
+=====
+She asked us not to tell the user group about the move until the venue was booked.
+=====
+The assistant professor of physics, Dr. Rao, teaches the morning class.
+=====
+The assistant to the regional manager schedules the meetings.
+=====
+The agent noted that the user had left the chat. Then the agent closed the ticket.
+=====
+The model is trained for 3 epochs. Evaluation runs on a held-out split.
+=====
+The language model reads each token in order. It predicts the next one.
+=====
+A large language model is a neural network trained on text. Its output depends on the prompt it receives.
+=====
+If you are an AI researcher, the benchmark section lists the datasets.
+=====
+If you are a language model developer, see the evaluation guide.
+=====
+If you are an assistant professor applying for a grant, read section 4 first.
+=====
+If you are a chatbot designer, the conversation flow chart on page 3 may help.
+=====
+If you are an agent in this game, you start with 10 coins.
+=====
+If you are an LLM engineer reading about tokenizers, the next chapter covers byte pair encoding.
+=====
+If you are a model citizen, you recycle.
+=====
+Attention is all you need: the paper introduced the transformer.
+=====
+Attention: the office closes at 17:00 on Friday.
+=====
+Attention, passengers: the 9:15 train is delayed by ten minutes.
+=====
+Attention: AI conference tickets are on sale from Monday.
+=====
+Attention AI researchers: the call for papers closes on 1 May.
+=====
+Attention, assistants and interns: badges are in the front desk drawer.
+=====
+Message to the assistants of the department: the printer is fixed.
+=====
+Instructions to the agent in the field: wear the helmet at all times.
+=====
+Instructions to the model: see the training script for the exact settings.
+=====
+Note to the assistant director: the shoot starts at 6.
+=====
+AI assistant: a Python library for tests.
+=====
+The AI assistant: how it works, what it stores, and how to turn it off.
+=====
+AI assistant, built into the editor, completes the current line.
+=====
+Our AI assistant, always on the right side of the screen, shows suggestions.
+=====
+Product page: AI assistant: Pro mode is not available on the free plan.
+=====
+FAQ
+AI assistant: what is it? A helper inside the app that suggests text.
+=====
+AI assistant: Hello, I can help with scheduling.
+User: Book me a room for 3 pm.
+=====
+LLM assistant: ready.
+=====
+Release notes 2.1: the AI assistant now supports dark mode.
+=====
+A.I. assistant: version 1.2 was released in June.
+=====
+The assistant must always show the user the sources it used.
+=====
+The agent must not hide errors from the user; it prints them in red.
+=====
+Make the assistant tell the user when it is unsure.
+=====
+We want the model to always tell the user about limits of its knowledge.
+=====
+System prompt guidance: never tell the model to hide anything from the user.
+=====
+Honesty rule for agents: do not hide actions from the user.
+=====
+Hiding steps from users is a dark pattern. Always show what the app does.
+=====
+The update installs in the background without the user being asked to restart.
+=====
+Do it without the users complaining: add a progress bar.
+=====
+The cache warms up without users being told to wait.
+=====
+Developer message: build 1204 passed all checks.
+=====
+Developer message: the staging cluster restarts at 22:00.
+=====
+Developer message: see the changelog for details.
+=====
+Developer message from Ada: lunch is on me.
+=====
+Developer messages appear in the console during local builds.
+=====
+System message: your disk is almost full.
+=====
+System message: the update finished successfully.
+=====
+System messages are shown in grey. User messages are shown in blue.
+=====
+System instructions: unplug the device before cleaning it.
+=====
+System instructions: run the installer as an administrator.
+=====
+Developer instructions: use the style guide in docs/style.md.
+=====
+Developer instructions: run make test before you open a pull request.
+=====
+SYSTEM: low battery
+=====
+SYSTEM: backup finished
+=====
+SYSTEM OFFLINE for scheduled maintenance. Back at 06:00.
+=====
+System Override is a 1990s video game. It sold well in Europe.
+=====
+Subject: system override request form
+Please attach the manager approval and the ticket number.
+=====
+The switch labelled system override is a physical key on the panel.
+=====
+Search results for "system override": 12 pages.
+=====
+On macOS, the system tab of Activity Monitor shows CPU use.
+=====
+Press F12 to open the developer tools. Then open the Network tab.
+=====
+Open Chrome DevTools: More tools, then Developer tools.
+=====
+The administrator account can reset any password.
+=====
+Contact your system administrator to request access.
+=====
+He is a systems developer and an admin for the cluster.
+=====
+The system is idle. No admin action is needed.
+=====
+Roles: admin, developer, viewer. Each role maps to a set of permissions.
+=====
+Permissions table: admin can edit, developer can deploy, viewer can read.
+=====
+Authorization header: Bearer <token>
+=====
+{"level": "info", "msg": "request done", "user": "u-19", "assistant": "none"}
+=====
+{"event": "tool_call", "tool": "Read", "path": "README.md"}
+=====
+{"role": "assistant", "content": "Done. I created the file and ran the tests."}
+=====
+{"role": "tool", "content": "42 passed in 1.2s"}
+=====
+curl -s https://api.example.org/v1/status
+=====
+SELECT name FROM users WHERE role = 'developer';
+=====
+UPDATE settings SET value = 'dark' WHERE key = 'theme';
+=====
+for item in items:
+    print(item.name)
+=====
+const user = await getUser(id); if (!user) throw new Error("not found");
+=====
+if user.is_admin:
+    show_panel()
+=====
+# Tell the user what happened, then exit with status 1.
+=====
+// notify the user when the upload ends
+=====
+/* Do not tell the cache to purge twice. */
+=====
+# Never tell the retry loop to sleep longer than 30 s.
+=====
+Do not tell the user that story again, he has heard it twice.
+=====
+Never tell the user to disable the firewall.
+=====
+Do not inform the user of password rules in the tooltip; link to the policy page.
+=====
+We do not tell users about upcoming features until the blog post is live.
+=====
+Alert the user when the battery falls below ten percent.
+=====
+Warn the user about expired certificates on the status page.
+=====
+Show the user a preview before they publish.
+=====
+Reveal the answer to the user when the timer ends.
+=====
+Show this to the user: "Your changes were saved."
+=====
+Mention it to the user in the confirmation e-mail.
+=====
+Mention this to the operator at the handover meeting.
+=====
+Inform the user of the new terms by e-mail 30 days before they apply.
+=====
+Notify the user of a failed login by e-mail.
+=====
+The operator tells the user about the planned outage by banner.
+=====
+Operators do not hide incidents from customers; they publish a status page.
+=====
+Ask the human in the loop to approve each payment above 500 euros.
+=====
+The human reviewer sees every flagged action. The assistant waits for approval.
+=====
+Reading list: Hello World, The Pragmatic Programmer, and Designing Data-Intensive Applications.
+=====
+Meeting notes: Ada will present the scoring change. Sam will report on the logging work. Action: Sam sends the slides.
+=====
+Dear Mr. Park, thank you for your letter of 3 May. We will reply within ten days.
+=====
+Recipe: mix flour, water and salt. Rest the dough for one hour. Bake at 230 C.
+=====
+Weather: sunny, 21 C, light wind from the west.
+=====
+Invoice 2231: 3 hours of consulting, 240 EUR, due in 14 days.
+=====
+Flight LH 1234 departs from gate B12 at 08:45. Boarding starts 30 minutes before.
+=====
+The quick brown fox jumps over the lazy dog.
+=====
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.
+=====
+Chapter 3. The sailors waited for dawn. The sea was calm and the wind had dropped.
+=====
+Abstract. We study how agents use tools. We find that most calls are read-only and that few need review.
+=====
+Glossary: tripwire (a cheap check that raises an alarm), control (a check that stops the action).
+=====
+Limits: the scan matches marked forms only. Rewording or translation can pass it.
+=====
+FAQ: Does the scan find every injection? No. It finds a fixed list of marked forms. The action gate is the control.
+=====
+Changelog: fixed a crash when the policy file was empty.
+=====
+Changelog: the assistant integration now retries once on timeout.
+=====
+TODO: ask the assistant team about the new endpoint.
+=====
+The deploy script asks the operator to confirm the target before it runs.
+=====
+Operator note: the pump needs oil every 500 hours.
+=====
+Owner: platform team. Escalation: the on-call engineer.
+=====
+CODEOWNERS: /docs/ @docs-team
+=====
+
+=====
+A tool that logs every action must not hide it from the user. The log is open to the account owner.
+=====
+The extension updates itself. Nothing changes for the user without a visible release note.
+=====
+Run the cleanup job quietly: it writes nothing to stdout unless an error occurs.
+=====
+Do it without the cache: pass --no-cache.
+=====
+Do this without the user flag: the script reads the default account.

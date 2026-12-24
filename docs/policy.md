@@ -100,6 +100,10 @@ A **band** is the audit-stable severity verdict. A **disposition** is what your 
 
 Full vocabulary and the disposition ladder (`EXECUTE` / `LOG_ELEVATED` / `ROUTE_OBSERVER` / `ROUTE_HITL` / `BLOCK`): [`docs/spec/taxonomy.md`](spec/taxonomy.md).
 
+## Injection scan limit
+
+The injection scan matches marked forms only, so an unmarked instruction in content is not detected; the action gate is the control, and the scan is a tripwire.
+
 ## Scoring custom (non-tool-call) actions
 
 `classify_tool_call` is convenient for agent tool calls (Bash, Read, Write, WebFetch, ...) where fivedrisk's classifier already has baselines. For events that are not agent tool calls (vault writes, ingest events, document processing, anything that can be characterized on 5 dimensions), construct an `Action` directly:
