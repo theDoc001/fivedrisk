@@ -27,6 +27,8 @@ as warnings but do not interrupt the action pipeline. Disable by passing
 from __future__ import annotations
 
 import json
+import os
+import threading
 import uuid
 import warnings
 from dataclasses import dataclass
@@ -40,6 +42,19 @@ from typing import Any, Dict, Optional
 REASON_BUDGET_CAP_EXCEEDED = "BUDGET_CAP_EXCEEDED"
 REASON_BUDGET_RESERVATION_BLOCKED = "BUDGET_RESERVATION_BLOCKED"
 REASON_IDENTITY_REQUIRED_NOT_SUPPLIED = "IDENTITY_REQUIRED_NOT_SUPPLIED"
+
+
+EVENT_PATH_ENV = "FIVEDRISK_EVENT_PATH"
+
+_WRITE_LOCK = threading.Lock()
+
+
+def resolve_event_path(path: Optional[Any] = None) -> Optional[Path]:
+    """Return the explicit path, else the path in FIVEDRISK_EVENT_PATH, else None."""
+    if path is not None:
+        return Path(path)
+    env = os.environ.get(EVENT_PATH_ENV)
+    return Path(env) if env else None
 
 
 # ─── Event channel ──────────────────────────────────────────────
@@ -125,6 +140,71 @@ class NDJSONEventChannel:
         elif scored_action.action.acting_identity is not None:
             event["acting_identity"] = scored_action.action.acting_identity.to_dict()
         self._emit(event)
+
+    def emit_decision(
+        self,
+        *,
+        log_id: Optional[int] = None,
+        record_hash: Optional[str] = None,
+        source: Optional[str] = None,
+        stage: Optional[str] = None,
+        sentinel: Optional[str] = None,
+        band: Optional[str] = None,
+        config_hash: Optional[str] = None,
+        policy_preset: Optional[str] = None,
+        tool_name: Optional[str] = None,
+        session_id: Optional[str] = None,
+        call_id: Optional[str] = None,
+        rule_id: Optional[str] = None,
+        matched_rules: Optional[Any] = None,
+        approval_id: Optional[str] = None,
+        **scores: Any,
+    ) -> None:
+        """Write one risk_decision event for one decision row. Never raises.
+
+        Carries identifiers and scores only. It never holds tool input text.
+        Optional fields are written when given. Extra keyword arguments are
+        dimension scores (for example data_sensitivity, composite_score).
+        """
+        path = resolve_event_path(self.path)
+        if path is None:
+            return
+        event: Dict[str, Any] = {
+            "event_type": "risk_decision",
+            "log_id": log_id,
+            "record_hash": record_hash,
+            "source": source,
+            "stage": stage,
+            "sentinel": sentinel,
+            "band": None if band is None else str(band),
+            "config_hash": config_hash,
+            "policy_preset": policy_preset,
+            "tool_name": tool_name,
+            "session_id": session_id,
+            "call_id": call_id,
+        }
+        if rule_id is not None:
+            event["rule_id"] = rule_id
+        if matched_rules is not None:
+            event["matched_rules"] = matched_rules
+        if approval_id is not None:
+            event["approval_id"] = approval_id
+        for key, value in scores.items():
+            if value is not None:
+                event[key] = value
+        event["trace_id"] = str(uuid.uuid4())
+        event["timestamp"] = datetime.now(timezone.utc).isoformat()
+        try:
+            line = json.dumps(event, default=str) + "\n"
+            with _WRITE_LOCK:
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(line)
+        except Exception as exc:  # best effort: a failed write never changes a decision
+            warnings.warn(
+                f"NDJSONEventChannel could not write to {path}: {exc}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
     def emit_budget_intervention(
         self,
