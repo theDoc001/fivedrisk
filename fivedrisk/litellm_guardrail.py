@@ -15,9 +15,9 @@ Two inputs are scored:
   * ``input_type="request"`` with ``mcp_tool_name`` in ``request_data``: a call passing
     through LiteLLM's MCP gateway (modes ``pre_mcp_call`` and ``during_mcp_call``).
 
-VALIDATION STATUS: built against litellm 1.115.0 source and tested against an in-repo
-fake base class and constructed litellm objects. It is NOT validated against a live
-LiteLLM proxy. Latency of this path is not measured. It sees only what LiteLLM routes.
+VALIDATION STATUS: tested against an in-repo fake base class, constructed litellm
+objects and a live litellm 1.115.0 proxy (chat, streamed and not). Streamed chunks are
+held until the check passes. Latency is not measured. It sees only what LiteLLM routes.
 
 Importing this module never needs litellm. Creating the guardrail does.
 """
@@ -147,6 +147,10 @@ class FiveDRiskGuardrail(FiveDRiskGuardrailMixin, _Base):  # type: ignore[misc,v
     Extra ``litellm_params`` keys it reads: ``policy_path``, ``log_path``,
     ``allow_yellow`` (default true), ``session_id``.
     """
+
+    # LiteLLM streams chunks to the client before a custom guardrail's verdict unless
+    # this is true; then it withholds them until the check passes, so no tool call leaks.
+    streaming_buffer_until_moderated = True
 
     def __init__(self, *, policy_path: Optional[str] = None, log_path: Optional[str] = None,
                  allow_yellow: bool = True, session_id: Optional[str] = None, **kwargs: Any) -> None:

@@ -287,7 +287,7 @@ The Claude Code hooks are a separate install with their own settings. With `FIVE
 - **Replay.** `fivedrisk replay calls.jsonl --policy policy.yaml --against default` scores recorded calls, runs no tool, and lists each call with its band, rule id and reason.
   It counts the calls that go higher or lower under the second policy. See [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md).
 - **MCP server.** One advisory tool, `check_tool_call`, over stdio. It returns the verdict; it does not intercept, so the calling agent can ignore it. See [`docs/mcp.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/mcp.md).
-- **LiteLLM guardrail.** Refuses tool calls that a model returns, and MCP calls through the LiteLLM gateway, when the verdict is not to run. Not validated against a live proxy. See [`docs/litellm.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/litellm.md).
+- **LiteLLM guardrail.** Refuses tool calls that a model returns, and MCP calls through the LiteLLM gateway, when the verdict is not to run. Streamed responses are held until the check passes. Tested against a live litellm 1.115.0 proxy. See [`docs/litellm.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/litellm.md).
 - **Identity capture.** Agent identity and acting identity pass through to the log and the event stream as given. They are not verified. `identity_required: true` denies a `@gate` call with no identity. See [`docs/identity.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/identity.md).
 
 ## Regulatory and framework context

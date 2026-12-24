@@ -30,6 +30,7 @@ Added
 - An audit anchor: `DecisionLog.chain_head()`, `verify_chain(anchor=...)`, `fivedrisk log --head` and `fivedrisk log --verify [--anchor FILE]`. Store the anchor where the gate host cannot write. Rows are not signed. The check covers the fields the row hash covers, plus a count check on the anchor. Outcome and metadata fields are not hashed. See `docs/audit-trail.md`.
 - Three marked forms in the injection scan: concealment from the user, an instruction addressed to the assistant, and a claimed authority tag. Unmarked instructions are not detected. See `docs/policy.md`.
 - `docs/default-command-rules.md` lists what each default rule does not match, cloud storage deletes such as `aws s3 rm --recursive` among them.
+- `fivedrisk.agentgateway_guardrail`: a remote MCP guardrail for agentgateway 1.8.1 over gRPC, with approval ids, loopback only, extra `agentgateway`. See `docs/agentgateway.md`.
 
 Changed
 - The destination scan after `curl`, `wget`, `ssh`, `scp` and `rsync` reads a command once. A 100,000-character command such as `ssh ` repeated took tens of seconds; it finds the same hosts.
@@ -40,6 +41,10 @@ Changed
 - `Policy.content_hash()` checks leaf values first. The digest does not change.
 - A word in a command rule also ends at a redirect, so `git push -f>log` reads as `git push -f`. Any prefix of `--recursive`, such as `rm --rec`, counts. A line break after the pipe of a download piped to a shell counts.
 - A default rule is split out: `shell.git_force_with_lease` from `shell.git_force_push`. The default policy gives the same bands; such a call names the new rule id.
+- `docs/litellm.md` says what ran live and how to pin LiteLLM by hash.
+
+Fixed
+- LiteLLM guardrail: with `stream: true`, a refused tool call reached the client. Streamed chunks are now held until the check passes.
 
 Upgrade warnings
 - WARNING: raised bands under the default policy and every preset built on it. A command such as `rm -r build`, `git push -f origin main` or `iptables -F` asks or blocks where it scored GREEN. So does a command that a launcher, `eval`, `find -exec` or a here-string runs, such as `strace rm -fr /` or `sh <<< "rm -fr /"`. The presets `code_execution` and `human_approval_required` rise on the same commands.
