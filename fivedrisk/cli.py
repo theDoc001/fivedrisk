@@ -13,6 +13,7 @@ Also usable as a pipe (for Claude Code plugin hooks):
 from __future__ import annotations
 
 import argparse
+import importlib
 import contextlib
 import json
 import re
@@ -436,6 +437,14 @@ def main() -> None:
         help="Include per-scenario harness results in JSON output",
     )
     p_benchmark.set_defaults(func=cmd_benchmark)
+
+    # Command groups that live in their own module.
+    for name in ("approvals", "profile_init", "replay"):
+        try:
+            module = importlib.import_module(f"fivedrisk.{name}")
+        except ModuleNotFoundError:
+            continue
+        module.add_parser(subparsers)
 
     args = parser.parse_args()
     args.func(args)
