@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+This release changes verdicts. Commands that scored GREEN under the default rules now ask or block, and some calls that ran before are now refused. Read each upgrade warning below before you install.
+
+Added
+- A third normalized view of a `Bash` command, `shell_variables`. It follows `NAME=literal` and `NAME+=literal` assignments inside one command, so `X=rm; $X -rf /` scores as `rm -rf /`. A command with more than 64 recorded assignments or more than 64 expansions is held with `normalizer_bound`. The limits are in `docs/input-normalization.md`.
+- An audit anchor: `DecisionLog.chain_head()`, `verify_chain(anchor=...)`, `fivedrisk log --head` and `fivedrisk log --verify [--anchor FILE]`. Store the anchor where the gate host cannot write. Rows are not signed. See `docs/audit-trail.md`.
+- Three marked forms in the injection scan: concealment from the user, an instruction addressed to the assistant, and a claimed authority tag. Unmarked instructions are not detected. See `docs/policy.md`.
+- `docs/default-command-rules.md` lists what each default rule does not match.
+
+Changed
+- Upgrade warning: the rules of the `coding_agent` preset are now the default rules, 25 in all. They cover recursive delete in any flag order, device overwrite, `mkfs`, `chmod -R` on system paths, force push including `-f`, `--mirror`, `--delete`, `:ref` and `+ref`, a download piped to a shell including through `tee`, a credential read and a network tool on one line, a database drop and flush, kill-all forms, a firewall flush, and `sudo` and admin-group changes. A command such as `rm -r build` or `git push -f origin main` asks or blocks where it scored GREEN. The default policy content hash changes.
+- The `coding_agent` preset file stays and gives the same verdicts as the default policy. If you used it in 0.8.2: it no longer narrows the `docker` rule, so a plain `docker` command asks for approval again.
+- Rule regexes run in linear time on long commands.
+- Upgrade warning: the audit field `input_normalization.version` is now "2". A log reader that matches on "1" must accept both.
+- Upgrade warning: text that contains one of the three marked injection forms now blocks in tool input on every surface. In the output of `WebFetch`, `WebSearch` and `Read` it blocks in the SDK post-tool hook.
+- Upgrade warning: with `max_session_budget_tokens` set, an `@gate` call with no session id is refused with `SessionRequiredError` and writes one `gate-session-block` audit row. It ran with no reservation before. `fivedrisk validate` warns about the setting.
+- Upgrade warning: the supported version range is now `>=0.9.0,<0.10.0`. The plugin launcher, the setup verifier, the isolated bootstrap and the TypeScript client refuse an engine outside it, so a 0.8.x engine is refused. Install commands and docs use the new range.
+
 ## [0.8.2] - 2026-12-23
 
 No verdict changes for an existing policy or for the default rules. One exception is named below: the root example `policy.yaml`.

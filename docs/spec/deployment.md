@@ -49,7 +49,7 @@ max_tool_call_budget_tokens: 4096
 ```
 
 When a reservation would exceed the cap, `@gate` raises `BudgetExceededError` and
-emits a `budget_intervention` event. See [cost-management.md](../cost-management.md).
+emits a `budget_intervention` event. With the cap set, an `@gate` call with no session id is refused with `SessionRequiredError`, because a cap cannot count a call that belongs to no session. See [cost-management.md](../cost-management.md).
 
 ## 4. Fail-closed default (nails the ORANGE/undefined-semantics question)
 

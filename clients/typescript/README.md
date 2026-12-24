@@ -18,20 +18,20 @@ is not proof that a particular invocation was approved.
 # Python side (the engine):
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYTHON_BIN="$("$PYTHON_BIN" -I -c 'import sys; print(sys.executable)')"
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 "$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
 export FIVEDRISK_PYTHON="$PYTHON_BIN"
 
 # Node side (this client). It is not on the npm registry: pack it from a clone.
-git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.9.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
 (cd fivedrisk/clients/typescript && npm ci && npm pack)
-npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.8.2.tgz
+npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.9.0.tgz
 ```
 
 The client has no PATH-based Python fallback. `command` is required, and startup
 fails closed unless the command is an absolute interpreter path and the gateway
 identifies itself as `fivedrisk`, speaks protocol 1, and reports a stable supported
-version `>=0.8.0,<0.9.0`. Custom argv is rejected; the exact legacy argv is accepted
+version `>=0.9.0,<0.10.0`. Custom argv is rejected; the exact legacy argv is accepted
 only as an input compatibility form and normalized to the isolated bootstrap.
 The wire contract, including handshake, correlation, and fail-closed dispositions, is
 [`docs/gateway-protocol.md`](../../docs/gateway-protocol.md).

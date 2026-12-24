@@ -120,7 +120,7 @@ for (const mode of ["missing-protocol", "missing-engine", "wrong-engine", "missi
     assert.equal(v.sentinel, "block");
   });
 }
-test("transport: a later 0.8 patch version (0.8.7) is accepted", need, async () => {
+test("transport: a later 0.9 patch version (0.9.5) is accepted", need, async () => {
   const g = gw("patch-version");
   try {
     const v = await g.score({ toolName: "Read", toolInput: { file_path: "/tmp/a" } });

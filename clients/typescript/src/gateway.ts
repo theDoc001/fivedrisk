@@ -76,7 +76,7 @@ export interface ScoreRequest {
 }
 
 export interface GatewayOptions {
-  /** Absolute verified Python executable that launches a supported stable >=0.8.0,<0.9.0 gateway. */
+  /** Absolute verified Python executable that launches a supported stable >=0.9.0,<0.10.0 gateway. */
   command: string;
   /** @deprecated Only the exact legacy canonical argv is accepted and normalized. */
   args?: string[];
@@ -266,7 +266,7 @@ export class FivedriskGateway {
           clearTimeout(startupTimer);
           const engineVersion = msg.engine_version;
           const stableSupportedVersion = (
-            typeof engineVersion === "string" && /^0\.8\.\d+$/.test(engineVersion)
+            typeof engineVersion === "string" && /^0\.9\.\d+$/.test(engineVersion)
           );
           if (
             msg.engine !== "fivedrisk"

@@ -7,8 +7,9 @@ is worth reporting bugs in, so this file says how.
 
 | Version | Supported |
 |---|---|
-| 0.8.x | Yes |
-| 0.7.1 and 0.7.2 | No. They have neither the fail-closed plugin launcher nor the input normalizer. Upgrade to 0.8.x. |
+| 0.9.x | Yes |
+| 0.8.x | No. Upgrade to 0.9.x. |
+| 0.7.1 and 0.7.2 | No. They have neither the fail-closed plugin launcher nor the input normalizer. Upgrade to 0.9.x. |
 | 0.7.0 | No. Its floor engine contains the four fixes below, but `@gate`, the setup workflow, and the bundled Claude/TypeScript integrations have provenance, receiver/argv trust, score/execute-identity, proxy-execution, package-content, and response-validation defects fixed in 0.7.1. |
 | 0.6.x and earlier | No. See the floor advisory below. |
 
@@ -50,7 +51,7 @@ in full at the top of [CHANGELOG.md](CHANGELOG.md).
 
 SEC-1 and SEC-2 need no configuration change to be exposed. SEC-3 and SEC-4 apply when an
 operator authors regex or token-window-negation floor controls. In every case, install a
-supported stable release `>=0.8.0,<0.9.0` and validate the policy before enabling the gate.
+supported stable release `>=0.9.0,<0.10.0` and validate the policy before enabling the gate.
 
 ## Reporting a vulnerability
 

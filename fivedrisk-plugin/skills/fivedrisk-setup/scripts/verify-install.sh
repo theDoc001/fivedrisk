@@ -42,10 +42,10 @@ except metadata.PackageNotFoundError:
     raise SystemExit("distribution metadata missing for fivedrisk")
 
 distribution_version = distribution.version
-if re.fullmatch(r"0\.8\.\d+", distribution_version) is None:
+if re.fullmatch(r"0\.9\.\d+", distribution_version) is None:
     raise SystemExit(
         "unsupported fivedrisk version "
-        f"{distribution_version!r}; install a stable version >=0.8.0,<0.9.0"
+        f"{distribution_version!r}; install a stable version >=0.9.0,<0.10.0"
     )
 
 files = distribution.files

@@ -9,7 +9,7 @@ description: >
   and block.
 license: Apache-2.0
 metadata:
-  version: 0.8.2
+  version: 0.9.0
   homepage: https://github.com/theDoc001/fivedrisk
 ---
 
@@ -27,7 +27,7 @@ An agent with tools can move money, change data and touch infrastructure. A prom
 - A coding agent reportedly made changes that disrupted a cloud service for 13 hours; the vendor says user error ([The Register, 2026-02-20](https://www.theregister.com/2026/02/20/amazon_denies_kiro_agentic_ai_behind_outage/)).
 
 ## How it decides
-The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.8.2.
+The rules are code. They read the tool name and the arguments, in-process, with no model call and no network call. This file produces the four outcomes above. We ran it on fivedrisk 0.9.0.
 
 ```yaml
 tool_defaults:
@@ -99,7 +99,7 @@ Overhead of `@gate` with the log write: 0.57 ms median, 3.0 ms at p99, on one Ap
 3. Wires the gate into your adapter, in front of the tool calls.
 4. Tests it on your setup: one call that runs, one that is held or blocked, and the rows in the log.
 
-Installing the skill alone enforces nothing. The runtime is the Python package `fivedrisk`, version 0.8.x (one dependency, PyYAML). Step 1 below installs it into the interpreter you choose. Source and docs: [github.com/theDoc001/fivedrisk](https://github.com/theDoc001/fivedrisk). Open source, Apache-2.0. Not a product or service.
+Installing the skill alone enforces nothing. The runtime is the Python package `fivedrisk`, version 0.9.x (one dependency, PyYAML). Step 1 below installs it into the interpreter you choose. Source and docs: [github.com/theDoc001/fivedrisk](https://github.com/theDoc001/fivedrisk). Open source, Apache-2.0. Not a product or service.
 
 ## Playbook for the agent that runs this skill
 
@@ -123,7 +123,7 @@ produce the design/instructions and ask the operator to run verification there; 
 claim installation or enforcement was verified remotely.
 
 The frontmatter `metadata.version` is the setup-skill artifact version, not the Python
-package version. This playbook supports stable `fivedrisk>=0.8.0,<0.9.0`; 0.6.x and
+package version. This playbook supports stable `fivedrisk>=0.9.0,<0.10.0`; 0.6.x and
 earlier contain known floor fail-opens. The verifier enforces the same compatibility
 window and rejects prereleases.
 
@@ -205,7 +205,7 @@ The package name is the literal
 upgrade a working installation unless the user requested an upgrade.
 
 ```bash
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 FIVEDRISK_SURFACE=framework PYTHON_BIN="$PYTHON_BIN" \
   bash "$SKILL_ROOT/scripts/verify-install.sh"
 ```
@@ -328,7 +328,7 @@ actual agent path blocks the denied case before its executor runs and records th
 decision. If any check fails, do not report a partial setup as complete.
 
 The packaged verifier requires Bash and a POSIX environment. Native Windows without
-WSL is outside the 0.8.x script contract.
+WSL is outside the 0.9.x script contract.
 
 ## Step 4: Failure recovery
 
@@ -356,7 +356,7 @@ would weaken RED/ORANGE handling, stop and ask the user.
 | Every call blocks (all RED) | tool facts are wrong, or a floor rule is scoped too broadly | inspect `"$PYTHON_BIN" -I -m fivedrisk._bootstrap --format json score '<call>'`; correct the deployment facts or floor scope, never broadly weaken thresholds |
 | ORANGE actions never run | framework adapters hold pending human review | implement human review and authorized continuation in the host; the deprecated static flag cannot bypass the hold |
 | Adapter import error at block time | the framework SDK isn't installed | adapters lazy-import their SDK; install it, or use the `@gate` decorator |
-| Manual host integration fails output verification | incompatible payload or runtime | use the matching host-specific guide and supported stable `>=0.8.0,<0.9.0` runtime; do not transplant another host's protocol |
+| Manual host integration fails output verification | incompatible payload or runtime | use the matching host-specific guide and supported stable `>=0.9.0,<0.10.0` runtime; do not transplant another host's protocol |
 | Audit logger warns that fallback is active | configured log path is not writable | stop relying on that path; configure an explicit writable durable path, then reverify |
 
 **Debugging a single decision.** The CLI scores one call and prints the full rationale +

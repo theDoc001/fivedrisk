@@ -125,10 +125,10 @@ public plugin directory.
 The client is not on the npm registry. Pack it from a clone of the release tag:
 
 ```bash
-git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.9.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
 (cd fivedrisk/clients/typescript && npm ci && npm pack)
-npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.8.2.tgz
-"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
+npm install ./fivedrisk/clients/typescript/fivedrisk-gateway-0.9.0.tgz
+"$PYTHON_BIN" -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 FIVEDRISK_SURFACE=gateway PYTHON_BIN="$PYTHON_BIN" \
   bash "$SKILL_ROOT/scripts/verify-install.sh"
 ```
@@ -172,7 +172,7 @@ exchange one JSON request and one JSON decision per line over standard input/out
   --log-path /absolute/path/fivedrisk-decisions.db gateway stdio
 ```
 
-Use the public [JSON-lines protocol 1 contract](https://github.com/theDoc001/fivedrisk/blob/v0.8.2/docs/gateway-protocol.md). Keep the process
+Use the public [JSON-lines protocol 1 contract](https://github.com/theDoc001/fivedrisk/blob/v0.9.0/docs/gateway-protocol.md). Keep the process
 alive rather than starting Python for every action. The caller must place the request at
 the actual pre-execution boundary and must treat startup failure, timeout, malformed
 output, an unknown decision, or a closed pipe as blocked. A transport connection alone

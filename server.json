@@ -6,12 +6,12 @@
     "url": "https://github.com/theDoc001/fivedrisk",
     "source": "github"
   },
-  "version": "0.8.2",
+  "version": "0.9.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "fivedrisk",
-      "version": "0.8.2",
+      "version": "0.9.0",
       "transport": {
         "type": "stdio"
       }

@@ -13,7 +13,7 @@ function emitRaw(s) {
   process.stdout.write(s + "\n");
 }
 
-const handshake = { ready: true, protocol_version: 1, engine: "fivedrisk", engine_version: "0.8.2" };
+const handshake = { ready: true, protocol_version: 1, engine: "fivedrisk", engine_version: "0.9.0" };
 function scored(id, band, rationale, overrides = {}) {
   return {
     id,
@@ -54,13 +54,13 @@ if (mode === "no-handshake") {
 } else if (mode === "old-version") {
   emit({ ...handshake, engine_version: "0.6.0" });
 } else if (mode === "previous-minor-version") {
-  emit({ ...handshake, engine_version: "0.7.9" });
+  emit({ ...handshake, engine_version: "0.8.2" });
 } else if (mode === "prerelease-version") {
-  emit({ ...handshake, engine_version: "0.8.0rc1" });
+  emit({ ...handshake, engine_version: "0.9.0rc1" });
 } else if (mode === "future-version") {
-  emit({ ...handshake, engine_version: "0.9.0" });
+  emit({ ...handshake, engine_version: "0.10.0" });
 } else if (mode === "patch-version") {
-  emit({ ...handshake, engine_version: "0.8.7" });
+  emit({ ...handshake, engine_version: "0.9.5" });
 } else if (mode === "handshake-not-ready") {
   // emit a first line that is JSON but ready!==true, then never a real handshake
   emit({ hello: "world" });

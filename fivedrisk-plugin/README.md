@@ -22,7 +22,7 @@ Open source, Apache-2.0. Not a product or service.
 
 | | Setup skill | Claude Code hooks |
 |---|---|---|
-| Runs | Nothing by itself. Your coding agent follows the playbook. With your approval, Step 1 installs the `fivedrisk` package with `pip` into the interpreter you choose, and later steps run the bundled scripts `detect_framework.py`, `verify-install.sh` and `example_gate.py`. | `scripts/run_hook.sh` before and after every tool call. It starts the interpreter you name in `FIVEDRISK_PYTHON`, which runs the installed `fivedrisk` package (0.8.x). |
+| Runs | Nothing by itself. Your coding agent follows the playbook. With your approval, Step 1 installs the `fivedrisk` package with `pip` into the interpreter you choose, and later steps run the bundled scripts `detect_framework.py`, `verify-install.sh` and `example_gate.py`. | `scripts/run_hook.sh` before and after every tool call. It starts the interpreter you name in `FIVEDRISK_PYTHON`, which runs the installed `fivedrisk` package (0.9.x). |
 | Reads | The redacted prompt or goals you give it, and the project files you point it at. | The hook input from Claude Code (tool name, tool input, tool output) and, if set, the policy file in `FIVEDRISK_POLICY_PATH`. |
 | Writes | The deployment profile and policy file you approve, in your project. | One row per decision to the SQLite file in `FIVEDRISK_AUDIT_PATH`. The row holds a hash of the tool input, not the input. |
 | Sends | The Step 1 install contacts the package index you approve. Nothing else. Your coding agent's model sees the text you give the skill, as with any prompt. | Nothing. The hooks open no network connection and call no model. |
@@ -40,8 +40,8 @@ the same consultant skill, references, examples, and installation/verification h
 
 | Artifact | Purpose | Enforcement boundary |
 |---|---|---|
-| `fivedrisk-plugin-public-0.8.2.zip` | Hooks-free ChatGPT/Codex public-directory submission candidate | Advisory only; no automatic host enforcement |
-| `fivedrisk-plugin-manual-0.8.2.zip` | Manually reviewed local integration | Includes the reviewed Claude-specific hooks; requires verified runtime setup |
+| `fivedrisk-plugin-public-0.9.0.zip` | Hooks-free ChatGPT/Codex public-directory submission candidate | Advisory only; no automatic host enforcement |
+| `fivedrisk-plugin-manual-0.9.0.zip` | Manually reviewed local integration | Includes the reviewed Claude-specific hooks; requires verified runtime setup |
 
 Skill execution is advisory and does not intercept tool calls. In ChatGPT, Codex, and
 other compatible hosts, installing the public artifact does not install the Python
@@ -68,13 +68,13 @@ Install the advisory setup skill directly from this public repository with the
 [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.9.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
 
 The packaged verifier and manual Claude hook commands require a POSIX environment with
-Bash. Native Windows without WSL is not supported by those scripts in 0.8.x.
+Bash. Native Windows without WSL is not supported by those scripts in 0.9.x.
 
 This installs the consultant skill. It does not install the Python runtime or
 activate a hook in the agent's execution path.

@@ -68,7 +68,7 @@ Three things to know before you rely on it:
 - **Value rules are patterns, not numeric comparisons.** The payment rule matches an amount that starts with five or more digits. An amount sent as text with a separator, such as 48,000.00, does not match.
 - **Errors.** If the input is invalid or the engine errors, the call blocks.
 
-Finding. With no policy file, five default rules cover `Bash` commands: `rm -rf`, `docker`, `git push --force`, `curl.*POST` and `pip install`. The test suite scores eight other destructive commands under those defaults: six score GREEN, among them `rm -r /var/lib/app`, `dd if=/dev/zero of=/dev/sda` and `git push -f origin main`, and two score ORANGE. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md). The defaults are a starting point. For coding agents, the opt-in `coding_agent` preset adds rules for ten command classes, among them these three; load it with `load_policy("coding_agent")`. Write floors for your own tools.
+Finding. With no policy file, 25 default rules cover `Bash` commands. They hold recursive delete in any flag order, `dd` to a device, force push in its common spellings, a download piped to a shell and a read of a credential file sent out on one line, among other classes. A command such as `rm -r /var/lib/app` or `git push -f origin main` scored GREEN before 0.9.0 and is now held. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md), and the page lists what the rules do not match. The defaults are a starting point. Write floors for your own tools.
 
 Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Six presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/). Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
 
@@ -91,10 +91,10 @@ Why rules and not more prompts. People who approve prompts all day stop reading 
 
 This is the two-minute version on one function. To have your coding agent profile a real agent, draft its policy and wire the gate, get the setup skill: see [The setup skill](#the-setup-skill) below, or its page on [skills.sh](https://www.skills.sh/thedoc001/fivedrisk/fivedrisk-setup).
 
-Install. The runtime is the Python package `fivedrisk`, version 0.8.x, with one dependency (PyYAML). The install check and the VCS option are in [`docs/install.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/install.md).
+Install. The runtime is the Python package `fivedrisk`, version 0.9.x, with one dependency (PyYAML). The install check and the VCS option are in [`docs/install.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/install.md).
 
 ```bash
-python3 -I -m pip install "fivedrisk>=0.8.0,<0.9.0"
+python3 -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 ```
 
 The `-I` flag runs Python in isolated mode, so the install ignores your user site-packages and `PYTHON*` environment variables.
@@ -123,7 +123,7 @@ print(ran)
 print(DecisionLog("decisions.db").verify_chain())
 ```
 
-Verified on fivedrisk 0.8.2:
+Verified on fivedrisk 0.9.0:
 
 | Command | Band | What `@gate` does |
 |---|---|---|
@@ -208,7 +208,7 @@ Reference: [`docs/audit-trail.md`](https://github.com/theDoc001/fivedrisk/blob/m
 
 **Change one row and the check names it.**
 
-How it works. Each row carries the hash of the row before it. `DecisionLog.verify_chain()` recomputes the chain and reports the first row that does not recompute.
+How it works. Each row carries the hash of the row before it. `DecisionLog.verify_chain()` recomputes the chain and reports the first row that does not recompute. A writer on the same host can rewrite the tail with consistent hashes, so take an anchor: `fivedrisk log --head` prints the last row id and hash. Store it where the gate host cannot write, and check with `fivedrisk log --verify --anchor FILE`. See [`docs/audit-trail.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/audit-trail.md).
 
 Example. Three rows, verified, one row changed by hand, verified again (two keys that do not bear on the result are left out):
 
@@ -242,12 +242,12 @@ How to get the best result:
 - **Run the last step on your real adapter.** The framework adapters are tested against local fakes, so the skill repeats the run on your setup: one harmless allowed call and one simulated denied call, both checked in the log.
 - **Ask for it by name:** "Use fivedrisk-setup to design a 5D risk profile for my agent."
 
-What it does not do. Installing the skill alone enforces nothing. It does not install the Python runtime or activate a hook in the agent's execution path. A supported runtime adapter must sit on the actual execution path. No observer runtime is bundled. Its scripts need a POSIX environment with Bash; native Windows without WSL is not supported in 0.8.x.
+What it does not do. Installing the skill alone enforces nothing. It does not install the Python runtime or activate a hook in the agent's execution path. A supported runtime adapter must sit on the actual execution path. No observer runtime is bundled. Its scripts need a POSIX environment with Bash; native Windows without WSL is not supported in 0.9.x.
 
 Install it with the [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
-git clone --branch v0.8.2 --depth 1 https://github.com/theDoc001/fivedrisk.git
+git clone --branch v0.9.0 --depth 1 https://github.com/theDoc001/fivedrisk.git
 cd fivedrisk
 npx --yes skills@1.7.2 add . --skill fivedrisk-setup
 ```
@@ -258,8 +258,8 @@ The Claude Code hooks are a separate install with their own settings. With `FIVE
 
 - **Session drift.** Per session id the gate keeps the highest data sensitivity and the highest band reached. A fixed table gives a value for that pair: at 0.3 or more the current action is raised to at least ORANGE, at 0.7 or more to RED. Set `drift_memory: session` or `call` in the policy. Details: [`docs/session-drift.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/session-drift.md).
 - **Refusal hold.** Off by default (`refusal_hold: null`). After a set number of refused calls in a session, later calls that can change state or reach outside are held. See [`docs/session-drift.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/session-drift.md).
-- **Token budget.** With `max_session_budget_tokens` set, `@gate` raises `BudgetExceededError` before a call that would exceed the cap. See [`docs/cost-management.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/cost-management.md).
-- **Input and output scans.** A fixed list of regex patterns for instruction override, role hijack and prompt exfiltration on input; PII, credentials and crypto keys on output.
+- **Token budget.** With `max_session_budget_tokens` set, `@gate` raises `BudgetExceededError` before a call that would exceed the cap. A call with no session id is refused when the cap is set. See [`docs/cost-management.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/cost-management.md).
+- **Input and output scans.** A fixed list of regex patterns for instruction override, role hijack and prompt exfiltration on input, plus three marked forms (concealment from the user, an instruction addressed to the assistant, a claimed authority tag); PII, credentials and crypto keys on output.
 - **Destination policy.** An allowlist or denylist for outbound endpoints, on `@gate`, the LangGraph node and the SDK pre-tool hook after `configure()`. See [`docs/adapters.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/adapters.md).
 - **Coding-agent preset.** Opt-in rules for recursive delete, device overwrite, force push, download piped to a shell and six more command classes. No detection rate is claimed. See [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md).
 - **Replay recipe.** `examples/replay_calls.py` scores a file of recorded tool calls against a policy, runs no tool, and prints which calls would be held. See [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md).
@@ -326,7 +326,7 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 - **The injection scanner is a fixed regex list.** It matches known phrasings only; a reworded or translated instruction passes. It does not decode base64 or hex in ordinary text. No detection rate is measured.
 - **Session drift is not sequence detection.** It does not follow data from one call to the next and does not look at order. No detection rate for sequence attacks is measured or claimed.
 - **Drift is not tuned for the Claude Code plugin in `session` mode.** In our tests one `docker` command made most later calls in a coding session ask. The plugin default is `call`.
-- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.8.2`, if you embed it.
+- **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.9.0`, if you embed it.
 
 ## Documentation
 
