@@ -3,9 +3,9 @@
 # For a coding agent that runs shell commands through the Bash tool.
 # This preset now gives the same verdicts as the default policy. The command rules that it once
 # added are the default command rules. They are written once, in `DEFAULT_BASH_OVERRIDES` in
-# fivedrisk/policy.py. They cover recursive delete, device overwrite, force push, system
-# permission change, download piped to a shell, credential read and send, database drop, kill
-# all, firewall flush and privileged user. The `docker` rule is the default one.
+# fivedrisk/policy.py. They cover recursive delete, device overwrite, force push, remote branch
+# delete, system permission change, download piped to a shell, credential read and send, database
+# drop, kill all, firewall flush and privileged user. The `docker` rule is the default one.
 # docs/default-command-rules.md lists each rule and what it does not match.
 # The file stays so that `load_policy("coding_agent")` and `fivedrisk validate coding_agent` keep working.
 # To add rules of your own, copy this file and add `bash_overrides`. A rule adds to the defaults.

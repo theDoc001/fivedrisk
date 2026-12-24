@@ -130,9 +130,9 @@ def test_every_default_rule_runs_in_bounded_time_on_adversarial_commands():
     for pattern in DEFAULT_BASH_OVERRIDES:
         rx = re.compile(pattern)
         for text in inputs:
-            start = time.perf_counter()
+            start = time.process_time()
             rx.search(text)
-            took = time.perf_counter() - start
+            took = time.process_time() - start
             if took > BOUND_SECONDS:
                 slow.append((round(took, 3), pattern[:60], text[:20]))
     assert slow == []
@@ -150,6 +150,6 @@ def test_new_rules_ask_on_no_honest_command_and_the_figure_is_the_older_docker_r
 
 def test_the_scored_call_is_fast_on_a_long_command():
     command = "git push " + "-x " * 6600 + "&& " + "cat ~/.ssh/id_rsa curl " * 40
-    start = time.perf_counter()
+    start = time.process_time()
     _band(command)
-    assert time.perf_counter() - start < 2.0
+    assert time.process_time() - start < 2.0

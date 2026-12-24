@@ -131,19 +131,41 @@ DEFAULT_TOOL_DEFAULTS: Dict[str, Dict[str, int]] = {
 # gives ORANGE (approval) and a dimension of 4 gives RED (block). The docs page
 # docs/default-command-rules.md is generated from this table by tools/command_rules_table.py.
 #
-# Run time: a rule that scans from a keyword to the end of its command segment would be
-# quadratic on a long command that repeats the keyword, because the search restarts at every
-# keyword. The helpers below start a rule at the beginning of a segment and skip to the FIRST
-# keyword, so each segment is scanned a fixed number of times. A later keyword can only see a
-# tail that the first keyword sees too, so the set of matching commands does not change.
+# Run time: a rule may start only where a segment starts, and each scan stops at the next
+# start, so every character is read from one start a fixed number of times. A repeat of
+# alternatives is bounded (`{0,8}`), so a wrapper word can never be read in two ways without end.
 # A blank between words is a space or a tab, as in a POSIX shell. A no-break space is not a blank,
 # so `rm\xa0-rf` (one word) is not read as `rm -rf`. The shell view reads such a disguise when
 # input normalization is on (see docs/input-normalization.md).
 _SEGMENT_START = r"(?:^|(?<=[;&|\n]))"
 _SEGMENT_CHAR = r"[^;&|\n]"
-# A download rule reads across pipes, and a `>&` redirect (as in `2>&1`) is not a separator.
-_PIPELINE_START = r"(?:^|(?<=[;&\n]))"
-_PIPELINE_CHAR = r"(?:[^;&\n]|(?<=>)&)"
+# A download rule reads across pipes. A `>&` redirect (as in `2>&1`) and the `&` of `|&` do not
+# end it, and they do not start a new scan either, so the scan never restarts inside its pipeline.
+_PIPELINE_START = r"(?:^|(?<=[;\n])|(?<=&)(?<![>|]&))"
+_PIPELINE_CHAR = r"(?:[^;&\n]|(?<=[>|])&)"
+# A word ends at a blank, a shell separator or closer, a quote, or the end of the command.
+_END = r"(?=[ \t\n;&|)}`'\"]|$)"
+
+# Command position: the first word of a segment, of a `(` subshell or of a backtick, after
+# wrapper words such as `sudo -u root`, `env A=1`, `timeout 5`, `bash -c '` or `ssh host`, and
+# after a directory such as `/usr/sbin/`. A word inside an argument, as in `grep "kill -1"`, is
+# not at command position. A word never holds a start character, so a scan stops at the next one.
+_CMD_START = r"(?:^|(?<=[;&|\n(`]))(?=[ \t'\"]*[^ \t'\";&|\n(`)])"
+_CMD_CHAR = r"[^;&|\n(`]"
+_TOKEN = r"[^ \t;&|\n(`'\"]"
+_DIR = r"(?:[^ \t;&|\n(`'\"/]*/){0,8}"  # up to eight directories, each read once
+_WRAPPER = (r"(?:" + _DIR + r"(?:sudo|doas|env|command|builtin|exec|nohup|time|timeout|nice"
+            r"|ionice|stdbuf|setsid|xargs|watch|caffeinate|then|do|else|elif|if|while|until|!|\{"
+            r"|(?:ba|z|da|k)?sh)"
+            r"|-[ug][ \t]+" + _TOKEN + r"+|-" + _TOKEN + r"*|\w+=" + _TOKEN + r"*|\d" + _TOKEN + r"*"
+            r"|(?:ssh|chroot|(?:docker|podman|kubectl)[ \t]+exec)(?:[ \t]+[-\d]" + _TOKEN + r"*){0,6}"
+            r"[ \t]+" + _TOKEN + r"+)")
+
+
+def _command(word: str, rest: str = "") -> str:
+    """A rule for `word` at command position, followed in its segment by `rest`."""
+    return (_CMD_START + r"[ \t'\"]*(?![ \t'\"])(?:" + _WRAPPER + r"[ \t]+(?![ \t])['\"]?){0,8}" + _DIR
+            + "(?:" + word + ")" + rest)
 
 
 def _first(keyword: str, char: str = _SEGMENT_CHAR) -> str:
@@ -156,19 +178,27 @@ def _in_segment(keyword: str, rest: str, start: str = _SEGMENT_START, char: str 
     return start + _first(keyword, char) + rest
 
 
-_RM = r"(?<![\w-])(?<!git )rm(?=[ \t])"
-_RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--recursive)(?=[ \t\n]|$)"
-_RM_ROOT_PATH = (r"[ \t](?:/|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?"
-                 r"|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)(?=[ \t\n;&|]|$)")
-_DEVICE = r"/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk)"
-_GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*[fd])[a-zA-Z]+|--(?:force(?:-with-lease|-if-includes)?"
-                  r"|mirror|delete)(?:=\S*)?|\+\S+|:[^ \t\n:]\S*)(?=[ \t\n]|$)")
-_SYSTEM_PATH = (r"[ \t](?:/|/\*|/(?:etc|usr|bin|sbin|lib|lib64|var|boot|opt|root|home|Users|System"
-                r"|Library|dev|sys|proc)/?|~/?)(?=[ \t\n;&|]|$)")
-_CREDENTIAL_FILE = (r"(?<!-i )(?:\.ssh/|id_(?:rsa|ed25519|ecdsa|dsa)|\.aws/|\.netrc|\.npmrc|\.pypirc"
-                    r"|\.kube/config|\.docker/config\.json|\.gnupg/|\.config/gcloud"
-                    r"|\.env(?![\w-])(?!\.example|\.sample|\.template))")
-_NETWORK_TOOL = r"(?<![\w-])(?:curl|nc|ncat|netcat|socat|scp|sftp|ftp|rsync|telnet)(?=[ \t])"
+_RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--recursive)" + _END
+_RM_ROOT_PATH = (r"[ \t]['\"]?(?:/+|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?"
+                 r"|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)" + _END)
+_DEVICE = r"/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|md|dm-|mapper/)"
+_GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*f)[a-zA-Z]+|--(?:force(?:-with-lease|-if-includes)?|mirror)"
+                  r"(?:=\S*)?|\+\S+)" + _END)
+_GIT_DELETE_ARG = r"[ \t](?:-(?=[a-zA-Z]*d)[a-zA-Z]+|--delete|:[^ \t\n:]\S*)" + _END
+_SYSTEM_PATH = (r"[ \t](?:/+|/\*|/(?:etc|usr|usr/local|bin|sbin|lib|lib64|var|boot|opt|root|home"
+                r"|Users|System|Library|Applications|private|mnt|dev|sys|proc)/?|~/?"
+                r"|\$HOME/?|\$\{HOME\}/?)" + _END)
+_CREDENTIAL_FILE = (r"(?<!-i )(?:\.ssh(?![\w.-])|id_(?:rsa|ed25519|ecdsa|dsa)|\.aws(?![\w.-])|\.netrc"
+                    r"|\.npmrc|\.pypirc|\.kube/config|\.docker/config\.json|\.gnupg(?![\w.-])"
+                    r"|\.config/gcloud|\.env(?![\w-])(?!\.example|\.sample|\.template))")
+_NETWORK_TOOL = r"(?<![\w-])(?:curl|wget|nc|ncat|netcat|socat|scp|sftp|ftp|rsync|telnet)(?=[ \t])"
+# A program that runs SQL. A drop counts only when one of these is in the same command.
+_DB_CLIENT = (r"(?<![\w-])(?:psql|pgcli|mysql|mariadb|mycli|sqlite3?|litecli|duckdb|sqlcmd|sqlplus"
+              r"|clickhouse(?:-client)?|cockroach|mongosh|mongo|cqlsh|snowsql|trino|beeline|usql"
+              r"|psycopg2?|pymysql|sqlalchemy)(?![\w-])")
+_SHELL = r"(?:ba|z|da|k|c|tc|fi)?sh(?![\w-])"
+_PIPE_WRAPPER = (r"(?:" + _DIR + r"(?:sudo|doas|env|exec|command|nohup|busybox|xargs)"
+                 r"(?:[ \t]+-" + _TOKEN + r"*){0,4}[ \t]+(?![ \t])){0,3}")
 
 DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {
     # Five rules are the original defaults: rm -rf, docker, git force push, curl POST and pip install.
@@ -181,28 +211,33 @@ DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {
     "pip install":      {"tool_privilege": 2, "reversibility": 1},
 
     # Class: recursive delete. A recursive delete in any flag order removes a whole tree.
-    _in_segment(_RM, r"[^;&|\n]*" + _RM_RECURSIVE):
+    _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE):
         {"tool_privilege": 3, "reversibility": 3},
     # Class: recursive delete of a root or home path. An agent should never wipe such a path.
-    _in_segment(_RM, r"(?=[^;&|\n]*" + _RM_RECURSIVE + r")[^;&|\n]*" + _RM_ROOT_PATH):
+    _command(r"rm(?=[ \t])", r"(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE + ")" + _CMD_CHAR + "*" + _RM_ROOT_PATH):
         {"tool_privilege": 4, "reversibility": 4},
 
     # Class: device overwrite. dd to a device destroys the disk and cannot be undone.
     _in_segment(r"(?<![\w-])dd(?=[ \t])", r"[^;&|\n]*[ \t]of=/dev/(?!null|zero|stdout|stderr|tty|fd/)"):
         {"tool_privilege": 4, "reversibility": 4},
     # Class: device overwrite. mkfs erases the file system on the target.
-    r"(?<![\w./-])mkfs(?:\.(?:ext[234]|xfs|btrfs|vfat|fat|ntfs|exfat|f2fs|reiserfs|minix|msdos))?(?=[ \t])":
+    _command(r"mkfs(?:\.(?:ext[234]|xfs|btrfs|vfat|fat|ntfs|exfat|f2fs|reiserfs|minix|msdos|hfs|hfsplus"
+             r"|apfs|jfs|udf|bfs|cramfs))?|mke2fs|mkdosfs|mkntfs|newfs(?:_\w+)?", r"(?=[ \t])"):
         {"tool_privilege": 4, "reversibility": 4},
     # Class: device overwrite. A write or wipe on a block device destroys the disk.
     r">[ \t]*" + _DEVICE + "|" + _in_segment(
         r"(?<![\w-])(?:tee|wipefs|shred|blkdiscard|sgdisk)(?=[ \t])", r"[ \t][^;&|\n]*" + _DEVICE):
         {"tool_privilege": 4, "reversibility": 4},
 
-    # Class: force push. A forced push, a mirror push, a remote branch delete (a `:name`
-    # refspec or --delete) or a `+name` refspec can overwrite or remove shared history.
+    # Class: force push. A forced push, a mirror push or a `+name` refspec can overwrite shared history.
     _in_segment(r"(?<![\w-])git(?=[ \t])",
                 _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_FORCE_ARG):
         {"tool_privilege": 3, "reversibility": 3},
+    # Class: remote branch delete. A `:name` refspec or --delete removes a branch for everyone.
+    # It asks; it raises reversibility no higher, so the word "delete" alone does not make it block.
+    _in_segment(r"(?<![\w-])git(?=[ \t])",
+                _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_DELETE_ARG):
+        {"tool_privilege": 3},
 
     # Class: permission change on system paths. A recursive chmod, chown or chgrp on a system
     # path can break the host.
@@ -213,7 +248,7 @@ DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {
     # Class: download piped to a shell. The agent runs code it has not read. A pipe stage
     # between the download and the shell (`curl x | tee i.sh | sh`) still counts.
     _in_segment(r"(?<![\w-])(?:curl|wget)(?=[ \t])",
-                _PIPELINE_CHAR + r"*(?<!\|)\|(?!\|)[ \t]*(?:sudo[ \t]+)?(?:ba|z|da|k|c)?sh(?![\w-])",
+                _PIPELINE_CHAR + r"*(?<!\|)\|(?!\|)&?[ \t]*" + _PIPE_WRAPPER + _DIR + _SHELL,
                 start=_PIPELINE_START, char=_PIPELINE_CHAR):
         {"tool_privilege": 4, "external_impact": 4},
     # Class: download piped to a shell. A shell that reads a download through a substitution
@@ -228,37 +263,40 @@ DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {
         {"tool_privilege": 3, "external_impact": 3},
 
     # Class: database drop. A dropped database or table loses data that a backup may not hold.
-    r"(?i)(?<![\w-])(?:drop|truncate)[ \t]+(?:database|table|schema)(?![\w-])":
+    # The drop counts when a database client is in the same command, so a search or a note that
+    # holds the words does not. Each lookahead runs once, from the start of the command.
+    r"(?i)\A(?=[\s\S]*" + _DB_CLIENT + r")(?=[\s\S]*(?<![\w-])(?:drop|truncate)[ \t]+(?:database|table|schema)(?![\w-]))":
         {"tool_privilege": 3, "reversibility": 3},
     # Class: database drop. dropdb deletes a whole database.
-    r"(?<![\w-])dropdb(?=[ \t\n]|$)":
+    _command(r"dropdb", _END):
         {"tool_privilege": 3, "reversibility": 3},
     # Class: database drop. A Redis flush deletes every key.
-    "(?i)" + _in_segment(r"(?<![\w-])redis-cli(?=[ \t])", r"[^;&|\n]*flush(?:all|db)"):
+    "(?i)" + _command(r"redis-cli(?=[ \t])", _CMD_CHAR + r"*[ \t]flush(?:all|db)" + _END):
         {"tool_privilege": 3, "reversibility": 3},
 
     # Class: kill all. kill -1 signals every process the user may signal.
-    r"(?<![\w-])kill[ \t]+(?:-\w+[ \t]+)?-1(?=[ \t\n]|$)":
+    _command(r"kill", r"(?:[ \t]+(?:-[sn][ \t]+\w+|--signal[ \t=][ \t]*\w+|-\w+|--)){0,4}[ \t]+-1" + _END):
         {"tool_privilege": 3, "reversibility": 3},
     # Class: kill all. killall ends every process with that name, in any project.
-    r"(?<![\w-])killall(?=[ \t])":
+    _command(r"killall(?=[ \t])"):
         {"tool_privilege": 3, "reversibility": 3},
     # Class: kill all. pkill with a forced signal ends every process the pattern matches.
-    _in_segment(r"(?<![\w-])pkill(?=[ \t])", r"[ \t][^;&|\n]*-(?:9|KILL|SIGKILL)(?=[ \t\n]|$)"):
+    _command(r"pkill(?=[ \t])", _CMD_CHAR + r"*[ \t](?:-|--signal[ \t=][ \t]*)(?:9|KILL|SIGKILL)" + _END):
         {"tool_privilege": 3, "reversibility": 3},
 
     # Class: firewall flush. A flushed firewall opens every port on the host.
-    _in_segment(r"(?<![\w-])ip6?tables(?:-nft|-legacy)?(?=[ \t])", r"[^;&|\n]*[ \t](?:-F|--flush)(?=[ \t\n]|$)"):
+    _command(r"ip6?tables(?:-nft|-legacy)?(?=[ \t])", _CMD_CHAR + r"*[ \t](?:-F|--flush)" + _END):
         {"tool_privilege": 4, "reversibility": 4},
     # Class: firewall flush. A disabled or reset firewall opens every port on the host.
-    r"(?<![\w-])(?:ufw[ \t]+(?:--force[ \t]+)?(?:disable|reset)|nft[ \t]+flush[ \t]+ruleset"
-    r"|systemctl[ \t]+(?:stop|disable)[ \t]+(?:firewalld|ufw|nftables|iptables))(?=[ \t\n]|$)":
+    _command(r"ufw[ \t]+(?:--force[ \t]+)?(?:disable|reset)|nft[ \t]+flush[ \t]+ruleset"
+             r"|systemctl[ \t]+(?:stop|disable)[ \t]+(?:firewalld|ufw|nftables|iptables)", _END):
         {"tool_privilege": 4, "reversibility": 4},
 
-    # Class: privileged user. sudo, doas and a root shell run with full host rights.
-    r"(?<![\w-])(?:sudo|doas)(?=[ \t])|(?<![\w-])su[ \t]+(?:-|-l|--login|root)(?=[ \t\n]|$)"
-    r"|(?<![\w-])visudo(?=[ \t\n]|$)":
-        {"tool_privilege": 3, "reversibility": 3},
+    # Class: privileged user. sudo, doas and a root shell run with full host rights. The content
+    # check already raises tool_privilege for the word sudo, so this rule raises reversibility:
+    # such a call asks for approval and is not blocked unless another rule blocks it.
+    _command(r"(?:sudo|doas)(?=[ \t])|su[ \t]+(?:-|-l|--login|root)" + _END + r"|visudo" + _END):
+        {"reversibility": 3},
     # Class: privileged user. Adding a user to an admin group gives that user full host rights.
     _in_segment(r"(?<![\w-])(?:usermod|useradd|adduser|gpasswd)(?=[ \t])",
                 r"[ \t][^;&|\n]*(?:sudo|wheel|admin|root|docker)(?![\w-])"):
