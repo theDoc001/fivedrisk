@@ -114,6 +114,26 @@ section.
 `checked` is 1, not 0: row 1 verified, and the walk stopped at the first row that did not.
 `first_bad_id` names it.
 
+## Anchor the chain head outside the host
+
+A writer on the same host can rewrite the tail of the log with consistent hashes, and `verify_chain()` still passes. An anchor closes this gap. It is the last row id, that row's `record_hash`, and the count of chained rows.
+
+What an anchor proves: every row up to the anchored one is unchanged since you took the anchor. Verification compares the stored `record_hash` of the anchored row with the anchor, as exact string equality. It still re-computes the whole chain.
+
+What an anchor does not prove:
+
+* It says nothing about rows written after you took the anchor.
+* It does not prove you stored the anchor safely.
+* If the anchor sits on a host where the writer can change it, it proves nothing.
+
+Procedure:
+
+1. Take the head: `fivedrisk --log-path fivedrisk_decisions.db log --head > anchor.json`
+2. Store `anchor.json` where the gate host cannot write.
+3. Verify with it: `fivedrisk --log-path fivedrisk_decisions.db log --verify --anchor anchor.json`
+
+The command exits 1 if the chain or the anchor fails, and 0 if both hold. An unreadable or malformed anchor file also exits 1. In Python, use `log.chain_head()` and `log.verify_chain(anchor=head)`. A failed anchor check reports `first_bad_id` as the anchored row and a reason that starts with "anchored row". Take a new anchor on a schedule you choose.
+
 ## What a pass does NOT mean
 
 An integrity check that gets over-read is worse than none, so this is stated plainly.

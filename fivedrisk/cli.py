@@ -150,6 +150,31 @@ def _score(args: argparse.Namespace) -> None:
 def cmd_log(args: argparse.Namespace) -> None:
     """Show recent decision log entries."""
     log = DecisionLog(args.log_path)
+
+    if args.head:
+        print(json.dumps(log.chain_head()))
+        return
+
+    if args.verify:
+        anchor = None
+        if args.anchor:
+            try:
+                with open(args.anchor, encoding="utf-8") as fh:
+                    anchor = json.load(fh)
+            except (OSError, ValueError) as exc:
+                print(f"Cannot read anchor file {args.anchor}: {exc}", file=sys.stderr)
+                sys.exit(1)
+            if anchor is None:
+                print(f"Anchor file {args.anchor} holds null, not an anchor", file=sys.stderr)
+                sys.exit(1)
+        result = log.verify_chain(anchor=anchor)
+        print(json.dumps(result, indent=2))
+        sys.exit(0 if result["ok"] else 1)
+
+    if args.anchor:
+        print("--anchor needs --verify", file=sys.stderr)
+        sys.exit(2)
+
     entries = log.query_recent(limit=args.recent)
 
     if args.format == "json":
@@ -349,6 +374,12 @@ def main() -> None:
     # log
     p_log = subparsers.add_parser("log", help="Show recent decisions")
     p_log.add_argument("--recent", type=int, default=20, help="Number of entries")
+    p_log.add_argument("--head", action="store_true",
+                       help="Print the chain head (anchor) as one JSON object")
+    p_log.add_argument("--verify", action="store_true",
+                       help="Verify the hash chain; exit 1 if it fails")
+    p_log.add_argument("--anchor", metavar="FILE", default=None,
+                       help="With --verify: also check the log against this anchor file")
     p_log.set_defaults(func=cmd_log)
 
     # stats

@@ -430,10 +430,57 @@ class DecisionLog:
             }
             return self._insert_chained(conn, row)
 
-    def verify_chain(self) -> dict:
+    def chain_head(self) -> dict:
+        """The anchor: the last chained row's id and ``record_hash``, plus the chained row count.
+
+        Returns ``{"id", "record_hash", "count"}``, plain JSON types. An empty log, or one with
+        no chained row, returns ``{"id": None, "record_hash": None, "count": 0}``. The operator
+        stores this value where the writer of the log cannot change it, then passes it to
+        ``verify_chain(anchor=...)``.
+        """
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT id, record_hash FROM decisions WHERE record_hash IS NOT NULL "
+                "ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            count = conn.execute(
+                "SELECT COUNT(*) FROM decisions WHERE record_hash IS NOT NULL"
+            ).fetchone()[0]
+        if row is None:
+            return {"id": None, "record_hash": None, "count": 0}
+        return {"id": row[0], "record_hash": row[1], "count": count}
+
+    @staticmethod
+    def _anchor_problem(anchor: object) -> Optional[str]:
+        """Why ``anchor`` is not a usable anchor, or None. Strict: the anchor is a trust input."""
+        if not isinstance(anchor, dict):
+            return "anchor is not a JSON object"
+        missing = [k for k in ("id", "record_hash", "count") if k not in anchor]
+        if missing:
+            return "anchor lacks key(s): " + ", ".join(missing)
+        a_id, a_hash, a_count = anchor["id"], anchor["record_hash"], anchor["count"]
+        if isinstance(a_count, bool) or not isinstance(a_count, int) or a_count < 0:
+            return "anchor count is not a non-negative integer"
+        if a_id is None and a_hash is None:
+            if a_count != 0:
+                return "anchor has no row id but a non-zero count"
+            return None
+        if isinstance(a_id, bool) or not isinstance(a_id, int) or a_id < 1:
+            return "anchor id is not a positive integer"
+        if not isinstance(a_hash, str) or not a_hash:
+            return "anchor record_hash is not a non-empty string"
+        return None
+
+    def verify_chain(self, anchor: Optional[dict] = None) -> dict:
         """Re-compute the hash chain and report the FIRST row that does not verify.
 
         Returns ``{"ok", "checked", "skipped_pre_chain", "first_bad_id", "reason"}``.
+
+        With ``anchor`` (a value from ``chain_head()``, stored off the host) the call also fails
+        when the anchored row is missing or its stored ``record_hash`` is not exactly equal to
+        the anchored one. A pass then means: rows up to the anchored row are unchanged since the
+        anchor was taken. It says nothing about rows written after it. A malformed anchor fails.
+        An anchor of an empty log has no row to check and adds no condition.
 
         WHAT A PASS DOES AND DOES NOT MEAN, because an integrity check that is over-read is worse
         than none:
@@ -453,8 +500,15 @@ class DecisionLog:
             conn.row_factory = sqlite3.Row
             rows = conn.execute("SELECT * FROM decisions ORDER BY id ASC").fetchall()
 
+        problem = self._anchor_problem(anchor) if anchor is not None else None
+        if problem is not None:
+            return {"ok": False, "checked": 0, "skipped_pre_chain": 0, "first_bad_id": None,
+                    "reason": "anchor malformed: " + problem}
+
         checked = skipped = 0
         prev_hash: Optional[str] = None
+        anchored_hash: Optional[str] = None
+        anchor_seen = False
         for r in rows:
             d = dict(r)
             if d.get("record_hash") is None:
@@ -468,6 +522,20 @@ class DecisionLog:
                                   "was changed after it was written"}
             prev_hash = d["record_hash"]
             checked += 1
+            if anchor is not None and d["id"] == anchor["id"]:
+                anchor_seen = True
+                anchored_hash = d["record_hash"]
+        if anchor is not None and anchor["id"] is not None:
+            if not anchor_seen:
+                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
+                        "first_bad_id": anchor["id"],
+                        "reason": "anchored row is missing: the log was truncated or "
+                                  "replaced after the anchor was taken"}
+            if anchored_hash != anchor["record_hash"]:
+                return {"ok": False, "checked": checked, "skipped_pre_chain": skipped,
+                        "first_bad_id": anchor["id"],
+                        "reason": "anchored row record_hash differs from the anchor: rows "
+                                  "were rewritten after the anchor was taken"}
         return {"ok": True, "checked": checked, "skipped_pre_chain": skipped,
                 "first_bad_id": None, "reason": None}
 
