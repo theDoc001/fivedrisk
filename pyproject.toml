@@ -44,6 +44,10 @@ mcp = [
 litellm = [
     "litellm>=1.115",
 ]
+agentgateway = [
+    "grpcio>=1.86.1,<2",
+    "protobuf>=7.35.1,<8",
+]
 dev = [
     "pytest>=8.0",
 ]
@@ -65,7 +69,7 @@ exclude = ["fivedrisk.tests", "fivedrisk.tests.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-fivedrisk = ["py.typed", "fixtures/**/*", "policies/presets/*.yaml"]
+fivedrisk = ["py.typed", "fixtures/**/*", "policies/presets/*.yaml", "_vendor/agentgateway/ext_mcp.proto", "_vendor/agentgateway/LICENSE", "_vendor/agentgateway/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["fivedrisk/tests"]

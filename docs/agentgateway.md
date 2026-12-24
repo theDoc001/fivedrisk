@@ -1,0 +1,60 @@
+# agentgateway guardrail
+
+`fivedrisk.agentgateway_guardrail` scores the MCP tool calls that pass through [agentgateway](https://agentgateway.dev) and refuses any call whose verdict is not execute. Use it when agentgateway sits between your agents and their MCP servers, and you want one check on every `tools/call` without changing the agents.
+
+agentgateway calls a remote MCP guardrail over gRPC (the `ExtMcp` protocol). This module serves that protocol on your machine. The gateway sends each request to it before the request reaches the MCP server.
+
+## What it checks
+
+- `tools/call` requests. Each one goes through `fivedrisk.to_verdict`.
+- Other MCP methods, such as `tools/list` or `initialize`, pass without a decision.
+- Not checked: tool results (the response phase passes unchanged), LLM traffic, calls that do not go through the gateway.
+
+GREEN and YELLOW pass. ORANGE and RED are refused. Invalid params are refused: not JSON, not an object, a `name` that is missing or not a string, or `arguments` that are not an object. Missing `arguments` are read as an empty object. Each `tools/call` writes one row to the audit log.
+
+## Run it
+
+Install the extra and start the service:
+
+```bash
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+"$PYTHON_BIN" -I -m pip install "fivedrisk[agentgateway]>=0.8.3,<0.10.0"
+"$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
+"$PYTHON_BIN" -I -m fivedrisk.agentgateway_guardrail --listen 127.0.0.1:19090 --policy policy.yaml --log decisions.db
+```
+
+The third line checks that Python loads the `fivedrisk` you just installed, not a copy elsewhere on the path.
+
+The service listens on a loopback address or a `unix:` socket only. It has no TLS, so it refuses any other address. Run it on the same host as the gateway.
+
+## Register it
+
+Add a remote processor to the route in the agentgateway config. The keys come from the agentgateway 1.8.1 config schema.
+
+```yaml
+policies:
+  mcpGuardrails:
+    processors:
+    - kind: remote
+      host: "127.0.0.1:19090"
+      failureMode: failClosed
+      methods: {"tools/call": request}
+      metadata:
+        session_id: mcp.sessionId
+        call_id: request.headers["x-request-id"]
+```
+
+- `failureMode: failClosed` is the gateway default. Keep it. With `failOpen`, every call passes while the service is down.
+- `metadata` is optional. `session_id` turns on session drift for the MCP session. `call_id` is written to the audit row, so you can join it with the gateway's own logs. The `call_id` line was not run in a test; `session_id` was.
+
+## What the client receives
+
+A refused call returns a tool result with `isError: true`. Its text names the band, the reason and the decision id, for example `5D RED: <reason> (dec-12)`. The MCP server does not receive the call.
+
+## Limits
+
+- Tested in-process over gRPC, and live against agentgateway 1.8.1 on 127.0.0.1 with a stdio MCP server: a RED call refused before the server, a harmless call passed, and every call refused with the service down (`fivedrisk/tests/test_agentgateway_guardrail.py`; the live part runs when `FIVEDRISK_AGENTGATEWAY_BIN` names the binary).
+- Not tested: load, many clients at once, HTTP MCP targets, the Kubernetes setup.
+- ORANGE blocks. There is no approval flow. Your stack owns review.
+- The latency of this path is not measured.
+- The protocol file is vendored from agentgateway v1.8.1 (`fivedrisk/_vendor/agentgateway/`). A later gateway version can change the protocol. Pin your gateway version and send one known RED call before you rely on it.
