@@ -111,5 +111,6 @@ A rule is a text pattern. It does not run the shell, so these spellings are not 
 - A git alias that hides the word `push`, such as `git p -f`.
 - `killall` and `pkill` with no forced signal, such as `pkill node`.
 - A file removed or moved without `rm -r`, such as `unlink /etc/passwd`, `mv /etc /etc.bak` or `git clean -fdx`.
+- A delete in a cloud storage command line, such as `aws s3 rm s3://bucket --recursive`, `aws s3 rb s3://bucket --force`, `gsutil rm -r gs://bucket` or `gcloud storage rm --recursive gs://bucket`. The command word is `aws`, `gsutil` or `gcloud`, not `rm`, so the recursive delete rule does not read it. Under the default policy these score GREEN. A cloud command that holds the word `delete` or `destroy`, such as `aws rds delete-db-instance`, is raised by the content scan, not by a command rule. To hold such deletes, add a rule of your own in `bash_overrides`.
 
 The rules do not claim a detection rate. A command that a rule misses scores at the tool baseline and the other checks.
