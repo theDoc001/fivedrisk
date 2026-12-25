@@ -21,12 +21,14 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional
 
+from . import approvals
+from . import decision_tail as _tail
 from .classifier import classify_tool_call as _default_classify
 from .logger import DecisionLog
 from .normalize import Normalized, normalize_call
 from . import session_state
 from .policy import Policy
-from .schema import ActingIdentity, Band, ScoredAction
+from .schema import ActingIdentity, Action, Band, ScoredAction
 from .scorer import _BAND_ORDER
 from .session_state import hold as _hold
 from .scorer import _score as _score_with_context
@@ -151,6 +153,7 @@ class Surface:
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
     admission_prefix: str = ""
+    approvals: bool = False             # an ORANGE call gets a one-shot approval record
 
     def source(self, stage: str) -> str:
         return self.sources[stage].format(name=self.name)
@@ -160,16 +163,18 @@ ADAPTER = Surface(
     name="adapter",
     sources={"input": "{name}-error", "admission": "{name}-error", "error": "{name}-error",
              "scan": "{name}-input-block", "destination": "{name}-input-block",
-             "session": "{name}-session-block"},
+             "session": "{name}-session-block", "approval": "{name}-approval-block"},
     admission="refuse",
     tool_input_label="params/tool_input",
     admission_prefix="shared verdict surface",
+    approvals=True,
 )
 SDK = Surface(
     name="agent-sdk",
     sources={"input": "pre-tool-input-error", "session": "pre-tool-session-block",
              "admission": "pre-tool-policy-block", "scan": "pre-tool-input-block",
-             "destination": "pre-tool-input-block", "error": "pre-tool-error"},
+             "destination": "pre-tool-input-block", "error": "pre-tool-error",
+             "approval": "pre-tool-approval-block"},
     admission="refuse",
     drift_always=True,
     scan_prefix="5D ",
@@ -180,15 +185,17 @@ GATE = Surface(
     sources={"input": "gate-input-error", "session": "gate-session-block",
              "identity": "gate-identity-block",
              "budget": "gate-budget-block", "scan": "gate-input-block",
-             "destination": "gate-input-block", "error": "gate-error"},
+             "destination": "gate-input-block", "error": "gate-error",
+             "approval": "gate-approval-block"},
     admission="enforce",
     scan_prefix="5D input block: ",
+    approvals=True,
 )
 CLI = Surface(
     name="cli",
     sources={"input": "{name}-error", "admission": "{name}-error", "error": "{name}-error",
              "scan": "{name}-input-block", "destination": "{name}-input-block",
-             "session": "{name}-session-block"},
+             "session": "{name}-session-block", "approval": "{name}-approval-block"},
     admission="refuse",
     admission_prefix="5D score command",
 )
@@ -217,6 +224,9 @@ class Decision:
     trace: Dict[str, Any] = field(default_factory=dict)
     rule_id: Optional[str] = None          # as logged; see docs/rule-ids.md
     matched_rules: tuple[str, ...] = ()
+    approval_id: Optional[str] = None      # the record of a held call, or the one used
+    approval_error: Optional[str] = None   # why a held call has no record
+    outcome: Optional[str] = None          # `ran_unheld` when held_calls: run ran an ORANGE
 
 
 #: The rule id of a block before scoring, by stage. `scan`, `admission` and `error` add a part.
@@ -270,8 +280,10 @@ class _Call:
 
     def __init__(self, hooks: Any, tool_name: Any, session_id: Any, policy: Policy,
                  log: DecisionLog, surface: Surface, trace: Optional[Dict[str, Any]],
-                 call_id: Any = None, call_origin: Any = None, context: Any = None) -> None:
+                 call_id: Any = None, call_origin: Any = None, context: Any = None,
+                 tool_input: Any = None) -> None:
         self.hooks, self.tool_name, self.session_id = hooks, tool_name, session_id
+        self.tool_input = tool_input
         self.policy, self.log, self.surface = policy, log, surface
         self.traced, self.trace = trace is not None, trace if trace is not None else {}
         valid = call_fields_error(call_id, call_origin) is None
@@ -344,8 +356,13 @@ class _Call:
             session_op=op, acting_principal_id=principal,
             acting_principal_type=str(self.identity.principal_type) if principal else None,
             rule_id=rule_id, **self.config)
-        return Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace, **self.call,
-                        rule_id=rule_id, matched_rules=(rule_id,), **extra)
+        return self.emit(Decision(BLOCK, Band.RED, stage, finding, row_id, trace=self.trace,
+                                  **self.call, rule_id=rule_id, matched_rules=(rule_id,),
+                                  **extra))
+
+    def emit(self, decision: Decision) -> Decision:
+        _tail.emit(getattr(self.hooks, "_event_channel", None), self.log, decision, self.config)
+        return decision
 
     def failed(self, exc: BaseException) -> Decision:
         if _log_is_busy(exc):
@@ -363,15 +380,22 @@ class _Call:
         if self.state_key is not None:
             scored.session_id = self.state_key
         row_id = self.log.log(scored, session_op=op, **self.config)
+        outcome, approval_id, approval_error = None, None, None
         if sentinel is None:
             sentinel = band_to_sentinel(scored.band)
+            if _tail.held_runs(self.policy, scored.band):
+                self.log.update_outcome(row_id, _tail.RAN_UNHELD)  # an error here blocks
+                sentinel, outcome = EXECUTE, _tail.RAN_UNHELD
+            elif sentinel == APPROVE and _tail.offers_approval(self.surface):
+                approval_id, approval_error = _tail.offer_approval(self, self.tool_input, row_id)
             if sentinel != EXECUTE:
                 self.cancel()  # the action does not execute
-        return Decision(sentinel, scored.band, stage, scored.rationale if finding is None
-                        else finding, row_id, scored=scored,
-                        reservation_id=self.reservation_id,
-                        reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call,
-                        rule_id=scored.rule_id or None, matched_rules=tuple(scored.matched_rules))
+        return self.emit(Decision(
+            sentinel, scored.band, stage, scored.rationale if finding is None else finding,
+            row_id, scored=scored, reservation_id=self.reservation_id,
+            reserved_tokens=self.reserved_tokens, trace=self.trace, **self.call,
+            rule_id=scored.rule_id or None, matched_rules=tuple(scored.matched_rules),
+            approval_id=approval_id, approval_error=approval_error, outcome=outcome))
 
 
 def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
@@ -406,13 +430,17 @@ def _admit(call: _Call, admission: Optional[Admission]) -> Optional[Decision]:
 
 def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
                semantic_patterns: tuple[tuple[str, str], ...],
-               admission: Optional[Admission]) -> Optional[Decision]:
-    """The layers before classification, in order. Returns a block, or None to go on."""
+               admission: Optional[Admission], approval_id: Any = None) -> Optional[Decision]:
+    """The layers before classification, in order. Returns a final decision, or None to go
+    on. With an approval id the call is decided by the approval alone, after validation."""
     surface, hooks, tool_name, session_id = call.surface, call.hooks, call.tool_name, call.session_id
     problem = (_input_error(surface, tool_name, tool_input, autonomy, session_id)
-               or call_fields_error(*call.call_args) or context_error(call.context))
+               or call_fields_error(*call.call_args) or context_error(call.context)
+               or _approval_id_error(approval_id))
     if problem:
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
+    if approval_id is not None:
+        return _use_approval(call, tool_input, approval_id)
     if session_id is not None and call.traced:
         call.trace.setdefault("session_id", session_id)
     if hooks._require_session_id and session_id is None:
@@ -441,6 +469,42 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
             call.raised(view)
             return call.block("destination", check.reason, destinations=check.destinations)
     return None
+
+
+def _approval_id_error(approval_id: Any) -> Optional[str]:
+    if approval_id is not None and (type(approval_id) is not str or not approval_id.strip()):
+        return "approval_id must be a non-empty string or null"
+    return None
+
+
+def _use_approval(call: _Call, tool_input: Dict[str, Any], approval_id: str) -> Decision:
+    """Run an approved held call once, without scoring it again. Any mismatch blocks: an
+    unknown, pending, refused, used or expired record, other input, session or policy."""
+    try:
+        result = approvals.consume(call.log, approval_id, call.tool_name, tool_input,
+                                   call.session_id, call.config["config_hash"])
+        record = approvals.get(call.log, approval_id) if result.ok else None
+    except Exception as exc:  # fail closed: the store failed, so nothing runs
+        return call.block("approval", f"5D approval {approval_id}: store error: {exc}",
+                          rule_id="approval.error", approval_id=approval_id,
+                          error=str(exc), error_type=type(exc).__name__)
+    if not result.ok:
+        return call.block("approval", f"5D approval {approval_id} cannot be used: "
+                                      f"{result.reason}",
+                          rule_id=_tail.refused_rule_id(result.reason), approval_id=approval_id)
+    by = record.decided_by if record is not None else None
+    held = record.log_id if record is not None else None
+    reason = f"approval {approval_id} used: approved by {by}; held at row {held}"
+    try:
+        row_id = call.log.log_approval_used(
+            call.tool_name, Action(tool_name=call.tool_name, tool_input=tool_input).tool_input_hash,
+            reason, call.state_key,
+            **{k: v for k, v in call.config.items() if k != "input_normalization"})
+    except Exception as exc:  # the approval is spent; the call still does not run
+        return call.failed(exc)
+    return call.emit(Decision(EXECUTE, Band.ORANGE, "approval", reason, row_id,
+                              trace=call.trace, **call.call, rule_id="approval",
+                              matched_rules=("approval",), approval_id=approval_id))
 
 
 def _score_input(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
@@ -486,6 +550,8 @@ def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
     elif norm is not None and norm.findings and policy.input_findings == "ask":
         _hold(best, policy, f"input_findings=ask: {', '.join(norm.findings)}",
               "input_findings.ask")
+    elif norm is not None and policy.input_findings == "level":
+        _tail.level_step(best, norm, policy)
     return best
 
 
@@ -523,8 +589,13 @@ def decide(
     call_id: Any = None,
     call_origin: Any = None,
     context: Optional[CallContext] = None,
+    approval_id: Any = None,
 ) -> Decision:
     """Turn one tool call into one Decision and one audit row.
+
+    The entry point for every surface. An ORANGE call on a surface with `approvals` returns
+    `Decision.approval_id`. To run it once approved, call `decide` again with the same tool
+    name, input, session id and policy and `approval_id=`: the result is EXECUTE or BLOCK.
 
     `classify` and `score` let a renderer pass its own module's names, so a caller that
     patches `adapters.score` or `hooks.classify_tool_call` still reaches this core.
@@ -533,10 +604,10 @@ def decide(
     from . import hooks  # read at call time: configure() and tests rebind these globals
 
     call = _Call(hooks, tool_name, session_id, policy, log, surface, trace, call_id,
-                 call_origin, context)
+                 call_origin, context, tool_input)
     call.feed = lambda: _feed_score(call, tool_input, autonomy, admission, classify, score)
     call.identity = admission.acting_identity if admission is not None else None
-    blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission)
+    blocked = _pre_score(call, tool_input, autonomy, semantic_patterns, admission, approval_id)
     if blocked:
         return blocked
     try:

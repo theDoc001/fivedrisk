@@ -1,6 +1,5 @@
-"""Policy keys added in 0.9.0: unlisted_tool (enforced), preset (enforced), and held_calls,
-approval_ttl_seconds and input_findings: level (read and checked; the decision path reads them
-in a later change)."""
+"""Policy keys added in 0.9.0: unlisted_tool, preset, held_calls, approval_ttl_seconds and
+input_findings: level. All are enforced."""
 
 from __future__ import annotations
 
@@ -85,11 +84,12 @@ def test_the_new_keys_load_with_their_defaults_and_their_values(tmp_path):
         "hold", "run", 60, "level")
 
 
-def test_level_acts_as_record_until_the_decision_path_reads_it(tmp_path):
+def test_level_holds_a_level_3_command_that_record_lets_run(tmp_path):
     log = DecisionLog(tmp_path / "d.db")
     call = ("Bash", {"command": "r​m notes.txt"})
     level = load_policy(_write(tmp_path, "input_findings: level\n"))
-    assert to_verdict(*call, level, log=log).band == to_verdict(*call, Policy(), log=log).band
+    assert to_verdict(*call, Policy(), log=log).band == "GREEN"
+    assert to_verdict(*call, level, log=log).band == "ORANGE"
 
 
 def test_a_new_key_at_its_default_leaves_the_hash_unchanged(tmp_path):
@@ -102,12 +102,11 @@ def test_a_new_key_at_its_default_leaves_the_hash_unchanged(tmp_path):
         assert load_policy(_write(tmp_path, text)).content_hash() != plain, text
 
 
-def test_validate_knows_the_keys_and_says_which_are_not_yet_enforced(tmp_path):
+def test_validate_knows_the_keys_and_warns_on_none_of_them(tmp_path):
     path = _write(tmp_path, "preset: read_only\nunlisted_tool: hold\n")
     assert _validate_policy_config(path) == [] and _unknown_key_warnings(path) == []
     path = _write(tmp_path, "held_calls: run\napproval_ttl_seconds: 60\ninput_findings: level\n")
-    warnings = _unknown_key_warnings(path)
-    assert len(warnings) == 3 and all("NOT ENFORCED" in w for w in warnings)
+    assert _unknown_key_warnings(path) == []
 
 
 # ── preset ───────────────────────────────────────────────────────────────────────────────

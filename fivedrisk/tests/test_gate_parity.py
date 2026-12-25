@@ -120,7 +120,7 @@ def test_async_on_block_is_awaited_on_the_retry_budget_branch(tmp_path):
 
 
 EXPECTED_LAST = {
-    "green": "return", "red": "BandBlockError", "orange_floor": "BandBlockError",
+    "green": "return", "red": "BandBlockError", "orange_floor": "ApprovalRequired",  # a BandBlockError subclass
     "injection": "BandBlockError", "semantic": "BandBlockError",
     "destination_deny": "DestinationBlockError", "destination_allowlist_miss": "DestinationBlockError",
     "session_required": "SessionRequiredError", "identity_missing": "IdentityRequiredError",

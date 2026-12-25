@@ -507,6 +507,41 @@ class DecisionLog:
             }
             return self._insert_chained(conn, row)
 
+    def log_approval_used(
+        self,
+        tool_name: str,
+        tool_input_hash: str,
+        reason: str,
+        session_id: Optional[str] = None,
+        config_hash: Optional[str] = None,
+        policy_preset: Optional[str] = None,
+        call_id: Optional[str] = None,
+        call_origin: Optional[str] = None,
+        context_hash: Optional[str] = None,
+    ) -> int:
+        """Record that an approved hold was used: one chained row, band ORANGE (the held band),
+        source `approval-used`, rule id `approval`. The call is not scored again."""
+        from datetime import datetime, timezone
+
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "tool_name": tool_name, "tool_input_hash": tool_input_hash,
+                "data_sensitivity": 0, "tool_privilege": 0, "reversibility": 0,
+                "external_impact": 0, "autonomy_context": 0,
+                "composite_score": 0.0, "max_dimension": 0,
+                "band": "ORANGE", "rationale": reason, "source": "approval-used",
+                "outcome": "approved", "policy_version": "approval",
+                "session_id": session_id,
+                "config_hash": config_hash, "policy_preset": policy_preset,
+                "outcome_history": json.dumps(["approved"]),
+                "call_id": call_id, "call_origin": call_origin, "context_hash": context_hash,
+                "session_state": self._next_state(conn, session_id, None, None),
+                "rule_id": "approval", "matched_rules": json.dumps(["approval"]),
+            }
+            return self._insert_chained(conn, row)
+
     def update_outcome(self, row_id: int, outcome: str) -> None:
         """Record a human's approve/deny response.
 

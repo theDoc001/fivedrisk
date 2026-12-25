@@ -33,6 +33,17 @@ class BandBlockError(FivedriskDenial):
     (or `BandBlockError`) explicitly to handle a block."""
 
 
+class ApprovalRequired(BandBlockError):
+    """Raised by @gate when an ORANGE call is held and has a pending approval record.
+
+    The message is the one `BandBlockError` carries. `approval_id` names the record: approve
+    it, then call `fivedrisk.gate_approval.resume(approval_id)` to run the held call once."""
+
+    def __init__(self, message: str, approval_id: str) -> None:
+        super().__init__(message)
+        self.approval_id = approval_id
+
+
 class GateInputError(FivedriskDenial):
     """Raised when @gate cannot detach caller action data safely.
 

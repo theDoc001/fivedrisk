@@ -61,9 +61,11 @@ from .detectors import (
     INJECTION_PATTERNS,
     RETRIEVAL_TOOLS,
 )
+from . import decision_tail, gate_approval
 from .events import (
     NDJSONEventChannel,
     REASON_BUDGET_CAP_EXCEEDED,
+    resolve_event_path,
 )
 from .logger import DecisionLog
 from .markov import make_default_transition_matrix
@@ -73,6 +75,7 @@ from .schema import ActingIdentity, Band, PrincipalType
 from .scorer import score
 from .token_costs import resolve_model_class, worst_case_tokens_for_call
 from .errors import (
+    ApprovalRequired,
     BandBlockError,
     BudgetExceededError,
     DestinationBlockError,
@@ -139,7 +142,26 @@ _retry_counts: Dict[str, Dict[str, int]] = {}
 
 # ─── Cost-management state ──────────────────────────────────────
 _budget_accumulators: Dict[str, BudgetAccumulator] = {}
-_event_channel: Optional[NDJSONEventChannel] = None
+
+
+def _channel_from(event_path: Optional[str]) -> Optional[NDJSONEventChannel]:
+    """The event channel for `event_path`, else for FIVEDRISK_EVENT_PATH, else None."""
+    path = resolve_event_path(event_path)
+    if path is None:
+        return None
+    try:
+        return NDJSONEventChannel(path=path)
+    except OSError as exc:  # events are best effort; a bad path never stops a decision
+        import warnings
+        warnings.warn(f"fivedrisk event path {path} is not usable: {exc}", RuntimeWarning,
+                      stacklevel=2)
+        return None
+
+
+# Read at import and at configure().
+_event_channel: Optional[NDJSONEventChannel] = _channel_from(None)
+# Called once per new approval record with its PendingApproval; an error only warns.
+_on_pending: Optional[Callable[[Any], Any]] = None
 _default_model_class: Optional[str] = None
 _default_estimated_input_tokens: int = 1000
 
@@ -157,6 +179,7 @@ def configure(
     event_path: Optional[str] = None,
     default_model_class: Optional[str] = None,
     default_estimated_input_tokens: int = 1000,
+    on_pending: Optional[Callable[[Any], Any]] = None,
 ) -> None:
     """Configure the hooks module.
 
@@ -172,6 +195,10 @@ def configure(
         token_costs.MODEL_COSTS for valid identifiers.
       - `default_estimated_input_tokens`: conservative default for
         per-call input token count when caller does not supply one.
+      - `on_pending`: called once with each new approval record (a held
+        ORANGE call); an error in it only warns.
+    With no `event_path`, the FIVEDRISK_EVENT_PATH environment variable is
+    read here. Every decision row then writes one risk_decision event.
     """
     global _policy, _log, _autonomy_context
     global _drift_transition_matrix
@@ -179,7 +206,7 @@ def configure(
     global _destination_denylist
     global _semantic_review_patterns
     global _budget_accumulators, _event_channel, _retry_counts
-    global _default_model_class, _default_estimated_input_tokens
+    global _default_model_class, _default_estimated_input_tokens, _on_pending
     _policy = load_policy(policy_path)
     _log = DecisionLog(log_path) if log_path else DecisionLog()
     _autonomy_context = autonomy_context
@@ -204,7 +231,8 @@ def configure(
     )
     _budget_accumulators = {}
     _retry_counts = {}
-    _event_channel = NDJSONEventChannel(path=event_path) if event_path else None
+    _event_channel = _channel_from(event_path)
+    _on_pending = on_pending
     _default_model_class = default_model_class
     _default_estimated_input_tokens = default_estimated_input_tokens
 
@@ -477,15 +505,11 @@ def _log_unscored_block(
     source: str,
     policy: Policy,
 ) -> int:
-    """Write one policy-bound audit row for a terminal pre-score denial."""
-    return log.log_egress_block(
-        tool_name,
-        reason,
-        session_id,
-        source=source,
-        config_hash=policy.content_hash(),
-        policy_preset=policy.preset_name,
-    )
+    """Write one policy-bound audit row for a terminal pre-score denial, and its event."""
+    config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name}
+    row_id = log.log_egress_block(tool_name, reason, session_id, source=source, **config)
+    decision_tail.emit(_event_channel, log, decision_tail.UnscoredRow(row_id), config)
+    return row_id
 
 
 # ─── @gate decorator ───────────────────────────────────────────
@@ -557,13 +581,14 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
         return _GateBlock(reason, BandBlockError(reason))
     if d.stage in _GATE_ERRORS:
         return _GateBlock(d.finding, _GATE_ERRORS[d.stage](d.finding))
-    if _event_channel is not None:
-        _event_channel.emit_risk_decision(
-            session_id=session_id, scored_action=d.scored, acting_identity=acting_identity,
-        )
     if d.sentinel != EXECUTE:
         reason = f"5D {d.band} ({d.band}): {d.scored.rationale}"
-        return _GateBlock(reason, BandBlockError(reason))
+        if d.approval_id is None:
+            return _GateBlock(reason, BandBlockError(reason))
+        gate_approval.hold(d.approval_id, gate_approval.Snapshot(
+            fn, snapshot_args, snapshot_kwargs, tool_name, tool_input, _use_policy, _use_log,
+            session_id))
+        return _GateBlock(reason, ApprovalRequired(reason, d.approval_id))
     return _GateRun(snapshot_args, snapshot_kwargs, session_id, d.reservation_id or "",
                     d.reserved_tokens)
 

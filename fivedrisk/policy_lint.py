@@ -147,10 +147,7 @@ _KNOWN_TOP_LEVEL_KEYS = frozenset({
 # one entry here was removed rather than reworded. This dict stays because the CLASS of defect
 # recurs — a key the loader accepts and nothing enforces — and the next one should be declared
 # here on the day it is found rather than after someone trips over it.
-_ACCEPTED_BUT_UNENFORCED_KEYS: dict[str, str] = {
-    "held_calls": "this release reads the value but every ORANGE call is still held",
-    "approval_ttl_seconds": "this release reads the value but has no approval step yet",
-}
+_ACCEPTED_BUT_UNENFORCED_KEYS: dict[str, str] = {}
 
 
 def _unknown_key_warnings(policy_path: str | None) -> list[str]:
@@ -187,9 +184,6 @@ def _unknown_key_warnings(policy_path: str | None) -> list[str]:
     for key, why in sorted(_ACCEPTED_BUT_UNENFORCED_KEYS.items()):
         if key in raw:
             warnings.append(f"'{key}' is accepted but NOT ENFORCED: {why}.")
-    if raw.get("input_findings") == "level":
-        warnings.append("'input_findings: level' is accepted but NOT ENFORCED: this release "
-                        "treats it as 'record'.")
     return warnings
 
 
