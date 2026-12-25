@@ -35,7 +35,7 @@ _RUN = re.compile(r"(?i)[a-z0-9.-]+")
 _TLD_DOT = re.compile(r"(?i)\.(?=[a-z]{2})")
 _LETTERS = re.compile(r"(?i)[a-z]+")
 _SCHEME = re.compile(r"(?i)https?://(?=[^\s'\"<>])")
-_URL_REST = re.compile(r"[^\s'\"<>]+")
+_URL_STOP = re.compile(r"[\s'\"<>]")
 
 
 def _host_targets(text: str) -> list[tuple[int, int, int]]:
@@ -51,7 +51,8 @@ def _host_targets(text: str) -> list[tuple[int, int, int]]:
 
 def _url_targets(text: str) -> list[tuple[int, int, int]]:
     """The same form for each `http://` or `https://` URL: it starts at its scheme only."""
-    return [(m.start(), m.start() + 1, _URL_REST.match(text, m.end()).end())
+    stops = [m.start() for m in _URL_STOP.finditer(text)] + [len(text)]
+    return [(m.start(), m.start() + 1, stops[bisect.bisect_left(stops, m.end())])
             for m in _SCHEME.finditer(text)]
 
 

@@ -41,7 +41,8 @@ def test_the_scan_finds_what_the_regular_expressions_found():
 @pytest.mark.parametrize("unit", ["ssh ", "ssh -o ", "ssh -o X=y host ", "ssh -p 22 -i k -o A=b ",
                                   "curl ", "curl curl ", "curl x | tee a ", "scp a ",
                                   "rsync -e ssh ", "wget ", "ssh a" + "b" * 50 + " ",
-                                  "ssh -o x ssh -o x ", "ssh a.b" + "c" * 40 + " "])
+                                  "ssh -o x ssh -o x ", "ssh a.b" + "c" * 40 + " ", "http://",
+                                  "curl http://", "https://a.io", "ssh a.io"])
 def test_the_scan_is_fast_on_a_long_command(unit):
     text = (unit * (100_000 // len(unit) + 1))[:100_000]
     start = time.process_time()
