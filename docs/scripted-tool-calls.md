@@ -48,6 +48,6 @@ script_scan: "ask"   # score (default) | ask | off. Quote "off": YAML reads a ba
 
 When `ask` or `off` changes the band, the rationale on the decision and on the audit row ends with `[script_scan=ask: ...]` or `[script_scan=off: ...]`.
 
-What ORANGE means depends on the surface. On the Claude Code hook, ORANGE asks a person to approve the call. On `@gate`, the gateway and the framework adapters, ORANGE blocks the call with no approval step.
+What ORANGE means depends on the surface. On the Claude Code hook, ORANGE asks a person to approve the call. On `@gate`, the gateway and the framework adapters, ORANGE holds the call and returns an approval id. After a person approves the id, the same call runs once ([approvals.md](approvals.md)).
 
 `ask` is weaker than `score` on a host that runs processes straight from a script and has a person who approves calls: `rm -rf /` in a script becomes a call that person can approve, while the same text in `Bash` stays RED. `off` is sound only where the host gates each nested call. Before you choose `ask` or `off`, run the test in "Each nested call" above on your host.

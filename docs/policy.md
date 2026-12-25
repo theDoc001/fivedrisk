@@ -79,19 +79,19 @@ A **band** is the audit-stable severity verdict. A **disposition** is what your 
 |---|---|---|
 | **GREEN** | execute, normal logging | Most actions land here. |
 | **YELLOW** | log with full rationale, no HITL | Opt-in moderate-risk tier (see below). |
-| **ORANGE** | held | The call does not run. The Claude Code hook asks the user. `@gate`, the gateway and the framework adapters block it with no approval step. Your stack owns any review. |
+| **ORANGE** | held | The call does not run. The Claude Code hook asks the user. Every other surface returns an approval id. After a person approves it, the same call runs once ([approvals.md](approvals.md)). |
 | **RED** | blocked | Hard gate or dual control. |
 
-**Held, per integration.** ORANGE is held everywhere; only the Claude Code hook has an approval step.
+**Held, per integration.** ORANGE is held everywhere. The Claude Code hook asks through Claude Code. Every other surface listed in [approvals.md](approvals.md) makes an approval record, and the same call runs once after a person approves it. Under `held_calls: run` (the `observe` profile), ORANGE runs and the row keeps the band.
 
 | Integration | What ORANGE does |
 |---|---|
 | Claude Code hook | asks the user (`ask`) |
-| `@gate` | blocks: calls `on_block`, or raises `BandBlockError` |
+| `@gate` | blocks: calls `on_block`, or raises `ApprovalRequired` (a `BandBlockError`) with `.approval_id` |
 | Agent SDK hook | blocks (`"decision": "block"`) |
 | Framework adapters | block |
-| Gateway | returns `band: ORANGE`; the TypeScript client blocks it |
-| `to_verdict` | returns `sentinel: approve` and `blocked: true` |
+| Gateway | returns `band: ORANGE` and `approval_id`; the TypeScript client blocks it unless `approved` is true |
+| `to_verdict` | returns `sentinel: approve`, `blocked: true` and `approval_id` |
 | `fivedrisk score` | exits 2 |
 
 **Default 3-band experience.** GREEN / ORANGE / RED, with YELLOW folded into GREEN. fivedrisk does not auto-promote the model class for ORANGE; it signals, and your stack decides.

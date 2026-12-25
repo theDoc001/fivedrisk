@@ -16,6 +16,10 @@ adapted to a real deployment by swapping the mocks for real services.
 - **`langgraph_multi_step.py`**: Per-call LangGraph gate-node and conditional
   routing shape. It scores a benign read, destructive Bash call, and external
   write, then shows the route each band would take. It is not a Markov sequence demo.
+- **`langgraph_review.py`**: A held call approved by a person, then run once.
+  The gate holds an ORANGE call, the review node calls LangGraph's `interrupt`,
+  and the graph resumes with the checkpointed input and the approval id. No
+  network, no model. See [`docs/approvals.md`](../docs/approvals.md).
 - **`spiffe_mcp_passthrough.py`**: End-to-end pattern for SPIFFE workload
   identity flowing through an MCP-shaped agent into fivedrisk policy
   evaluation. Uses mocks for the SPIRE workload API and the MCP server;

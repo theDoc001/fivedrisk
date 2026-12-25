@@ -36,7 +36,7 @@ LiteLLM's `GuardrailRaisedException`, status 400. The message names the band, th
 
 - Not validated against a live LiteLLM proxy. Tests use an in-repo fake and constructed litellm objects.
 - It sees only what LiteLLM routes. Calls that bypass the proxy are not checked.
-- ORANGE blocks. There is no approval flow. Your stack owns review.
+- ORANGE blocks. The refusal message ends with `[approval id: ID]`. After a person approves the id, send the same call again with the id in `request_data`. It runs once. See [Approving a held call](approvals.md).
 - Streamed responses were not tested.
 - The latency of this path is not measured.
 - Pin your litellm version and send one known RED call before you rely on it.

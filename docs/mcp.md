@@ -35,7 +35,7 @@ Replace `python` with the full path to the interpreter that has `fivedrisk` and 
 
 ## The tool
 
-`check_tool_call(tool_name, tool_input, session_id?)`. `tool_input` is a JSON object. `session_id` is optional and turns on session drift tracking for that id.
+`check_tool_call(tool_name, tool_input, session_id?, approval_id?)`. `tool_input` is a JSON object. `session_id` is optional and turns on session drift tracking for that id. `approval_id` is optional: send it back with the same call after a person approves a held call (see [Approving a held call](approvals.md)).
 
 | Field | Meaning |
 |---|---|
@@ -47,6 +47,8 @@ Replace `python` with the full path to the interpreter that has `fivedrisk` and 
 | `decision_id`, `audit_log_id` | the audit row for this check |
 | `scores`, `composite_score` | per-dimension scores and the composite, or null before scoring |
 | `error`, `error_type` | set when the input was invalid or a layer failed |
+| `approval_id` | on a held ORANGE call, the id of its approval record; on a call that ran on an approval, the id it used |
+| `approval_error` | why a held call has no approval record |
 
 An invalid input or an internal error returns a blocking result (RED, `blocked` true), never an allow.
 
@@ -57,6 +59,6 @@ Every check writes one row to the audit log with `source` set to `mcp-server`. T
 ## Limits
 
 - The server advises. Nothing enforces the answer.
-- The server has one tool. It has no HTTP transport, approval flow, resources or prompts.
+- The server has one tool. It has no HTTP transport, resources or prompts. It does not approve a held call itself: a person approves it with `fivedrisk approvals approve`, the `on_pending` callback or your own review step.
 - The agent chooses what to send. A call that is never sent for checking is never scored.
 - Policy and log load once at start. Restart the server after a policy change.
