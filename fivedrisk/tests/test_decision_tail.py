@@ -114,6 +114,18 @@ def test_cli_score_and_hook_emit_one_event_per_row(tmp_path):
     assert len(_matches(path, db)) == 2
 
 
+def test_cli_score_dry_run_emits_no_event(tmp_path):
+    path = tmp_path / "dry.ndjson"
+    env = {**os.environ, "FIVEDRISK_EVENT_PATH": str(path), "PYTHONPATH": str(ROOT),
+           "LITELLM_LOCAL_MODEL_COST_MAP": "True"}
+    for command in ("ls", "rm -rf /"):
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+        subprocess.run([sys.executable, "-m", "fivedrisk", "--log-path", str(tmp_path / "x.db"),
+                        "score", "--dry-run", call], text=True, env=env, check=False,
+                       capture_output=True, timeout=60)
+    assert not path.exists() or path.read_text() == ""
+
+
 def test_budget_and_identity_rows_emit_no_risk_decision(events, tmp_path):
     policy = Policy(identity_required=True)
 

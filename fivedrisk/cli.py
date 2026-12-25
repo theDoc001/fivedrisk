@@ -86,6 +86,19 @@ def cmd_score(args: argparse.Namespace) -> None:
         sys.exit(2)
 
 
+@contextlib.contextmanager
+def _no_events(off: bool):
+    """With `off`, the core sees no event channel, so a throwaway row emits no event."""
+    from . import hooks
+    saved = hooks._event_channel
+    if off:
+        hooks._event_channel = None
+    try:
+        yield
+    finally:
+        hooks._event_channel = saved
+
+
 def _score(args: argparse.Namespace) -> None:
     policy = load_policy(args.policy)
     data = _read_input(args.input, exit_code=2)
@@ -97,9 +110,9 @@ def _score(args: argparse.Namespace) -> None:
         tool_name = data.pop("name", None)  # absent: the core refuses it
     tool_input = data.pop("tool_input", data)
 
-    # The core writes one row per decision; a dry run gives it a throwaway log.
+    # The core writes one row per decision; a dry run gives it a throwaway log and no event.
     dry_run = tempfile.TemporaryDirectory(prefix="fivedrisk-dry-run-") if args.dry_run else None
-    with dry_run or contextlib.nullcontext() as scratch:
+    with dry_run or contextlib.nullcontext() as scratch, _no_events(args.dry_run):
         log = DecisionLog(Path(scratch) / "dry-run.db" if scratch else args.log_path)
         d = decide(tool_name, tool_input, policy, log, replace(CLI, name=args.source or "cli"),
                    autonomy=args.autonomy or 0, classify=classify_tool_call, score=score,
