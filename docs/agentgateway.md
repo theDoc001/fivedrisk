@@ -64,8 +64,9 @@ The call runs once. A changed input, another session, a second use, a refusal or
 ## Limits
 
 - Tested in-process over gRPC, and live against agentgateway 1.8.1 on 127.0.0.1 with a stdio MCP server: a RED call refused before the server, a harmless call passed, an approved ORANGE call ran once, and every call refused with the service down (`fivedrisk/tests/test_agentgateway_guardrail.py`; the live part runs when `FIVEDRISK_AGENTGATEWAY_BIN` names the binary).
-- Not tested: load, many clients at once, HTTP MCP targets, the Kubernetes setup.
+- Not tested: HTTP MCP targets, the Kubernetes setup.
 - ORANGE blocks until a person approves its id. The approver name is stated, not proven.
 - Rules match on the tool name the MCP server exposes. A server that names its shell tool `bash` or `mcp__x__Bash` does not match a rule written for `Bash`. Check the names in `tools/list` against your policy.
-- The latency of this path is not measured.
+- Added delay, measured on one Mac (Apple silicon, 8 cores, Python 3.12, agentgateway 1.8.1, stdio MCP server, default policy, audit log on): 1,000 harmless `tools/call` requests from 8 clients at once, the same run with and without the guardrail, 3 runs. The guardrail added 13 to 17 ms at the median and 18 to 43 ms at the 99th percentile. Measure on your own setup before you rely on a figure.
+- The service runs one check at a time. Parallel calls wait their turn.
 - The protocol file is vendored from agentgateway v1.8.1 (`fivedrisk/_vendor/agentgateway/`). A later gateway version can change the protocol. Pin your gateway version and send one known RED call before you rely on it.

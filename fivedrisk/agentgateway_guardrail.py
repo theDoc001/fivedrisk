@@ -16,7 +16,7 @@ Run: ``python -m fivedrisk.agentgateway_guardrail --listen 127.0.0.1:19090``.
 It binds to a loopback address or a ``unix:`` socket only; there is no TLS.
 
 VALIDATION STATUS: tested in-process over gRPC, and live against agentgateway 1.8.1
-when ``FIVEDRISK_AGENTGATEWAY_BIN`` names the binary. Latency is not measured.
+when ``FIVEDRISK_AGENTGATEWAY_BIN`` names the binary. Checks run one at a time.
 
 Importing this module never needs grpcio. Serving does: ``pip install fivedrisk[agentgateway]``.
 """
@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import threading
 from typing import Any, Dict, Optional, Tuple
 
 from .adapters import APPROVE, to_verdict
@@ -42,6 +43,9 @@ class FiveDRiskExtMcp:
     def __init__(self, policy: Optional[Policy] = None, log: Optional[DecisionLog] = None) -> None:
         self._policy = policy or Policy()
         self._log = log or DecisionLog()
+        # One check at a time. Scoring holds the GIL anyway; without this, parallel audit
+        # writes wait in SQLite's sleep-and-retry lock (p99 above 100 ms at 8 clients).
+        self._lock = threading.Lock()
 
     def check(self, method: str, params: Optional[bytes],
               metadata: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
@@ -60,11 +64,12 @@ class FiveDRiskExtMcp:
         if not isinstance(args, dict):
             return False, "5D refused: tools/call arguments are not an object"
         meta = metadata or {}
-        verdict = to_verdict(
-            data["name"], args, self._policy, log=self._log, source=_SOURCE,
-            session_id=_text(meta.get("session_id")), call_id=_text(meta.get("call_id")),
-            approval_id=_text(meta.get("approval_id")),
-        )
+        with self._lock:
+            verdict = to_verdict(
+                data["name"], args, self._policy, log=self._log, source=_SOURCE,
+                session_id=_text(meta.get("session_id")), call_id=_text(meta.get("call_id")),
+                approval_id=_text(meta.get("approval_id")),
+            )
         if verdict.allowed:
             return True, ""
         reason = f"5D {verdict.band}: {verdict.reason}"

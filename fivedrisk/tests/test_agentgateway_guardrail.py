@@ -400,3 +400,16 @@ def test_live_approved_orange_call_runs_once_in_its_session(live):
     hdr = {"x-fivedrisk-approval-id": aid}
     assert "REACHED-UPSTREAM docker run alpine" in _post(url, msg, sid, hdr)[0]
     assert "REACHED-UPSTREAM" not in _post(url, msg, sid, hdr)[0]
+
+
+def test_parallel_checks_each_write_one_row(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    gate = _gate(tmp_path)
+    def one(k):
+        return gate.check("tools/call", _params("Read", {"file_path": f"/tmp/f{k}"}), {"session_id": f"s{k % 8}"})
+    with ThreadPoolExecutor(8) as ex:
+        results = list(ex.map(one, range(200)))
+    assert results == [(True, "")] * 200
+    import sqlite3
+    with sqlite3.connect(tmp_path / "log.db") as db:
+        assert db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 200
