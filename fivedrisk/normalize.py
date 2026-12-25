@@ -180,11 +180,11 @@ def _level(views: list, command_found: set, command_text_changed: bool, bound: b
         return 4
     if command_found & _LEVEL3:
         return 3
-    shell = any(name != "text" for name, _ in views)
+    shell = any(name not in ("text", "shell_inner") for name, _ in views)
     if any(f.startswith("shell_") or f == "variable_command_word" for f in command_found) \
             or (shell and command_text_changed):
         return 2
-    return 1 if views or command_found else 0
+    return 1 if any(name != "shell_inner" for name, _ in views) or command_found else 0
 
 
 def _text(tool_name: str, tool_input: dict, found: set, command_found: set) -> tuple[dict, bool]:
@@ -200,6 +200,121 @@ def _text(tool_name: str, tool_input: dict, found: set, command_found: set) -> t
         else:
             text[key] = _map_strings(value, found)
     return text, changed
+
+
+# Inner commands. A launcher runs the command that follows its options; `eval`, a shell's
+# here-string, `find -exec` and a pipe from `echo` or `printf` into a shell run their text.
+# The inner view starts a new line at each such command, so a rule reads it at command position.
+_LAUNCHERS = frozenset("sudo doas env command builtin exec nohup time timeout nice ionice stdbuf"
+                       " setsid xargs watch caffeinate strace ltrace pkexec fakeroot nsenter"
+                       " runuser unbuffer taskset chrt script eval chroot then do else elif if"
+                       " while until ! { sh bash zsh dash ksh at batch proot systemd-run parallel"
+                       " firejail sg flock perf ssh".split())
+# Launchers whose first word after the options is not the command: a directory, a group, a
+# lock file, a subcommand or a host.
+_POSITIONAL = {"chroot": 1, "sg": 1, "flock": 1, "perf": 1, "ssh": 1}
+# The ssh options that take an argument, so that `ssh -i key host CMD` reads `host` as the host.
+_SSH_ARGUMENT = frozenset("BbcDEeFIiJLlmOopQRSWw")
+_SHELLS = frozenset("sh bash zsh dash ksh at batch".split())   # each runs the text it reads
+_EXEC_FLAGS = frozenset("-exec -execdir -ok -okdir".split())
+_PIECE = re.compile(r"[;&|\n()`]|\d*(?:<<<|<<-?|<>|>>|>&|<&|>\||<|>)|[^ \t;&|\n()`<>]+")
+_REDIRECT = re.compile(r"\d*[<>]")
+_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
+
+
+def _inner_starts(text: str) -> list[tuple[int, int]]:
+    """(position, kind) of each inner command. Kind 1 is a word after an option, which may be
+    the option's argument; kind 2 is the word after it; kind 0 is certain. Each piece of the
+    text is read once."""
+    starts: list[tuple[int, int]] = []
+    kind = 0
+    state, after_option, shell, skip, piped = "cmd", False, False, False, None
+    echo, echo_arg = False, None   # where the text of this segment's echo or printf starts
+    assigned, positional, launcher = False, 0, ""
+    for m in _PIECE.finditer(text):
+        piece, at = m.group(), m.start()
+        if piece in ";&|\n()`":
+            piped = echo_arg if piece == "|" else None
+            state, after_option, shell, skip, echo, echo_arg = "cmd", False, False, False, False, None
+            assigned = False
+            continue
+        if _REDIRECT.match(piece):
+            if piece.endswith("<<<") and shell:
+                state = "next"
+            else:
+                skip = True   # the next word is a file or a here-document word
+            continue
+        if skip:
+            skip = False
+            continue
+        word = piece.lstrip("'\"")
+        if state == "maybe":   # the word after an option's possible argument
+            if word == "--":
+                state = "opts"
+            elif word[:1] == "-":
+                state = "args"
+            elif not (word[:1].isdigit() or _ASSIGNMENT.match(word)):
+                state, kind = "next", 2
+        if state == "opts":
+            if word == "--":
+                state = "next"
+                continue
+            if word[:1] == "-" or word[:1].isdigit() or _ASSIGNMENT.match(word):
+                after_option = word[:1] == "-" and "=" not in word
+                if after_option and positional and launcher == "ssh":
+                    after_option, skip = False, word[-1] in _SSH_ARGUMENT
+                continue
+            if positional and not after_option:
+                positional -= 1
+                continue
+            state, kind = "next", int(after_option)
+        if state == "next":
+            starts.append((at, kind))
+            state, kind = "cmd", 0
+        if state == "cmd":
+            if _ASSIGNMENT.match(word):
+                assigned = True
+                continue
+            if assigned:   # a command after assignments, which a rule reads up to eight of
+                starts.append((at, 0))
+                assigned = False
+            name = word.rsplit("/", 1)[-1]
+            if piped is not None and name in _SHELLS:
+                starts.append((piped, 0))
+            piped = None
+            if name in _LAUNCHERS:
+                state, shell, after_option = "opts", name in _SHELLS, False
+                positional, launcher = _POSITIONAL.get(name, 0), name
+            elif after_option:
+                state, after_option = "maybe", False   # the word may be an option's argument
+            else:
+                state, echo = "args", name in ("echo", "printf")
+            continue
+        if echo and echo_arg is None:
+            echo_arg = at
+        if word in _EXEC_FLAGS:
+            state = "next"
+    return starts
+
+
+def _break_lines(command: str, starts: list[int]) -> str:
+    parts, last = [], 0
+    for at in sorted(set(starts)):
+        parts += [command[last:at], "\n"]
+        last = at
+    return "".join(parts) + command[last:]
+
+
+def inner_views(command: str) -> list[str]:
+    """The command with a line break before each inner command, read once with each word after
+    an option as a command and once with the word after that; the views that differ from it."""
+    starts = _inner_starts(command)
+    views: list[str] = []
+    for skip in (2, 1):
+        view = _break_lines(command, [at for at, kind in starts if kind != skip])
+        if view != command and view not in views:
+            views.append(view)
+    return views
 
 
 def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
@@ -218,6 +333,8 @@ def normalize_call(tool_name: str, tool_input: dict) -> Normalized:
         found = set(found)
         if shell != command:
             views.append(("shell", {**tool_input, "command": shell}))
+        if not bound:
+            views += [("shell_inner", {**tool_input, "command": v}) for v in inner_views(shell)]
         if not bound:
             expanded, var_found, bound = shell_view(command, variables=True)
             found |= var_found & {"variable_command_word"}

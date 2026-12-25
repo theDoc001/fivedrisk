@@ -16,6 +16,7 @@ For one call, a normalized copy can raise a band and never lower one. Across a s
 |---|---|---|
 | Shell view | The `command` of a `Bash` call | Quotes and backslashes are removed as a POSIX shell removes them. An unquoted `${IFS}` or `$IFS` ends the word, as a blank does, and each run of unquoted blanks reads as one space. Quoted blanks stay. Other expansions (`$name`, `${name}`, `$@`, `$*`, `$1` to `$9`) read as empty. A brace list such as `{rm,-rf,/}` is expanded, also when an item is quoted or holds another list. Escapes in `$'...'` and in the arguments of `printf` and `echo` are decoded once. A `$(...)` or backquote substitution whose whole body is `printf` or `echo` with literal arguments is replaced by its output. |
 | Variable view | The `command` of a `Bash` call | The shell view, except that a variable assigned earlier in the same command reads as its value instead of as empty. See [The variable view](#the-variable-view). |
+| Inner-command view | The shell view of a `Bash` command | A line break before each command that another command runs, so a rule reads it at command position. See [The inner-command view](#the-inner-command-view). One or two copies. |
 | Text view | Every string value of the input, keys excluded | Invisible and format characters are removed (zero-width characters, joiners, bidirectional controls, variation selectors, tag characters, the soft hyphen and others). Text is put in Unicode compatibility form (NFKC), so full-width and mathematical letters become plain letters. Each run of spaces and tabs becomes one space. Line breaks stay. |
 
 A copy exists only when it differs from the original. Letter case never changes in a copy: the built-in patterns ignore case, and your own patterns keep the case you wrote.
@@ -34,7 +35,7 @@ A copy exists only when it differs from the original. Letter case never changes 
 
 The public functions `scan_input_for_injection`, `scan_output_for_leakage`, `scan_retrieved_content` and `scan_semantic_review` also scan the text view of the text they receive. Pass `normalize=False` to scan the original only. The Agent SDK post-tool hook follows the policy key below.
 
-When a copy raises the band, the rationale ends with `[normalized view: shell; findings: ...]`, `[normalized view: shell_variables; findings: ...]` or `[normalized view: text; findings: ...]`.
+When a copy raises the band, the rationale ends with `[normalized view: shell; findings: ...]`, `[normalized view: shell_variables; findings: ...]`, `[normalized view: shell_inner; findings: ...]` or `[normalized view: text; findings: ...]`.
 
 ## The variable view
 The variable view reads one command string. It keeps no state between calls.
@@ -62,6 +63,21 @@ What it does not expand: no `export` across calls, no arithmetic, no `eval`, no 
 The text normalization also runs on the variable view. A non-breaking space or an invisible character inside a variable-expanded word, as in `X=rm; $X<NBSP>-rf /`, is folded or removed.
 
 The view reads more than a shell keeps in two cases. An assignment inside a subshell, `( )` or `$( )`, counts for later words, though a shell drops it. An assignment inside a function body counts even when the function is never called. In both cases the view can only raise a band.
+
+## The inner-command view
+The inner-command view starts a new line before each command that another command runs. The default command rules read a command word only at the start of a line or a segment, so this view lets them read the inner command. It changes no level and adds no finding.
+
+It starts a line:
+- after a launcher and its options: `sudo`, `env`, `timeout`, `nice`, `xargs`, `strace`, `ltrace`, `pkexec`, `fakeroot`, `nsenter`, `runuser`, `unbuffer`, `taskset`, `chrt`, `ionice`, `setsid`, `stdbuf`, `script`, `eval`, `proot`, `systemd-run`, `parallel`, `firejail`, a shell, `at`, and the others in `_LAUNCHERS` in `fivedrisk/normalize.py`. A `--` ends the options;
+- after the first word of `chroot`, `sg`, `flock`, `perf` and `ssh`, such as the host in `ssh -i key host 'rm -fr /'`;
+- after `-exec`, `-execdir`, `-ok` and `-okdir`, as in `find . -exec kill -9 -1 \;`;
+- after the `<<<` of a shell or `at`, as in `sh <<< "rm -fr /"`;
+- at the text of `echo` or `printf` that a pipe sends to a shell or `at`, as in `echo 'rm -fr /' | sh`;
+- at the command word after assignments, as in `A=1 B=2 rm -fr /`.
+
+A word after an option, as in `strace -o trace.log rm -fr /`, may be the option's argument. The view reads it both ways, so it makes a second copy with the line break one word later.
+
+It does not read a command word in an argument, such as `grep 'rm -r' f`, `man rm -r` or the text of `echo 'rm -fr /'` that is printed and not run. It does not read a launcher that is not in the list, such as `busybox kill -1`, or a command word behind more than eight directories, such as `/a/b/c/d/e/f/g/h/i/rm -fr /`.
 
 ## Findings
 The normalizer names what it saw. Under the default, `input_findings: level`, a finding changes the band only through the level of the call (see Levels). Under `input_findings: ask`, any finding holds the call.
