@@ -84,7 +84,7 @@ def test_an_explicit_session_value_turns_persisted_drift_on(tmp_path):
 def test_the_unset_key_is_hash_neutral_and_an_explicit_value_is_not(tmp_path):
     from fivedrisk.policy import Policy, load_policy
     path = tmp_path / "p.yaml"
-    path.write_text("input_findings: record\n")
+    path.write_text("input_findings: level\n")
     assert load_policy(str(path)).drift_memory is None
     assert load_policy(str(path)).content_hash() == Policy().content_hash()
     assert Policy(drift_memory=None).content_hash() == Policy().content_hash()
