@@ -1,13 +1,16 @@
-"""5D Risk Governance Engine — CLI entry point.
+"""5D Risk Governance Engine: CLI entry point.
 
 Usage:
     python -m fivedrisk score '{"tool_name": "Bash", "command": "rm -rf /"}'
-    python -m fivedrisk score action.json --policy policy.yaml --format json
+    python -m fivedrisk --policy policy.yaml --format json score action.json
     python -m fivedrisk log --recent 10
     python -m fivedrisk stats
+    python -m fivedrisk init --profile coding_workstation --out policy.yaml
+    python -m fivedrisk replay calls.jsonl --policy policy.yaml
+    python -m fivedrisk approvals list
 
-Also usable as a pipe (for Claude Code plugin hooks):
-    echo '$TOOL_INPUT' | python -m fivedrisk score --policy policy.yaml --format json
+Also usable as a pipe:
+    echo '$TOOL_INPUT' | python -m fivedrisk --policy policy.yaml --format json score
 """
 
 from __future__ import annotations
@@ -15,7 +18,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
-import re
 import sys
 import tempfile
 from dataclasses import replace
@@ -26,7 +28,7 @@ from .classifier import classify_tool_call
 from .core import CLI, decide, flatten_semantic_review_patterns
 from .harness import run_harness
 from .logger import DecisionLog
-from .policy import _RED_LINE_AXES, load_policy
+from .policy import load_policy
 from .policy_lint import (  # noqa: F401  (re-exported: the validate warnings moved)
     _ACCEPTED_BUT_UNENFORCED_KEYS,
     _BAND_SCORE_KEYS,
@@ -50,7 +52,7 @@ from .policy_lint import (  # noqa: F401  (re-exported: the validate warnings mo
     _unknown_key_warnings,
     _validate_policy_config,
 )
-from .schema import DIM_MAX, Band
+from .schema import Band
 from .scorer import score
 
 
@@ -148,7 +150,6 @@ def _score(args: argparse.Namespace) -> None:
     # approval) must therefore BOTH exit 2 — an ORANGE that exits 1 would let a
     # "requires human approval" action execute unreviewed
     # (map ORANGE -> block). GREEN/YELLOW execute (0).
-    from .schema import Band
     if result.band in (Band.RED, Band.ORANGE):
         if result.band == Band.ORANGE:
             print(
@@ -376,7 +377,17 @@ def main() -> None:
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
+    _add_builtin_parsers(subparsers)
+    # Command groups that live in their own module.
+    for module in (approvals, profile_init, replay):
+        module.add_parser(subparsers)
 
+    args = parser.parse_args()
+    args.func(args)
+
+
+def _add_builtin_parsers(subparsers: argparse._SubParsersAction) -> None:
+    """The commands defined in this module."""
     # score
     p_score = subparsers.add_parser("score", help="Score a tool call")
     p_score.add_argument("input", nargs="?", default=None, help="JSON string, file, or - for stdin")
@@ -400,7 +411,6 @@ def main() -> None:
     p_stats = subparsers.add_parser("stats", help="Decision log statistics")
     p_stats.set_defaults(func=cmd_stats)
 
-    # validate
     # scan-output (PostToolUse egress scan)
     p_scan = subparsers.add_parser(
         "scan-output",
@@ -450,13 +460,6 @@ def main() -> None:
         help="Include per-scenario harness results in JSON output",
     )
     p_benchmark.set_defaults(func=cmd_benchmark)
-
-    # Command groups that live in their own module.
-    for module in (approvals, profile_init, replay):
-        module.add_parser(subparsers)
-
-    args = parser.parse_args()
-    args.func(args)
 
 
 if __name__ == "__main__":

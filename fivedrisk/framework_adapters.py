@@ -42,6 +42,25 @@ class _GateDecision:
     verdict: Verdict
 
 
+def _non_empty_str(value: Any) -> bool:
+    return type(value) is str and bool(value)
+
+
+def _resolve(resolver: Optional[Callable[[Any], Any]], context: Any, default: Any,
+             valid: Callable[[Any], bool], failed: str, invalid: str) -> tuple[Any, Optional[str]]:
+    """Run an optional resolver on the framework context. Return (value, None) or
+    (None, reason). A value that is not None must pass `valid`, the default included."""
+    value = default
+    if resolver is not None:
+        try:
+            value = resolver(context)
+        except Exception:
+            return None, failed
+    if value is not None and not valid(value):
+        return None, invalid
+    return value, None
+
+
 def _gate_decision(
     tool_name: Optional[str],
     tool_input: Any,
@@ -89,46 +108,27 @@ def _gate_decision(
         )
         return _GateDecision(block=True, reason=reason, verdict=verdict)
 
-    resolved_session_id = session_id
-    if session_id_resolver is not None:
-        try:
-            resolved_session_id = session_id_resolver(session_context)
-        except Exception:
-            return session_failure(
-                "session id resolver failed", "SessionResolutionError"
-            )
-    if resolved_session_id is not None and (
-        type(resolved_session_id) is not str or not resolved_session_id
-    ):
-        return session_failure(
-            "session id resolver must return a non-empty string or null",
-            "SessionResolutionError",
-        )
+    resolved_session_id, failed = _resolve(
+        session_id_resolver, session_context, session_id, _non_empty_str,
+        "session id resolver failed",
+        "session id resolver must return a non-empty string or null")
+    if failed:
+        return session_failure(failed, "SessionResolutionError")
     if require_session_id and resolved_session_id is None:
         return session_failure(
             "session id required for framework adapter", "SessionRequired"
         )
-
-    context = None
-    if context_resolver is not None:
-        try:
-            context = context_resolver(session_context)
-        except Exception:
-            return session_failure("context resolver failed", "ContextResolutionError", "context")
-        if context is not None and type(context) is not CallContext:
-            return session_failure("context resolver must return a CallContext or null",
-                                   "ContextResolutionError", "context")
-
-    approval_id = None
-    if approval_id_resolver is not None:
-        try:
-            approval_id = approval_id_resolver(session_context)
-        except Exception:
-            return session_failure("approval id resolver failed", "ApprovalResolutionError",
-                                   "approval")
-        if approval_id is not None and (type(approval_id) is not str or not approval_id):
-            return session_failure("approval id resolver must return a non-empty string or null",
-                                   "ApprovalResolutionError", "approval")
+    context, failed = _resolve(
+        context_resolver, session_context, None, lambda v: type(v) is CallContext,
+        "context resolver failed", "context resolver must return a CallContext or null")
+    if failed:
+        return session_failure(failed, "ContextResolutionError", "context")
+    approval_id, failed = _resolve(
+        approval_id_resolver, session_context, None, _non_empty_str,
+        "approval id resolver failed",
+        "approval id resolver must return a non-empty string or null")
+    if failed:
+        return session_failure(failed, "ApprovalResolutionError", "approval")
 
     verdict = to_verdict(
         tool_name, tool_input, effective_policy,

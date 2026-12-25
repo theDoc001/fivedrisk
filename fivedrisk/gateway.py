@@ -127,6 +127,23 @@ def _parse_context(raw: Any) -> tuple[Optional[CallContext], Optional[str]]:
     return (None, problem) if problem else (context, None)
 
 
+def _invalid_request(log: Optional[DecisionLog], policy: Policy, reason: str,
+                     name: Any) -> Dict[str, Any]:
+    """Write one audit row for a request the gateway refused, and return its error frame."""
+    effective_log = log or DecisionLog()
+    logged_name = name if isinstance(name, str) and name.strip() else "Unknown"
+    row_id = effective_log.log_egress_block(
+        logged_name,
+        reason,
+        None,
+        source="gateway-error",
+        config_hash=policy.content_hash(),
+        policy_preset=policy.preset_name,
+    )
+    emit_row_event(effective_log, row_id, policy)
+    return {"error": reason, "error_type": "InvalidRequest"}
+
+
 def score_action_dict(
     request: Dict[str, Any],
     policy: Policy,
@@ -150,18 +167,7 @@ def score_action_dict(
         function never raises for caller-supplied bad input.
     """
     def invalid(reason: str, name: Any = "Unknown") -> Dict[str, Any]:
-        effective_log = log or DecisionLog()
-        logged_name = name if isinstance(name, str) and name.strip() else "Unknown"
-        row_id = effective_log.log_egress_block(
-            logged_name,
-            reason,
-            None,
-            source="gateway-error",
-            config_hash=policy.content_hash(),
-            policy_preset=policy.preset_name,
-        )
-        emit_row_event(effective_log, row_id, policy)
-        return {"error": reason, "error_type": "InvalidRequest"}
+        return _invalid_request(log, policy, reason, name)
 
     if not isinstance(request, dict):
         return invalid("request must be a JSON object")
@@ -171,14 +177,9 @@ def score_action_dict(
         if "tool_name" in request
         else request.get("name")
     )
-    if "params" in request:
-        tool_input = request["params"]
-        if not isinstance(tool_input, dict):
-            return invalid("params/tool_input must be a JSON object", tool_name)
-    else:
-        tool_input = request.get("tool_input", {})
-        if not isinstance(tool_input, dict):
-            return invalid("params/tool_input must be a JSON object", tool_name)
+    tool_input = request.get("params" if "params" in request else "tool_input", {})
+    if not isinstance(tool_input, dict):
+        return invalid("params/tool_input must be a JSON object", tool_name)
     autonomy = request.get("autonomy")
     session_id = request.get("session_id")
     for field in _TRACE_FIELDS:
@@ -218,6 +219,11 @@ def score_action_dict(
         approval_id=approval_id,
     )
 
+    return _response(verdict, request)
+
+
+def _response(verdict: Any, request: Dict[str, Any]) -> Dict[str, Any]:
+    """The gateway's flat JSON decision for one verdict."""
     if verdict.error is not None:
         return {"error": verdict.error, "error_type": verdict.error_type}
 

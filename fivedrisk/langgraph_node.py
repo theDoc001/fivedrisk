@@ -38,6 +38,30 @@ from .policy import Policy, load_policy
 from .schema import Band
 
 
+def _blocked(state: Dict[str, Any], log: DecisionLog, policy: Policy, tool_name: Any,
+             session_id: Optional[str], source: str, reason: str) -> Dict[str, Any]:
+    """Write one RED row for a call refused before scoring, and return the node's state."""
+    row_id = log.log_egress_block(
+        tool_name,
+        reason,
+        session_id,
+        source=source,
+        config_hash=policy.content_hash(),
+        policy_preset=policy.preset_name,
+    )
+    emit_row_event(log, row_id, policy)
+    return {
+        **state,
+        "fivedrisk_band": str(Band.RED),
+        "fivedrisk_rationale": reason,
+        "fivedrisk_score": None,
+        "fivedrisk_log_id": row_id,
+        "fivedrisk_composite": None,
+        "fivedrisk_approval_id": None,
+        "fivedrisk_approved": False,
+    }
+
+
 def fivedrisk_gate_node(
     state: Dict[str, Any],
     policy: Optional[Policy] = None,
@@ -77,26 +101,8 @@ def fivedrisk_gate_node(
             break
 
     if runtime_hooks.session_id_conventions()["require_session_id"] and session_id is None:
-        reason = "5D session id required for runtime integration"
-        row_id = log.log_egress_block(
-            tool_name,
-            reason,
-            None,
-            source="langgraph-session-block",
-            config_hash=policy.content_hash(),
-            policy_preset=policy.preset_name,
-        )
-        emit_row_event(log, row_id, policy)
-        return {
-            **state,
-            "fivedrisk_band": str(Band.RED),
-            "fivedrisk_rationale": reason,
-            "fivedrisk_score": None,
-            "fivedrisk_log_id": row_id,
-            "fivedrisk_composite": None,
-            "fivedrisk_approval_id": None,
-            "fivedrisk_approved": False,
-        }
+        return _blocked(state, log, policy, tool_name, None, "langgraph-session-block",
+                        "5D session id required for runtime integration")
 
     destination_check = (
         runtime_hooks.check_destination_policy(tool_name, tool_input)
@@ -104,25 +110,8 @@ def fivedrisk_gate_node(
         else None
     )
     if destination_check and destination_check.decision == "block":
-        row_id = log.log_egress_block(
-            tool_name,
-            destination_check.reason,
-            session_id,
-            source="langgraph-input-block",
-            config_hash=policy.content_hash(),
-            policy_preset=policy.preset_name,
-        )
-        emit_row_event(log, row_id, policy)
-        return {
-            **state,
-            "fivedrisk_band": str(Band.RED),
-            "fivedrisk_rationale": destination_check.reason,
-            "fivedrisk_score": None,
-            "fivedrisk_log_id": row_id,
-            "fivedrisk_composite": None,
-            "fivedrisk_approval_id": None,
-            "fivedrisk_approved": False,
-        }
+        return _blocked(state, log, policy, tool_name, session_id, "langgraph-input-block",
+                        destination_check.reason)
 
     verdict = to_verdict(
         tool_name,

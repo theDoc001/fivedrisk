@@ -8,16 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import re
-import unicodedata
 import warnings
-from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Dict, Optional
 
 import yaml
 
-from .schema import Band, DIMENSION_NAMES
+from .schema import Band, DIMENSION_NAMES  # noqa: F401  (Band is re-exported)
 from .regex_safety import (  # noqa: F401  (re-exported: moved out of this module)
     _MAX_HAYSTACK_CHARS,
     _NONLINEAR_CONSTRUCTS,

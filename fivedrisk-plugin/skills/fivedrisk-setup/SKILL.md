@@ -53,7 +53,7 @@ floor:
     reason: a tool this policy does not list is held
 ```
 
-RED blocks before execution. ORANGE is held: Claude Code shows its own approval prompt, and other adapters block the call and report it, so your host routes the review. A call that hits no rule is scored in code from the risk baseline you give each tool. The docs cover the scoring and its thresholds.
+RED blocks before execution. ORANGE is held: Claude Code shows its own approval prompt. Other surfaces block the call and return an approval id. After a person approves the id, the same call runs once (see `docs/approvals.md`). A call that hits no rule is scored in code from the risk baseline you give each tool. The docs cover the scoring and its thresholds.
 
 Three things to know before you rely on it:
 - **Unlisted tools.** Without the last rule, a tool the policy does not describe scores zero and runs. With it, that tool is held.
