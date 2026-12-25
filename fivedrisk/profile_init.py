@@ -1,7 +1,8 @@
 """`fivedrisk init`: write a starting policy from a profile and a list of your tools.
 
 The file holds `preset: <profile>` and a `tool_defaults` entry for each tool you name. A `read`
-tool gets the baseline of the `Read` tool. A `write` tool asks for approval. Nothing else is
+tool gets the baseline of the `Read` tool and runs. A `write` tool runs and is logged. An `ask` tool
+is held for approval. Nothing else is
 written, so the file stays short and `fivedrisk validate` reads it without a warning.
 """
 
@@ -28,9 +29,15 @@ PROFILES: tuple[tuple[str, str], ...] = (
     ("observe", "Any agent: log what would be held, hold nothing. RED calls still block."),
 )
 
-#: A `write` tool asks: tool_privilege 3 reaches the ORANGE spike threshold. Reversibility stays at 2,
-#: so a content word that adds one to reversibility (such as "refund") does not reach RED.
-WRITE_DIMENSIONS = {"tool_privilege": 3, "reversibility": 2, "external_impact": 0}
+#: A `write` tool runs and is logged. It scores tool_privilege 1 and reversibility 1, the
+#: baseline of the `Edit` tool. A content word adds at most one to a dimension, so no ordinary
+#: write call reaches ORANGE. The profiles set `bands: yellow_score: 0.3`, so the call is YELLOW
+#: where YELLOW is on, and runs where it is off.
+WRITE_DIMENSIONS = {"tool_privilege": 1, "reversibility": 1, "external_impact": 0}
+#: An `ask` tool is held: tool_privilege 3 reaches the ORANGE spike threshold. Reversibility stays
+#: at 2, so a content word that adds one to reversibility (such as "refund") does not reach RED.
+ASK_DIMENSIONS = {"tool_privilege": 3, "reversibility": 2, "external_impact": 0}
+KINDS = ("read", "write", "ask")
 _TOOL_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}\Z")
 DEFAULT_OUT = "fivedrisk-policy.yaml"
 
@@ -53,10 +60,10 @@ def _profile_list() -> str:
 
 
 def parse_tool(spec: str) -> tuple[str, str]:
-    """`NAME:read` or `NAME:write` into (name, kind)."""
+    """`NAME:read`, `NAME:write` or `NAME:ask` into (name, kind)."""
     name, sep, kind = spec.rpartition(":")
-    if not sep or kind not in ("read", "write"):
-        raise InitError(f"--tool {spec!r}: write NAME:read or NAME:write")
+    if not sep or kind not in KINDS:
+        raise InitError(f"--tool {spec!r}: write NAME:read, NAME:write or NAME:ask")
     if not _TOOL_NAME.match(name):
         raise InitError(f"--tool {spec!r}: a tool name uses letters, digits, _ . - and no blanks")
     return name, kind
@@ -65,14 +72,15 @@ def parse_tool(spec: str) -> tuple[str, str]:
 def tool_entry(kind: str) -> Dict[str, int]:
     if kind == "read":
         return {k: int(v) for k, v in Policy().tool_defaults["Read"].items()}
-    return dict(WRITE_DIMENSIONS)
+    return dict(ASK_DIMENSIONS if kind == "ask" else WRITE_DIMENSIONS)
 
 
 def render(profile: str, tools: List[tuple[str, str]]) -> str:
     """The text of the policy file."""
     head = [f"# fivedrisk policy, written by `fivedrisk init --profile {profile}`.",
             f"# The profile is the packaged preset `{profile}`. Keys below are merged over it.",
-            "# A `read` tool runs. A `write` tool asks for approval.",
+            "# A `read` tool runs. A `write` tool runs and is logged. An `ask` tool is held for approval.",
+            "# A profile stop can still hold a call to a `read` or `write` tool.",
             "# Check it with `fivedrisk validate` and try it on recorded calls with "
             "`fivedrisk replay`.",
             "", yaml.safe_dump({"preset": profile}, sort_keys=False).rstrip()]
@@ -104,22 +112,36 @@ def _ask_profile() -> str:
         print("Type one number from the list.")
 
 
-def _ask_tools() -> List[tuple[str, str]]:
-    print("Name each tool the agent can call. A read tool only reads. A write tool changes "
-          "something, so it asks.")
-    tools: List[tuple[str, str]] = []
+_GROUPS = (
+    ("read", "Which tools only look things up and change nothing? These run."),
+    ("write", "Which tools change something, and are safe to run without asking? "
+              "These run and are logged."),
+    ("ask", "Which tools must wait for a person to say yes every time? These are held."),
+)
+
+
+def _ask_group(kind: str, question: str, taken: set) -> List[tuple[str, str]]:
     while True:
-        name = _ask("Tool name (empty line to finish): ")
-        if not name:
-            return tools
-        if not _TOOL_NAME.match(name):
-            print("A tool name uses letters, digits, _ . - and no blanks.")
-            continue
-        kind = _ask(f"Does {name} only read? Type read or write: ")
-        if kind not in ("read", "write"):
-            print("Type read or write.")
-            continue
-        tools.append((name, kind))
+        answer = _ask(f"{question}\nTool names, separated by commas, or an empty line for none: ")
+        names = [n for n in re.split(r"[,\s]+", answer) if n]
+        bad = [n for n in names if not _TOOL_NAME.match(n)]
+        again = [n for n in names if n in taken or names.count(n) > 1]
+        if bad:
+            print(f"Not a tool name: {bad[0]}. A tool name uses letters, digits, _ . - and no blanks.")
+        elif again:
+            print(f"{again[0]} is named twice. Name each tool in one group only.")
+        else:
+            taken.update(names)
+            return [(n, kind) for n in names]
+
+
+def _ask_tools() -> List[tuple[str, str]]:
+    print("Now name the tools the agent can call. A tool you leave out is held.")
+    tools: List[tuple[str, str]] = []
+    taken: set = set()
+    for kind, question in _GROUPS:
+        tools += _ask_group(kind, question, taken)
+    return tools
 
 
 def _check_tools(specs: List[str]) -> List[tuple[str, str]]:
@@ -170,7 +192,7 @@ def load_policy_text(text: str) -> None:
 def add_parser(sub: argparse._SubParsersAction) -> argparse.ArgumentParser:
     p = sub.add_parser("init", help="Write a starting policy from a profile and your tool names")
     p.add_argument("--profile", help="One of: " + ", ".join(profile_names()))
-    p.add_argument("--tool", action="append", default=[], metavar="NAME:read|write",
+    p.add_argument("--tool", action="append", default=[], metavar="NAME:read|write|ask",
                    help="A tool the agent can call. Repeat for each tool.")
     p.add_argument("--out", default=DEFAULT_OUT, help=f"Policy file to write (default {DEFAULT_OUT})")
     p.set_defaults(func=run)

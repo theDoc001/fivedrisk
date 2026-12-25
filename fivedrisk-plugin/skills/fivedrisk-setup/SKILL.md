@@ -278,14 +278,17 @@ what the agent does, then map the answer to one profile:
 | Writes code and runs shell commands in a CI job | `coding_ci` |
 | Any agent, first run: log what would be held and hold nothing | `observe` |
 
-Ask the user for each tool name and whether it only reads or can change something. A tool
-that can change something is `write`, and it asks for approval. When in doubt, say `write`.
+Ask the user for each tool name and sort it into one of three kinds. A `read` tool only looks
+things up, and it runs. A `write` tool changes something and is safe to run, and it runs and is
+logged. An `ask` tool must wait for a person every time. When in doubt, say `ask`. A profile stop
+can still hold a call to a `read` or `write` tool.
 Run `init` yourself with one `--tool` option for each tool. Never overwrite a policy file:
 `init` refuses an existing path, so pass a new `--out`.
 
 ```bash
 "$PYTHON_BIN" -I -m fivedrisk._bootstrap init --profile customer_operations \
-  --tool lookup_order:read --tool issue_refund:write --out your-policy.yaml
+  --tool lookup_order:read --tool update_ticket:write --tool issue_refund:ask \
+  --out your-policy.yaml
 ```
 
 In the three profiles that name tools, a tool that the file does not list is held. Add every

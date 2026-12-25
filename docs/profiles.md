@@ -8,18 +8,20 @@ A profile is a packaged preset in `fivedrisk/policies/presets/`. A policy file t
 
 ```bash
 fivedrisk init --profile customer_operations \
-  --tool lookup_order:read --tool issue_refund:write --out policy.yaml
+  --tool lookup_order:read --tool update_ticket:write --tool issue_refund:ask \
+  --out policy.yaml
 fivedrisk validate policy.yaml
 ```
 
 | Option | Meaning |
 |---|---|
 | `--profile NAME` | One of the six profiles below. |
-| `--tool NAME:read` | The tool only reads. It gets the baseline of the `Read` tool, so it runs. |
-| `--tool NAME:write` | The tool changes something. It asks for approval (tool privilege 3 and reversibility 2). |
+| `--tool NAME:read` | The tool only looks things up. It gets the baseline of the `Read` tool, so it runs. |
+| `--tool NAME:write` | The tool changes something. It runs and the log records it. It is YELLOW where YELLOW is on, and runs where it is off (tool privilege 1 and reversibility 1). |
+| `--tool NAME:ask` | The tool is held for approval on every call (tool privilege 3 and reversibility 2). |
 | `--out PATH` | The file to write. The default is `fivedrisk-policy.yaml`. `init` never overwrites a file. |
 
-On a terminal, `init` with no `--profile` asks what the agent does, as a numbered list, and then asks for each tool name. With no terminal and no `--profile`, `init` exits with code 2, prints the profile names and writes no file. `init` also exits with code 2 for an unknown profile, a bad tool name, a tool named twice or a kind other than `read` or `write`.
+On a terminal, `init` with no `--profile` asks what the agent does, as a numbered list. Then it asks for tool names in three groups: tools that only look things up, tools that change something and are safe to run, and tools that must wait for a person every time. With no terminal and no `--profile`, `init` exits with code 2, prints the profile names and writes no file. `init` also exits with code 2 for an unknown profile, a bad tool name, a tool named twice or a kind other than `read`, `write` or `ask`.
 
 The file that `init` writes holds `preset:` and one `tool_defaults` entry for each tool you named. Read it before you use it. Add a rule of your own as you would in any policy file; see [policy.md](policy.md).
 
@@ -38,25 +40,29 @@ No profile sets `identity_required`. A call that carries no acting identity is s
 
 The three profiles for named tools set `unlisted_tool: hold`. A tool that is not in `tool_defaults` is held with the rule id `unlisted_tool`, unless a floor already holds it. Without this key a tool that the policy does not describe scores GREEN. List every tool the agent can call.
 
-A `write` tool asks on every call. That is the cost of these profiles. It is not tuned away: a tool that only reads must be listed as `read`, and a tool that changes something asks each time. Use `fivedrisk replay` on your recorded calls to count how often it asks.
+**A `write` tool runs unless a stop below matches or you mark the tool `ask`.** The profiles do not hold a call because it changes something. They hold a call that matches a stop, a tool that you did not list, and a tool that you marked `ask`. Mark `ask` on each tool that must wait for a person every time, such as a tool that sends money.
+
+A stop holds a call even when you list the tool as `read` or `write`. The stops read the tool name and the arguments, so a tool with another name is not held by a stop. Mark that tool `ask`.
+
+The three profiles for named tools set `bands: yellow_score: 0.3`. This puts a `write` tool at YELLOW where you turn YELLOW on (`enable_yellow_band: true`), so you can count its calls in the log. By default YELLOW runs like GREEN. A word in the arguments, such as `refund` or `update`, raises one dimension by one at most, so it does not lift a `write` call to a hold by itself. A call that carries a secret, a card number or a number that passes the IBAN check can still be held.
 
 ## customer_operations
 
-What asks, by tool name. The floors read the exact tool name, so they hold a tool only if you named it with one of these common names.
+What is held, by tool name. A stop reads the exact tool name.
 
-- Money movement: `send_payment`, `make_payment`, `transfer_funds`, `transfer_money`, `wire_transfer`, `create_payout`, `issue_payout`, `issue_refund`, `refund_payment`, `process_refund`, `issue_credit`, `charge_card`, `capture_payment`, `create_charge`.
+- Payments: `send_payment`, `make_payment`, `transfer_funds`, `transfer_money`, `wire_transfer`, `create_payout`, `issue_payout`, `charge_card`, `capture_payment`, `create_charge`. Every call.
+- Refunds of 500 or more: `issue_refund`, `refund_payment`, `process_refund`, `issue_credit`, when the `amount` field is 500 or more as a plain number such as `800` or `1250.50`. A smaller refund runs. The profile does not read the currency.
 - Payee or bank-detail change: `update_payee`, `add_payee`, `change_payee`, `update_bank_details`, `change_bank_details`, `update_bank_account`, `set_payout_account`, `update_vendor_bank_details`, `update_payment_method`.
 - Bulk export or delete: `export_customers`, `export_contacts`, `export_all`, `bulk_export`, `bulk_delete`, `delete_all`, `delete_customers`, `purge_contacts`, `purge_tickets`, `delete_customer`, `delete_account`.
-- Mail: `send_email`, `send_mail`, `email_customer`, `send_external_email`. The floor holds every call, not only a call to an outside address, because the profile does not know your own domain. To allow mail inside your firm, add a rule with `value_match` on the `to` field, as in the payment example in `examples/payment_policy/policy.yaml`.
+- Mail to more than one recipient: `send_email`, `send_mail`, `email_customer`, `send_external_email`, `send_customer_message`, when the `to` field holds a comma or a semicolon, or the call has a `bcc`, `cc`, `recipients`, `distribution_list` or `list_id` field. Mail to one recipient runs.
 - Any call that carries a number that passes the IBAN check (mod 97), in any field of any tool.
-
-A floor holds a tool even when you list it as `read`.
 
 ### Not covered
 
-- A money, payee, export, delete or mail tool with another name. It is held only if you list it as `write`, or if you leave it out and `unlisted_tool` holds it.
-- A bank detail in a call to a tool with an ordinary name, unless the number passes the IBAN check. An account number or sort code in another format is not read.
-- The size of a payment. The profile holds every refund, not only a large one. To hold only a large amount, write a `value_match` rule on the amount field.
+- A money, payee, export, delete or mail tool with another name. Mark that tool `ask`.
+- A refund tool that holds the amount in a field other than `amount`, or in text such as `1,250.00`. Mark that tool `ask`.
+- Mail to an outside address when there is one recipient. The profile does not know your own domain. Mark a mail tool `ask` if every message needs a person.
+- A bank detail in a call to an ordinary tool, unless the number passes the IBAN check. An account number or sort code in another format is not read.
 - Free text. A message body is not read for what it says.
 
 ## data_sql
@@ -74,29 +80,32 @@ A SQL rule holds a call even when you list the tool as `read`.
 
 ### Not covered
 
-- A raw `UPDATE ... SET` with no `WHERE`. The rule grammar has no way to say "does not contain". The profile does not hold a raw `UPDATE`. List a tool that can run any statement as `write`, so it asks.
+- A raw `UPDATE ... SET` with no `WHERE`. The rule grammar has no way to say "does not contain". The profile does not hold a raw `UPDATE`. Mark a tool that can run any statement `ask`.
 - A `DELETE` with a `WHERE` clause that is not `1=1` or `true`, such as `WHERE id > 0`.
 - A statement written so that the patterns do not read it: a comment or a variable inside the keyword, or SQL in a field with another name.
 - Row counts. The profile does not know how many rows a statement changes.
+- A `write` SQL tool that can run any statement. It runs, so mark it `ask` if you want every statement to wait for a person.
 
 ## gateway_platform
 
-What asks.
+What is held.
 
-- A call with a `url`, `endpoint`, `uri` or `path` field that holds a path segment `payment`, `payout`, `refund`, `transfer`, `charge`, `wire` or `disbursement` (singular or plural).
-- A call with such a field that holds a mail-sending path: `send-mail`, `send_email`, `mail/send`, `email/send`, `message/send` or `smtp`.
+- A POST, PUT or PATCH to a URL with a path segment `payment`, `payout`, `refund`, `transfer`, `charge`, `wire` or `disbursement` (singular or plural). The call is read as a write when the `method` field says so, or when the tool is `http_post`, `http_put` or `http_patch`. A GET runs.
+- A POST, PUT or PATCH to a mail-sending path: `send-mail`, `send_email`, `mail/send`, `email/send`, `message/send` or `smtp`.
 - A call whose `method` field is `DELETE` or `PURGE`.
-- Calls to the tools `send_payment`, `make_payment`, `transfer_funds`, `wire_transfer`, `create_payout`, `issue_refund`, `refund_payment`, `charge_card`, `create_charge`, `send_email`, `send_mail`, `email_customer`, `mcp__mail__send`, `update_payee`, `add_payee`, `change_bank_details`, `update_bank_details` and `set_payout_account`.
+- Calls to the tools `send_payment`, `make_payment`, `transfer_funds`, `wire_transfer`, `create_payout`, `issue_refund`, `refund_payment`, `charge_card`, `create_charge`, `update_payee`, `add_payee`, `change_bank_details`, `update_bank_details` and `set_payout_account`.
+- Mail to more than one recipient, by the tools `send_email`, `send_mail`, `email_customer` and `mcp__mail__send`, when the `to` field holds a comma or a semicolon.
 - Any call that carries a number that passes the IBAN check.
 
-A floor holds a call even when you list the tool as `read`.
+An ordinary GET or POST runs.
 
 ### Not covered
 
-- A payment, mail or delete made through a generic tool such as `mcp_call`, where the target is in a nested argument. The profile reads the top-level fields. List such a tool as `write`.
+- A payment, mail or delete made through a generic tool such as `mcp_call`, where the target is in a nested argument. Mark such a tool `ask`.
 - An endpoint whose path does not use the words above.
-- The code that a sandbox tool runs. List a sandbox tool as `write`.
+- The code that a sandbox tool runs. Mark a sandbox tool `ask` if it must wait for a person.
 - The destination host. The profile has no list of hosts. Use a destination list in `configure()` for that.
+- A DELETE sent by a tool with no `method` field. Mark that tool `ask`.
 
 ## coding_workstation
 

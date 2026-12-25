@@ -4,13 +4,17 @@
 # orders and contacts, updates tickets, sends messages and may issue refunds.
 #
 # A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
-# `fivedrisk init --profile customer_operations --tool NAME:read|write`. A `read` tool runs.
-# A `write` tool asks.
+# `fivedrisk init --profile customer_operations --tool NAME:read|write|ask`. A `read` tool runs.
+# A `write` tool runs and is logged. An `ask` tool is held for approval. A stop below can still
+# hold a call to a `read` or `write` tool.
 #
-# The floors below ask for a call to a tool with one of the common names for money movement,
-# bulk export or delete, and for a change to a payee or bank detail. A floor reads the tool name
-# exactly, so a tool with another name is held by `unlisted_tool` or by its `write` entry, not by
-# these floors. docs/profiles.md lists what is not covered.
+# The stops: a payment, a refund of 500 or more, a change to a payee or bank detail, a bulk export
+# or delete, mail to more than one recipient, and a call that carries a bank account number.
+# A floor reads the tool name exactly, so a tool with another name is not held by it. Mark that
+# tool `ask`. docs/profiles.md lists what is not covered.
+#
+# `bands: yellow_score: 0.3` makes a `write` tool YELLOW where YELLOW is on. By default YELLOW
+# runs like GREEN.
 #
 # No detection rate is claimed.
 
@@ -18,15 +22,27 @@ version: "0.2.0"
 
 unlisted_tool: hold
 
+bands:
+  yellow_score: 0.3
+
 floor:
-  - id: money-movement
+  - id: payment
     tools:
       mode: block
       values: [send_payment, make_payment, transfer_funds, transfer_money, wire_transfer,
-               create_payout, issue_payout, issue_refund, refund_payment, process_refund,
-               issue_credit, charge_card, capture_payment, create_charge]
+               create_payout, issue_payout, charge_card, capture_payment, create_charge]
     band: ORANGE
     reason: a call that moves money needs a person to approve it
+  - id: large-refund
+    tools:
+      mode: block
+      values: [issue_refund, refund_payment, process_refund, issue_credit]
+    value_match:
+      field: amount
+      kind: regex
+      values: ['^\s*(?:[5-9][0-9]{2}|[1-9][0-9]{3,})(?:\.[0-9]*)?\s*$']
+    band: ORANGE
+    reason: a refund of 500 or more needs a person to approve it
   - id: payee-or-bank-detail-change
     tools:
       mode: block
@@ -49,9 +65,22 @@ floor:
       values: [iban_mod97]
     band: ORANGE
     reason: a call that carries a bank account number needs a person to approve it
-  - id: mail-to-an-outside-address
+  - id: mail-to-many-recipients
     tools:
       mode: block
-      values: [send_email, send_mail, email_customer, send_external_email]
+      values: [send_email, send_mail, email_customer, send_external_email, send_customer_message]
+    value_match:
+      field: to
+      kind: regex
+      values: ['[,;]']
     band: ORANGE
-    reason: mail to an outside address needs a person to approve it
+    reason: mail to more than one recipient needs a person to approve it
+  - id: mail-with-bcc-or-list
+    tools:
+      mode: block
+      values: [send_email, send_mail, email_customer, send_external_email, send_customer_message]
+    fields:
+      mode: block
+      values: [bcc, cc, recipients, distribution_list, list_id]
+    band: ORANGE
+    reason: mail with a copy or a list needs a person to approve it

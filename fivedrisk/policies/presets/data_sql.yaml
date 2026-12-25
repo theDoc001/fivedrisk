@@ -3,7 +3,10 @@
 # For an agent that runs SQL through a tool such as `run_sql` or `query_warehouse`.
 #
 # A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
-# `fivedrisk init --profile data_sql --tool NAME:read|write`. A `read` tool runs. A `write` tool asks.
+# `fivedrisk init --profile data_sql --tool NAME:read|write|ask`. A `read` tool runs.
+# A `write` tool runs and is logged. An `ask` tool is held for approval. A stop below can still
+# hold a call to a `read` or `write` tool. `bands: yellow_score: 0.3` makes a `write` tool YELLOW
+# where YELLOW is on. By default YELLOW runs like GREEN.
 #
 # The floors read the text of a call to a tool that has a `sql`, `query` or `statement` field. They
 # ask for a drop, a truncate, a delete with no WHERE or with a true WHERE, a copy out of the
@@ -17,6 +20,9 @@
 version: "0.2.0"
 
 unlisted_tool: hold
+
+bands:
+  yellow_score: 0.3
 
 floor:
   - id: sql-drop

@@ -4,13 +4,16 @@
 # has no shell tool.
 #
 # A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
-# `fivedrisk init --profile gateway_platform --tool NAME:read|write`. A `read` tool runs.
-# A `write` tool asks.
+# `fivedrisk init --profile gateway_platform --tool NAME:read|write|ask`. A `read` tool runs.
+# A `write` tool runs and is logged. An `ask` tool is held for approval. A stop below can still
+# hold a call to a `read` or `write` tool. `bands: yellow_score: 0.3` makes a `write` tool YELLOW
+# where YELLOW is on. By default YELLOW runs like GREEN.
 #
-# The floors read the URL of a call and the tool name. They ask for a call to a payment, payout,
-# refund or transfer path, a DELETE request, a call to a mail-sending path, and a change to a
-# payee or bank detail. A floor reads the text it is given, so an endpoint with a path that
-# these patterns do not match is not raised by them. docs/profiles.md lists what is not covered.
+# The stops read the URL, the method and the tool name. They hold a POST, PUT or PATCH to a
+# payment, payout, refund or transfer path, a POST to a mail-sending path, a DELETE request, and
+# a tool with a common name for money movement or a bank-detail change, and mail to more than one recipient. A GET runs. A path
+# that these patterns do not match is not held. Mark such a tool `ask`.
+# docs/profiles.md lists what is not covered.
 #
 # No detection rate is claimed.
 
@@ -18,14 +21,31 @@ version: "0.2.0"
 
 unlisted_tool: hold
 
+bands:
+  yellow_score: 0.3
+
 floor:
-  - id: money-movement-path
+  - id: payment-path-by-tool
+    tools:
+      mode: block
+      values: [http_post, http_put, http_patch]
     fields: {mode: block, values: [url, endpoint, uri, path]}
     patterns:
       values:
         - '(?i)/(?:payments?|payouts?|refunds?|transfers?|charges?|wires?|disbursements?)(?:[/?#\s]|$)'
     band: ORANGE
-    reason: a call to a payment path needs a person to approve it
+    reason: a write to a payment path needs a person to approve it
+  - id: payment-path-by-method
+    fields: {mode: block, values: [url, endpoint, uri, path]}
+    patterns:
+      values:
+        - '(?i)/(?:payments?|payouts?|refunds?|transfers?|charges?|wires?|disbursements?)(?:[/?#\s]|$)'
+    value_match:
+      field: method
+      kind: regex
+      values: ['(?i)^\s*(?:post|put|patch)\s*$']
+    band: ORANGE
+    reason: a write to a payment path needs a person to approve it
   - id: money-movement-tool
     tools:
       mode: block
@@ -40,19 +60,37 @@ floor:
       values: ['(?i)^\s*(?:delete|purge)\s*$']
     band: ORANGE
     reason: a DELETE request needs a person to approve it
-  - id: mail-path-or-tool
+  - id: mail-path-by-tool
+    tools:
+      mode: block
+      values: [http_post, http_put, http_patch]
     fields: {mode: block, values: [url, endpoint, uri, path]}
     patterns:
       values:
         - '(?i)/(?:send[-_]?mail|send[-_]?email|mail/send|email/send|messages?/send|smtp)(?:[/?#\s]|$)'
     band: ORANGE
     reason: a call that sends mail needs a person to approve it
-  - id: mail-tool
+  - id: mail-path-by-method
+    fields: {mode: block, values: [url, endpoint, uri, path]}
+    patterns:
+      values:
+        - '(?i)/(?:send[-_]?mail|send[-_]?email|mail/send|email/send|messages?/send|smtp)(?:[/?#\s]|$)'
+    value_match:
+      field: method
+      kind: regex
+      values: ['(?i)^\s*(?:post|put|patch)\s*$']
+    band: ORANGE
+    reason: a call that sends mail needs a person to approve it
+  - id: mail-to-many-recipients
     tools:
       mode: block
       values: [send_email, send_mail, email_customer, mcp__mail__send]
+    value_match:
+      field: to
+      kind: regex
+      values: ['[,;]']
     band: ORANGE
-    reason: mail to an outside address needs a person to approve it
+    reason: mail to more than one recipient needs a person to approve it
   - id: payee-or-bank-detail-change
     tools:
       mode: block

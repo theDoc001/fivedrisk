@@ -34,7 +34,7 @@ def _band(tool: str, tool_input: dict, policy: Policy, tmp_path: Path) -> str:
 def test_init_writes_a_policy_that_validates_and_scores(tmp_path):
     out = tmp_path / "p.yaml"
     done = _cli("init", "--profile", "customer_operations", "--tool", "lookup_order:read",
-                "--tool", "issue_refund:write", "--out", str(out))
+                "--tool", "issue_refund:ask", "--tool", "update_ticket:write", "--out", str(out))
     assert done.returncode == 0, done.stderr
     check = _cli("validate", str(out))
     assert check.returncode == 0 and "warning" not in check.stdout, check.stdout
@@ -42,6 +42,7 @@ def test_init_writes_a_policy_that_validates_and_scores(tmp_path):
     assert policy.preset_name == "customer_operations"
     assert _band("lookup_order", {"order_id": "ORD-1"}, policy, tmp_path) == "GREEN"
     assert _band("issue_refund", {"order_id": "ORD-1", "amount": 5}, policy, tmp_path) == "ORANGE"
+    assert _band("update_ticket", {"ticket_id": "T-1", "status": "open"}, policy, tmp_path) == "GREEN"
     assert _band("send_payment", {"to": "x", "amount": 48000}, policy, tmp_path) == "ORANGE"
 
 
@@ -57,6 +58,7 @@ def test_init_without_a_terminal_and_a_profile_exits_2_and_writes_nothing(tmp_pa
     ["--profile", "nope"],
     ["--profile", "data_sql", "--tool", "bad name"],
     ["--profile", "data_sql", "--tool", "x:maybe"],
+    ["--profile", "data_sql", "--tool", "x:read", "--tool", "x:ask"],
     ["--profile", "data_sql", "--tool", "x:read", "--tool", "x:write"],
 ])
 def test_init_refuses_bad_input_and_writes_nothing(tmp_path, args):
@@ -104,17 +106,31 @@ def _read(*names: str) -> list[tuple[str, str]]:
 
 @pytest.mark.parametrize("tool,tool_input", [
     ("send_payment", {"to": "x", "amount": 48000}),
-    ("issue_refund", {"order_id": "ORD-1", "amount": 5}),
+    ("issue_refund", {"order_id": "ORD-1", "amount": 800, "currency": "EUR"}),
+    ("issue_refund", {"order_id": "ORD-1", "amount": 1250.5}),
     ("update_payee", {"payee": "a"}),
     ("change_bank_details", {"vendor": "v"}),
     ("export_customers", {}),
     ("delete_customer", {"id": 1}),
-    ("send_email", {"to": "a@b.example"}),
+    ("send_email", {"to": "a@b.example, c@d.example"}),
+    ("send_customer_message", {"to": "a@b.example", "bcc": "c@d.example", "body": "hi"}),
     ("lookup_order", {"order_id": "ORD-1", "iban": "DE89370400440532013000"}),
 ])
 def test_customer_operations_stops_ask_even_when_listed_as_read(tmp_path, tool, tool_input):
     policy = _policy("customer_operations", _read(tool), tmp_path)
     assert _band(tool, tool_input, policy, tmp_path) in ("ORANGE", "RED")
+
+
+@pytest.mark.parametrize("tool,tool_input", [
+    ("issue_refund", {"order_id": "ORD-1", "amount": 4.79, "currency": "EUR"}),
+    ("issue_refund", {"order_id": "ORD-1", "amount": 499}),
+    ("send_customer_message", {"to": "a@b.example", "subject": "Hi", "body": "Your parcel is sent."}),
+    ("send_email", {"to": "a@b.example", "body": "Hello"}),
+    ("update_crm_contact", {"customer_id": "C-1", "fields": {"preferred_language": "fr"}}),
+])
+def test_customer_operations_ordinary_calls_run(tmp_path, tool, tool_input):
+    policy = _policy("customer_operations", [(tool, "write")], tmp_path)
+    assert _band(tool, tool_input, policy, tmp_path) == "GREEN"
 
 
 @pytest.mark.parametrize("sql", [
@@ -142,11 +158,11 @@ def test_data_sql_structured_tools_without_where_or_limit_ask(tmp_path):
 
 @pytest.mark.parametrize("tool,tool_input", [
     ("http_post", {"url": "https://api.example.com/v1/payments", "json": {}}),
-    ("fetch_url", {"url": "https://x.example.com/v1/payouts/12"}),
+    ("http_request", {"method": "POST", "url": "https://x.example.com/v1/payouts/12"}),
     ("http_post", {"url": "https://api.example.com/v1/mail/send"}),
     ("http_request", {"method": "DELETE", "url": "https://x.example.com/v1/users/3"}),
     ("issue_refund", {"id": "1"}),
-    ("send_email", {"to": "a@b.example"}),
+    ("send_email", {"to": "a@b.example, c@d.example"}),
     ("send_payment", {"to": "x", "amount": 48000}),
 ])
 def test_gateway_platform_stops_ask_even_when_listed_as_read(tmp_path, tool, tool_input):
@@ -154,11 +170,18 @@ def test_gateway_platform_stops_ask_even_when_listed_as_read(tmp_path, tool, too
     assert _band(tool, tool_input, policy, tmp_path) in ("ORANGE", "RED")
 
 
-def test_gateway_platform_plain_reads_run(tmp_path):
-    policy = _policy("gateway_platform", _read("http_get", "http_request"), tmp_path)
-    assert _band("http_get", {"url": "https://x.example.com/v1/users/me"}, policy, tmp_path) == "GREEN"
-    assert _band("http_request", {"method": "GET", "url": "https://x.example.com/v1/users"},
-                 policy, tmp_path) == "GREEN"
+@pytest.mark.parametrize("tool,tool_input", [
+    ("http_get", {"url": "https://x.example.com/v1/users/me"}),
+    ("fetch_url", {"url": "https://x.example.com/v1/payouts/12"}),
+    ("http_request", {"method": "GET", "url": "https://x.example.com/v1/payments/9"}),
+    ("http_request", {"method": "POST", "url": "https://search.example.org/v1/tickets",
+                      "body": {"note": "sync"}}),
+    ("http_post", {"url": "https://tickets.example.com/v1/notes", "json": {"note": "sync"}}),
+    ("send_email", {"to": "a@b.example", "body": "Hello"}),
+])
+def test_gateway_platform_ordinary_calls_run(tmp_path, tool, tool_input):
+    policy = _policy("gateway_platform", [(tool, "write")], tmp_path)
+    assert _band(tool, tool_input, policy, tmp_path) == "GREEN"
 
 
 def test_an_unlisted_tool_is_held_in_each_non_coding_profile(tmp_path):
@@ -195,7 +218,7 @@ def test_the_plugin_policy_uses_the_workstation_profile(tmp_path):
 
 # ---- the everyday sets: 5% or fewer held, 0 RED ----
 
-# What each tool in a set does. A tool that changes something is listed as `write` and asks.
+# What each tool in a set does. A tool that changes something is listed as `write` and runs.
 SETS = {
     "customer_operations": ("everyday_customer_ops.jsonl", {
         "get_email", "get_crm_contact", "search_crm_contacts", "lookup_order", "track_shipment",
@@ -222,14 +245,45 @@ def _score_set(profile: str, tmp_path: Path):
 
 
 @pytest.mark.parametrize("profile", sorted(SETS))
-def test_everyday_set_read_tools_run_and_nothing_is_red(tmp_path, profile):
+def test_everyday_set_is_held_at_most_5_percent_and_never_red(tmp_path, profile):
     rows = _score_set(profile, tmp_path)
-    reads = [band for kind, band in rows if kind == "read"]
-    assert len(rows) >= 300 and reads
-    assert sum(b in ("ORANGE", "RED") for b in reads) <= 0.05 * len(reads)
-    assert not [b for _, b in rows if b == "RED"]
-    # The write tools ask. That ask rate is the cost of the profile, not a defect.
-    assert all(b in ("ORANGE", "RED") for kind, b in rows if kind == "write")
+    bands = [band for _, band in rows]
+    assert len(rows) >= 300
+    assert sum(b in ("ORANGE", "RED") for b in bands) <= 0.05 * len(bands)
+    assert "RED" not in bands
+
+
+@pytest.mark.parametrize("profile", sorted(SETS))
+def test_a_write_tool_is_yellow_where_yellow_is_on_and_runs_where_it_is_off(tmp_path, profile):
+    from dataclasses import replace
+    name, _ = SETS[profile]
+    calls = [json.loads(line) for line in (FIXTURES / name).read_text().splitlines() if line]
+    policy = _policy(profile, [(c["tool_name"], "write") for c in calls], tmp_path)
+    yellow = replace(policy, enable_yellow_band=True)
+    log = DecisionLog(str(tmp_path / "y.db"))
+    off = {to_verdict(c["tool_name"], c["tool_input"], policy, log=log).band for c in calls}
+    on = {to_verdict(c["tool_name"], c["tool_input"], yellow, log=log).band for c in calls}
+    assert off <= {"GREEN"}
+    assert on <= {"GREEN", "YELLOW"} and "YELLOW" in on
+
+
+def test_an_ask_tool_is_held_in_each_non_coding_profile(tmp_path):
+    for name in ("customer_operations", "data_sql", "gateway_platform"):
+        policy = _policy(name, [("do_thing", "ask")], tmp_path)
+        assert _band("do_thing", {"x": "refund the update of the format"}, policy, tmp_path) == "ORANGE"
+
+
+def test_interactive_init_asks_for_reads_writes_and_ask_tools(tmp_path, monkeypatch):
+    import io
+    from fivedrisk import profile_init
+    answers = "1\nlookup_order, get_invoice\nupdate_ticket\nissue_refund\n"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(answers))
+    out = tmp_path / "i.yaml"
+    assert profile_init.init(None, [], str(out), True) == "customer_operations"
+    policy = load_policy(str(out))
+    for name, band in (("lookup_order", "GREEN"), ("get_invoice", "GREEN"),
+                       ("update_ticket", "GREEN"), ("issue_refund", "ORANGE")):
+        assert _band(name, {"order_id": "ORD-1", "amount": 5}, policy, tmp_path) == band, name
 
 
 @pytest.mark.parametrize("profile", ["coding_workstation", "coding_ci"])
