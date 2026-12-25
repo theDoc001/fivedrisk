@@ -413,3 +413,68 @@ def test_parallel_checks_each_write_one_row(tmp_path):
     import sqlite3
     with sqlite3.connect(tmp_path / "log.db") as db:
         assert db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 200
+
+
+SLOW_ADAPTER = textwrap.dedent('''
+    import sys, time
+    from fivedrisk import agentgateway_guardrail as ag
+    real = ag.to_verdict
+    def slow(*a, **k):
+        time.sleep(5)  # longer than the gateway's requestTimeout below
+        return real(*a, **k)
+    ag.to_verdict = slow
+    sys.exit(ag.main(sys.argv[1:]))
+''')
+
+
+@pytest.mark.parametrize("mode, reaches", [("failClosed", False), ("failOpen", True)])
+def test_live_check_past_the_gateway_timeout(tmp_path, mode, reaches):
+    """A check slower than requestTimeout: failClosed refuses the call, failOpen lets it run."""
+    binary = os.environ.get("FIVEDRISK_AGENTGATEWAY_BIN")
+    if not binary:
+        pytest.skip("set FIVEDRISK_AGENTGATEWAY_BIN to the agentgateway binary")
+    pytest.importorskip("mcp.server.mcpserver")
+    pytest.importorskip("grpc")
+    (tmp_path / "fake_mcp.py").write_text(FAKE_MCP)
+    (tmp_path / "slow_adapter.py").write_text(SLOW_ADAPTER)
+    gw_port, ad_port = _free_port(), _free_port()
+    cfg = tmp_path / "gw.yaml"
+    cfg.write_text(textwrap.dedent(f"""
+        binds:
+        - port: {gw_port}
+          listeners:
+          - routes:
+            - backends:
+              - mcp:
+                  targets:
+                  - name: fake
+                    stdio:
+                      cmd: {json.dumps(sys.executable)}
+                      args: [{json.dumps(str(tmp_path / "fake_mcp.py"))}]
+              policies:
+                mcpGuardrails:
+                  processors:
+                  - kind: remote
+                    host: "127.0.0.1:{ad_port}"
+                    failureMode: {mode}
+                    methods: {{"tools/call": request}}
+                    policies:
+                      http:
+                        requestTimeout: 1s
+    """))
+    procs = [subprocess.Popen([sys.executable, str(tmp_path / "slow_adapter.py"), "--listen",
+                               f"127.0.0.1:{ad_port}", "--log", str(tmp_path / "log.db")])]
+    try:
+        _until(lambda: _port_open(ad_port))
+        procs.append(subprocess.Popen([binary, "-f", str(cfg)], stdout=open(tmp_path / "gw.log", "w"),
+                                      stderr=subprocess.STDOUT))
+        url = f"http://127.0.0.1:{gw_port}/mcp"
+        _until(lambda: _tools_listed(url))
+        start = time.time()
+        body = _call(url, "Read", {"file_path": "/tmp/slow.txt"})
+        assert ("REACHED-UPSTREAM" in body) is reaches, body
+        assert time.time() - start < 4.5, "the gateway waited for the slow check"
+    finally:
+        for p in procs:
+            p.terminate()
+            p.wait(timeout=30)

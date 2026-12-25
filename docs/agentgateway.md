@@ -39,13 +39,17 @@ policies:
       host: "127.0.0.1:19090"
       failureMode: failClosed
       methods: {"tools/call": request}
+      policies:
+        http:
+          requestTimeout: 1s
       metadata:
         session_id: mcp.sessionId
         call_id: request.headers["x-request-id"]
         approval_id: '"x-fivedrisk-approval-id" in request.headers ? request.headers["x-fivedrisk-approval-id"] : ""'
 ```
 
-- `failureMode: failClosed` is the gateway default. Keep it. With `failOpen`, every call passes while the service is down.
+- `failureMode: failClosed` is the gateway default. Keep it. With `failOpen`, every call passes while the service is down, and every call whose check takes longer than `requestTimeout` passes unchecked.
+- `requestTimeout` bounds how long the gateway waits for the check. With `failClosed`, a slower check refuses the call. Checks run one at a time, so a burst of calls can wait for each other; set the timeout above your measured delay.
 - `metadata` is optional. `session_id` turns on session drift for the MCP session. `call_id` is written to the audit row, so you can join it with the gateway's own logs. `approval_id` carries an approval id from the client's `x-fivedrisk-approval-id` header; see below. The `call_id` line was not run in a test; `session_id` and `approval_id` were.
 
 ## What the client receives
@@ -63,7 +67,7 @@ The call runs once. A changed input, another session, a second use, a refusal or
 
 ## Limits
 
-- Tested in-process over gRPC, and live against agentgateway 1.8.1 on 127.0.0.1 with a stdio MCP server: a RED call refused before the server, a harmless call passed, an approved ORANGE call ran once, and every call refused with the service down (`fivedrisk/tests/test_agentgateway_guardrail.py`; the live part runs when `FIVEDRISK_AGENTGATEWAY_BIN` names the binary).
+- Tested in-process over gRPC, and live against agentgateway 1.8.1 on 127.0.0.1 with a stdio MCP server: a RED call refused before the server, a harmless call passed, an approved ORANGE call ran once, every call refused with the service down, and a check slower than `requestTimeout` refused under `failClosed` and passed unchecked under `failOpen` (`fivedrisk/tests/test_agentgateway_guardrail.py`; the live part runs when `FIVEDRISK_AGENTGATEWAY_BIN` names the binary).
 - Not tested: HTTP MCP targets, the Kubernetes setup.
 - ORANGE blocks until a person approves its id. The approver name is stated, not proven.
 - Rules match on the tool name the MCP server exposes. A server that names its shell tool `bash` or `mcp__x__Bash` does not match a rule written for `Bash`. Check the names in `tools/list` against your policy.
