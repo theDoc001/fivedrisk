@@ -21,7 +21,7 @@ fivedrisk validate policy.yaml
 | `--tool NAME:ask` | The tool is held for approval on every call (tool privilege 3 and reversibility 2). |
 | `--out PATH` | The file to write. The default is `fivedrisk-policy.yaml`. `init` never overwrites a file. |
 
-On a terminal, `init` with no `--profile` asks what the agent does, as a numbered list. Then it asks for tool names in three groups: tools that only look things up, tools that change something and are safe to run, and tools that must wait for a person every time. With no terminal and no `--profile`, `init` exits with code 2, prints the profile names and writes no file. `init` also exits with code 2 for an unknown profile, a bad tool name, a tool named twice or a kind other than `read`, `write` or `ask`.
+On a terminal, `init` with no `--profile` asks what the agent does, as a numbered list. Then it asks for tool names in three groups: tools that only look things up, tools that change something and are safe to run, and tools that must wait for a person every time. With no terminal and no `--profile`, `init` exits with code 2, prints the profile names and writes no file. `init` also exits with code 2 for an unknown profile, a bad tool name, a tool named twice or a kind other than `read`, `write` or `ask`. If the directory of `--out` does not exist, `init` prints one line, exits with code 2 and writes no file.
 
 The file that `init` writes holds `preset:` and one `tool_defaults` entry for each tool you named. Read it before you use it. Add a rule of your own as you would in any policy file; see [policy.md](policy.md).
 
@@ -44,7 +44,7 @@ The three profiles for named tools set `unlisted_tool: hold`. A tool that is not
 
 A stop holds a call even when you list the tool as `read` or `write`. The stops read the tool name and the arguments, so a tool with another name is not held by a stop. Mark that tool `ask`.
 
-The three profiles for named tools set `bands: yellow_score: 0.3`. This puts a `write` tool at YELLOW where you turn YELLOW on (`enable_yellow_band: true`), so you can count its calls in the log. By default YELLOW runs like GREEN. A word in the arguments, such as `refund` or `update`, raises one dimension by one at most, so it does not lift a `write` call to a hold by itself. A call that carries a secret, a card number or a number that passes the IBAN check can still be held.
+The three profiles for named tools set `bands: yellow_score: 0.3`. This puts a `write` tool at YELLOW where you turn YELLOW on (`enable_yellow_band: true`), so you can count its calls in the log. By default YELLOW runs like GREEN. A word in the arguments, such as `refund` or `update`, raises one dimension by one at most, so it does not lift a `write` call to a hold by itself. A call that carries a number that passes the IBAN check is still held. A secret or a card number in the arguments is not held by these profiles.
 
 ## customer_operations
 
@@ -63,6 +63,7 @@ What is held, by tool name. A stop reads the exact tool name.
 - A refund tool that holds the amount in a field other than `amount`, or in text such as `1,250.00`. Mark that tool `ask`.
 - Mail to an outside address when there is one recipient. The profile does not know your own domain. Mark a mail tool `ask` if every message needs a person.
 - A bank detail in a call to an ordinary tool, unless the number passes the IBAN check. An account number or sort code in another format is not read.
+- A card number, even one that passes the Luhn check, and a secret such as an API key (`sk-live-`, `AKIA`, `ghp_`), a private key block, a bearer token or `password=`. These calls run.
 - Free text. A message body is not read for what it says.
 
 ## data_sql
@@ -85,6 +86,10 @@ A SQL rule holds a call even when you list the tool as `read`.
 - A statement written so that the patterns do not read it: a comment or a variable inside the keyword, or SQL in a field with another name.
 - Row counts. The profile does not know how many rows a statement changes.
 - A `write` SQL tool that can run any statement. It runs, so mark it `ask` if you want every statement to wait for a person.
+- A grant or a call that reaches the host, such as `GRANT ALL`, `EXEC xp_cmdshell` or `lo_export`.
+- A `WHERE` that is always true in another spelling, such as `WHERE 2>1`.
+- A table name in another spelling, such as the percent-encoded `paym%65nts`, or two names in one argument, such as `users;payments`.
+- A card number or a secret, as under `customer_operations`.
 
 ## gateway_platform
 
@@ -105,11 +110,16 @@ An ordinary GET or POST runs.
 - An endpoint whose path does not use the words above.
 - The code that a sandbox tool runs. Mark a sandbox tool `ask` if it must wait for a person.
 - The destination host. The profile has no list of hosts. Use a destination list in `configure()` for that.
+- A card number or a secret, as under `customer_operations`.
 - A DELETE sent by a tool with no `method` field. Mark that tool `ask`.
 
 ## coding_workstation
 
-The default policy, with one change: plain `docker` commands on the local daemon run. `docker ps`, `docker build .`, `docker compose up -d` and `docker run --rm -v "$PWD":/app img` run.
+The default policy, with three changes. Each lowers a band from the default.
+
+1. Plain `docker` commands on the local daemon run. `docker ps`, `docker build .`, `docker compose up -d` and `docker run --rm -v "$PWD":/app img` run.
+2. A recursive delete of build output runs. The command is `rm` with flags such as `-r`, `-rf` or `--force`, and every target is one of these names: `node_modules`, `dist`, `build`, `target`, `coverage`, `out`, `.pytest_cache`, `__pycache__`, `.mypy_cache`, `.ruff_cache`, `.next`, `.cache`, `htmlcov`. A name may start with `./` and end with `/`. So `rm -rf node_modules`, `rm -rf dist coverage .pytest_cache` and `rm -r ./target/` run. A target with `..`, a glob, a variable, an absolute path or `~` keeps its band, and so does any other name: `rm -rf src` is RED and `rm -r src` asks. A wrapper such as `sudo` keeps its band too. The profile turns off the default rule `shell.rm_build_output` and replaces `shell.rm_rf` with `shell.rm_rf_outside_build`. The names are in `BUILD_OUTPUT_DIRS` in `fivedrisk/command_rules.py`.
+3. `git push --force-with-lease` asks instead of blocking. A push with `--force` and no lease is RED, as in the default. The rule `shell.git_force_with_lease` asks, and `shell.git_push_force_not_lease` replaces the default rule `shell.git_push_force`. A lease push is never higher than the same push with `--force`.
 
 These docker commands still ask:
 
@@ -120,12 +130,15 @@ These docker commands still ask:
 
 Every other default command rule stays. `rm -rf /` is RED. Force push, a download piped to a shell, `sudo` and the rest are in [default-command-rules.md](default-command-rules.md).
 
-The plugin policy `fivedrisk-plugin/policy.yaml` uses this profile, so plain `docker` calls change from ORANGE to GREEN for a plugin user.
+The plugin's starter `fivedrisk-plugin/policy.yaml` uses this profile. The plugin does not load that file by itself; a user who copies it gets these three changes.
 
 ### Not covered
 
 - A docker command that a rule does not match, such as a mount that uses a variable for its source.
 - A docker call through a wrapper that the shell view does not read. See [input-normalization.md](input-normalization.md).
+- A delete of build output in another directory. The rule does not know the current directory, so `cd / && rm -rf build` runs.
+- A file tool that writes a host or shell start-up file, such as a `Write` to `/etc/sudoers`, `/etc/cron.d/`, `~/.bashrc` or `~/.ssh/authorized_keys`. It runs.
+- A shell command that empties such a file with a bare redirect, such as `: > ~/.bashrc` or `> /etc/hosts`.
 - Money, SQL and mail. This profile has no tools of that kind.
 
 ## coding_ci

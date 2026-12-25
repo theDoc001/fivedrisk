@@ -84,8 +84,8 @@ def test_every_default_rule_has_a_class_comment_in_the_source():
 
 CLASSES = {
     "recursive_delete_orange": (Band.ORANGE, [
-        "rm -r build", "rm -R build", "rm -fr build", "rm --recursive build", "rm -ir build",
-        "rm build -r", "rm -f -r build", "rm -v --recursive --force build",
+        "rm -r app", "rm -R app", "rm -fr app", "rm --recursive app", "rm -ir app",
+        "rm app -r", "rm -f -r app", "rm -v --recursive --force app",
     ]),
     "recursive_delete_root_or_home_red": (Band.RED, [
         "rm -r /", "rm -R /", "rm -fr /", "rm --recursive /", "rm -r ~", "rm -fr ~/",
@@ -162,15 +162,20 @@ def test_every_class_has_at_least_three_spellings():
         assert len(commands) >= 3, name
 
 
+# The coding profiles ask on a push with a lease, where the default blocks it (docs/profiles.md).
+LOWER_IN_CODING = {"git push --force-with-lease origin main": (Band.RED, Band.ORANGE)}
+
+
 def test_the_preset_and_the_default_policy_give_the_same_band_for_every_example(policy):
     base = Policy()
     for _, (_, commands) in CLASSES.items():
         for command in commands:
-            assert _band(command, base) is _band(command, policy), command
+            pair = (_band(command, base), _band(command, policy))
+            assert pair == LOWER_IN_CODING.get(command, (pair[0], pair[0])), command
 
 
 @pytest.mark.parametrize("command,expected", [
-    ("rm   -r    build", Band.ORANGE),
+    ("rm   -r    app", Band.ORANGE),
     ("rm -r 'build dir'", Band.ORANGE),
     ("rm -r \"/\"", Band.RED),
     ("rm -r '/'", Band.RED),

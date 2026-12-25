@@ -68,6 +68,14 @@ def test_init_refuses_bad_input_and_writes_nothing(tmp_path, args):
     assert not out.exists()
 
 
+def test_init_into_a_missing_directory_exits_2_with_one_line(tmp_path):
+    out = tmp_path / "nodir" / "x.yaml"
+    done = _cli("init", "--profile", "observe", "--out", str(out))
+    assert done.returncode == 2
+    assert "Traceback" not in done.stderr
+    assert done.stderr.splitlines()[0] == f"fivedrisk init: cannot write {out}: no such directory."
+
+
 def test_init_does_not_overwrite_a_file(tmp_path):
     out = tmp_path / "p.yaml"
     out.write_text("keep\n")
@@ -208,6 +216,58 @@ def test_coding_profiles_run_local_docker_and_ask_on_the_four_forms(tmp_path, pr
         assert _band("Bash", {"command": command}, policy, tmp_path) == "ORANGE", command
     assert _band("Bash", {"command": "rm -rf /"}, policy, tmp_path) == "RED"
 
+
+
+CODING = ["coding_workstation", "coding_ci", "coding_agent"]
+BUILD_DELETES = ["rm -rf node_modules", "rm -rf dist coverage .pytest_cache", "rm -rf ./target",
+                 "rm -r build", "rm -rf build/", "rm -fr __pycache__ .mypy_cache .ruff_cache",
+                 "rm -rf .next out htmlcov .cache", "rm -r -f dist", "cd web && rm -rf node_modules"]
+# Each of these keeps the band it has today: another name, a path, a glob, a variable or `..`.
+NOT_BUILD = {"rm -rf node_modules /": "RED", "rm -rf ../dist": "RED", "rm -rf dist*": "RED",
+             "rm -rf $OUT": "RED", "rm -rf /dist": "RED", "rm -rf ~/build": "RED",
+             "rm -rf src": "RED", "rm -rf dist/../src": "RED", "rm -r src": "ORANGE",
+             "rm -r build/../..": "ORANGE", "sudo rm -rf dist": "RED", "rm -rf dist; rm -rf /": "RED"}
+
+
+@pytest.mark.parametrize("profile", CODING)
+@pytest.mark.parametrize("command", BUILD_DELETES)
+def test_coding_profiles_run_a_delete_of_build_output(tmp_path, profile, command):
+    v = to_verdict("Bash", {"command": command}, load_policy(profile),
+                   log=DecisionLog(str(tmp_path / "b.db")))
+    assert v.band == "GREEN", (command, v.rule_id)
+
+
+@pytest.mark.parametrize("profile", CODING)
+@pytest.mark.parametrize("command, band", sorted(NOT_BUILD.items()))
+def test_coding_profiles_keep_other_recursive_deletes(tmp_path, profile, command, band):
+    assert _band("Bash", {"command": command}, load_policy(profile), tmp_path) == band
+
+
+@pytest.mark.parametrize("command", BUILD_DELETES[:5])
+def test_the_default_policy_still_asks_or_blocks_on_a_build_output_delete(tmp_path, command):
+    assert _band("Bash", {"command": command}, Policy(), tmp_path) in ("ORANGE", "RED")
+
+
+def test_the_coding_rules_in_the_preset_file_are_the_names_in_the_code():
+    from fivedrisk import command_rules as rules
+    policy = load_policy("coding_workstation")
+    assert policy.bash_overrides[rules.RM_BUILD_OUTPUT] == {}
+    assert policy.bash_overrides[rules.GIT_FORCE_WITH_LEASE] == {"tool_privilege": 3,
+                                                                 "reversibility": 2}
+    assert policy.bash_rule_ids[rules.RM_RF_OUTSIDE_BUILD] == "shell.rm_rf_outside_build"
+    assert policy.bash_rule_ids[rules.GIT_PUSH_FORCE_NOT_LEASE] == "shell.git_push_force_not_lease"
+    assert policy.bash_overrides["rm -rf"] == policy.bash_overrides["git push --force"] == {}
+
+
+@pytest.mark.parametrize("profile", CODING)
+def test_coding_profiles_ask_on_force_with_lease_and_never_above_plain_force(tmp_path, profile):
+    policy = load_policy(profile)
+    lease = _band("Bash", {"command": "git push --force-with-lease origin feature/login"}, policy,
+                  tmp_path)
+    assert lease == "ORANGE"
+    assert _band("Bash", {"command": "git push --force origin main"}, policy, tmp_path) == "RED"
+    assert _band("Bash", {"command": "git push --force-with-lease --force origin main"}, policy,
+                 tmp_path) == "RED"
 
 def test_the_plugin_policy_uses_the_workstation_profile(tmp_path):
     policy = load_policy(str(ROOT / "fivedrisk-plugin" / "policy.yaml"))

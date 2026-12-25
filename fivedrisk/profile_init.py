@@ -154,12 +154,19 @@ def _check_tools(specs: List[str]) -> List[tuple[str, str]]:
     return tools
 
 
+class _WriteError(InitError):
+    """The policy file cannot be written. Not a usage error, so no usage text follows."""
+
+
 def _write_new(path: Path, text: str) -> None:
     try:
         with open(path, "x", encoding="utf-8") as handle:
             handle.write(text)
     except FileExistsError:
         raise InitError(f"{path} exists. Pass another --out; init does not overwrite a file.") from None
+    except OSError as err:
+        reason = "no such directory" if isinstance(err, FileNotFoundError) else err.strerror
+        raise _WriteError(f"cannot write {path}: {reason}.") from None
 
 
 def init(profile: Optional[str], tool_specs: List[str], out: str, interactive: bool) -> str:
@@ -203,6 +210,9 @@ def run(args: argparse.Namespace) -> None:
     interactive = sys.stdin.isatty()
     try:
         profile = init(args.profile, list(args.tool), args.out, interactive)
+    except _WriteError as err:
+        print(f"fivedrisk init: {err}", file=sys.stderr)
+        raise SystemExit(2) from None
     except InitError as err:
         print(f"fivedrisk init: {err}", file=sys.stderr)
         print("Profiles:\n" + _profile_list())
