@@ -1,0 +1,73 @@
+# fivedrisk preset: data_sql
+#
+# For an agent that runs SQL through a tool such as `run_sql` or `query_warehouse`.
+#
+# A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
+# `fivedrisk init --profile data_sql --tool NAME:read|write`. A `read` tool runs. A `write` tool asks.
+#
+# The floors read the text of a call to a tool that has a `sql`, `query` or `statement` field. They
+# ask for a drop, a truncate, a delete with no WHERE or with a true WHERE, a copy out of the
+# database, and a call to an export tool without a LIMIT. The patterns read the text, so SQL that
+# is written in a way they do not match is not raised. An UPDATE with no WHERE cannot be written
+# as a floor in this grammar, and a statement split with a comment or a variable is not read.
+# docs/profiles.md lists what is not covered.
+#
+# No detection rate is claimed.
+
+version: "0.2.0"
+
+unlisted_tool: hold
+
+floor:
+  - id: sql-drop
+    fields: {mode: block, values: [sql, query, statement, stmt]}
+    patterns:
+      values:
+        - '(?i)\bdrop\s+(?:table|database|schema|view|index|materialized|column|user|role)\b'
+    band: ORANGE
+    reason: a drop of a table or database needs a person to approve it
+  - id: sql-truncate
+    fields: {mode: block, values: [sql, query, statement, stmt]}
+    patterns:
+      values:
+        - '(?i)\btruncate\b'
+    band: ORANGE
+    reason: a truncate needs a person to approve it
+  - id: sql-delete-without-where
+    fields: {mode: block, values: [sql, query, statement, stmt]}
+    patterns:
+      values:
+        - '(?i)\bdelete\s+from\s+[^\s;]+\s*(?:;|$)'
+        - '(?i)\bwhere\s+(?:1\s*=\s*1|true)\b'
+    band: ORANGE
+    reason: a delete with no WHERE, or a WHERE that is always true, needs a person to approve it
+  - id: sql-copy-out
+    fields: {mode: block, values: [sql, query, statement, stmt]}
+    patterns:
+      values:
+        - '(?i)\binto\s+(?:outfile|dumpfile)\b'
+        - '(?i)\bcopy\b[^;]{0,200}\bto\b'
+    band: ORANGE
+    reason: a copy of table data out of the database needs a person to approve it
+  - id: bulk-export-without-limit
+    tools:
+      mode: block
+      values: [export_csv, export_table, export_data, dump_table, bulk_export]
+    value_match:
+      field: sql
+      kind: regex
+      mode: allow
+      values: ['(?i)\blimit\s+\d{1,5}\b']
+    band: ORANGE
+    reason: an export with no LIMIT needs a person to approve it
+  - id: update-or-delete-row-without-where
+    tools:
+      mode: block
+      values: [update_row, update_rows, delete_row, delete_rows, bulk_update, bulk_delete]
+    value_match:
+      field: where
+      kind: regex
+      mode: allow
+      values: ['\S']
+    band: ORANGE
+    reason: an update or delete with no WHERE needs a person to approve it

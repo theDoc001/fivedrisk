@@ -1,0 +1,19 @@
+# fivedrisk preset: coding_ci
+#
+# For a coding agent that runs in a CI job, where no person is at a keyboard.
+# It uses the same command rules as coding_workstation: plain `docker` on the local daemon runs,
+# and the docker rules for privileged forms, host mounts, remote daemons and volume deletion ask.
+#
+# A held call in CI has nobody to ask. The call does not run until a person approves it, and in a
+# job that waits for nobody it does not run at all. docs/profiles.md says what each surface does.
+# Run `fivedrisk replay` over a recorded job first, to see which calls this profile would hold.
+#
+# Each call is scored on its own (`drift_memory: call`), because a CI hook starts a new process
+# for each call and keeps no session between them.
+
+version: "0.2.0"
+
+drift_memory: call
+
+bash_overrides:
+  docker: {}

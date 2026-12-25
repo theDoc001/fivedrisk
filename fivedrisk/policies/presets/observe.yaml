@@ -1,0 +1,12 @@
+# fivedrisk preset: observe
+#
+# The default policy, with held calls that run. A call that would be held (ORANGE) runs, and the
+# decision log records it as ORANGE with the outcome `ran_unheld`. A call that is RED is still
+# blocked, and an error in the gate still blocks the call, so the gate fails closed.
+#
+# Use it to watch what fivedrisk would hold before you let it hold anything. Read the log, run
+# `fivedrisk replay` over it, then move to another profile.
+
+version: "0.2.0"
+
+held_calls: run

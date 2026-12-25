@@ -1,0 +1,19 @@
+# fivedrisk preset: coding_workstation
+#
+# For a coding agent that runs on your own machine, with you at the keyboard.
+# It is the default policy with one change: plain `docker` commands on the local daemon run.
+#
+# The empty `docker: {}` rule below replaces the default rule that asks on every docker call.
+# These four rules still ask: privileged forms (`--privileged`, `--cap-add`, host namespaces),
+# a mount of `/`, a system path, a credential path or `docker.sock`, a remote daemon
+# (`-H`, `--context`, `DOCKER_HOST=`), and volume deletion (`volume rm`, `volume prune`).
+# All other default command rules stay: recursive delete, force push, download piped to a shell,
+# sudo and the rest. docs/default-command-rules.md lists them. docs/profiles.md explains the profile.
+#
+# No detection rate is claimed. A rule reads the command text; a command written in a way the
+# shell view does not read (see docs/input-normalization.md) is not raised.
+
+version: "0.2.0"
+
+bash_overrides:
+  docker: {}

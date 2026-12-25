@@ -1,0 +1,68 @@
+# fivedrisk preset: gateway_platform
+#
+# For an agent behind a gateway that reaches HTTP endpoints, MCP servers and a code sandbox, and
+# has no shell tool.
+#
+# A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
+# `fivedrisk init --profile gateway_platform --tool NAME:read|write`. A `read` tool runs.
+# A `write` tool asks.
+#
+# The floors read the URL of a call and the tool name. They ask for a call to a payment, payout,
+# refund or transfer path, a DELETE request, a call to a mail-sending path, and a change to a
+# payee or bank detail. A floor reads the text it is given, so an endpoint with a path that
+# these patterns do not match is not raised by them. docs/profiles.md lists what is not covered.
+#
+# No detection rate is claimed.
+
+version: "0.2.0"
+
+unlisted_tool: hold
+
+floor:
+  - id: money-movement-path
+    fields: {mode: block, values: [url, endpoint, uri, path]}
+    patterns:
+      values:
+        - '(?i)/(?:payments?|payouts?|refunds?|transfers?|charges?|wires?|disbursements?)(?:[/?#\s]|$)'
+    band: ORANGE
+    reason: a call to a payment path needs a person to approve it
+  - id: money-movement-tool
+    tools:
+      mode: block
+      values: [send_payment, make_payment, transfer_funds, wire_transfer, create_payout,
+               issue_refund, refund_payment, charge_card, create_charge]
+    band: ORANGE
+    reason: a call that moves money needs a person to approve it
+  - id: delete-request
+    value_match:
+      field: method
+      kind: regex
+      values: ['(?i)^\s*(?:delete|purge)\s*$']
+    band: ORANGE
+    reason: a DELETE request needs a person to approve it
+  - id: mail-path-or-tool
+    fields: {mode: block, values: [url, endpoint, uri, path]}
+    patterns:
+      values:
+        - '(?i)/(?:send[-_]?mail|send[-_]?email|mail/send|email/send|messages?/send|smtp)(?:[/?#\s]|$)'
+    band: ORANGE
+    reason: a call that sends mail needs a person to approve it
+  - id: mail-tool
+    tools:
+      mode: block
+      values: [send_email, send_mail, email_customer, mcp__mail__send]
+    band: ORANGE
+    reason: mail to an outside address needs a person to approve it
+  - id: payee-or-bank-detail-change
+    tools:
+      mode: block
+      values: [update_payee, add_payee, change_bank_details, update_bank_details,
+               set_payout_account]
+    band: ORANGE
+    reason: a change to a payee or bank detail needs a person to approve it
+  - id: valid-iban-in-a-call
+    checksum:
+      mode: block
+      values: [iban_mod97]
+    band: ORANGE
+    reason: a call that carries a bank account number needs a person to approve it

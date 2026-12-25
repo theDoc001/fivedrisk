@@ -266,8 +266,36 @@ the tool-execution path protects nothing.
 | **Custom Python** | `@gate` decorator | wrap a data-only execution boundary with `@gate(tool_name=...)` |
 | **Other languages / hosts** | generic JSON-lines gateway | run `_bootstrap gateway stdio` as a long-lived subprocess |
 
-Then select a policy from the installed package. Inspect a preset before copying it to
-an operator-owned path; never edit the packaged preset in place.
+Then start from a profile. Run `fivedrisk init` to write a starting policy. Ask the user
+what the agent does, then map the answer to one profile:
+
+| The agent | Profile |
+|---|---|
+| Looks up orders and contacts, writes tickets, sends messages, may refund | `customer_operations` |
+| Runs SQL through a query tool | `data_sql` |
+| Calls HTTP endpoints, MCP servers and a code sandbox through a gateway | `gateway_platform` |
+| Writes code and runs shell commands on the user's machine | `coding_workstation` |
+| Writes code and runs shell commands in a CI job | `coding_ci` |
+| Any agent, first run: log what would be held and hold nothing | `observe` |
+
+Ask the user for each tool name and whether it only reads or can change something. A tool
+that can change something is `write`, and it asks for approval. When in doubt, say `write`.
+Run `init` yourself with one `--tool` option for each tool. Never overwrite a policy file:
+`init` refuses an existing path, so pass a new `--out`.
+
+```bash
+"$PYTHON_BIN" -I -m fivedrisk._bootstrap init --profile customer_operations \
+  --tool lookup_order:read --tool issue_refund:write --out your-policy.yaml
+```
+
+In the three profiles that name tools, a tool that the file does not list is held. Add every
+tool the agent can call. [docs/profiles.md](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md)
+says what each profile asks for and what it does not cover. Tell the user that list.
+Do not remove a profile floor to stop a prompt; add the tool as `read` if it only reads.
+
+To see what a profile does to calls you have recorded, use `fivedrisk replay` before you
+wire the gate. Then select a policy from the installed package if no profile fits. Inspect a
+preset before copying it to an operator-owned path; never edit the packaged preset in place.
 
 ```bash
 "$PYTHON_BIN" -I -c "import importlib.metadata as m, os; d=m.distribution('fivedrisk').locate_file('fivedrisk/policies/presets'); print('\n'.join(sorted(os.listdir(d))))"

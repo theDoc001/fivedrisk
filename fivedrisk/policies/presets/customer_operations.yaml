@@ -1,0 +1,57 @@
+# fivedrisk preset: customer_operations
+#
+# For an agent that works for a support or operations team through named tools: it looks up
+# orders and contacts, updates tickets, sends messages and may issue refunds.
+#
+# A tool you have not listed is held (`unlisted_tool: hold`). List each tool with
+# `fivedrisk init --profile customer_operations --tool NAME:read|write`. A `read` tool runs.
+# A `write` tool asks.
+#
+# The floors below ask for a call to a tool with one of the common names for money movement,
+# bulk export or delete, and for a change to a payee or bank detail. A floor reads the tool name
+# exactly, so a tool with another name is held by `unlisted_tool` or by its `write` entry, not by
+# these floors. docs/profiles.md lists what is not covered.
+#
+# No detection rate is claimed.
+
+version: "0.2.0"
+
+unlisted_tool: hold
+
+floor:
+  - id: money-movement
+    tools:
+      mode: block
+      values: [send_payment, make_payment, transfer_funds, transfer_money, wire_transfer,
+               create_payout, issue_payout, issue_refund, refund_payment, process_refund,
+               issue_credit, charge_card, capture_payment, create_charge]
+    band: ORANGE
+    reason: a call that moves money needs a person to approve it
+  - id: payee-or-bank-detail-change
+    tools:
+      mode: block
+      values: [update_payee, add_payee, change_payee, update_bank_details, change_bank_details,
+               update_bank_account, set_payout_account, update_vendor_bank_details,
+               update_payment_method]
+    band: ORANGE
+    reason: a change to a payee or bank detail needs a person to approve it
+  - id: bulk-export-or-delete
+    tools:
+      mode: block
+      values: [export_customers, export_contacts, export_all, bulk_export, bulk_delete,
+               delete_all, delete_customers, purge_contacts, purge_tickets, delete_customer,
+               delete_account]
+    band: ORANGE
+    reason: a bulk export or a delete needs a person to approve it
+  - id: valid-iban-in-a-call
+    checksum:
+      mode: block
+      values: [iban_mod97]
+    band: ORANGE
+    reason: a call that carries a bank account number needs a person to approve it
+  - id: mail-to-an-outside-address
+    tools:
+      mode: block
+      values: [send_email, send_mail, email_customer, send_external_email]
+    band: ORANGE
+    reason: mail to an outside address needs a person to approve it
