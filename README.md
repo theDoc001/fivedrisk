@@ -206,7 +206,7 @@ Figure. Measured on 2026-12-25 for 0.9.0 on Apple silicon (arm64, macOS 26.6, Da
 | 5D + SQLite audit-log write | 503µs | 702µs | 3.2ms | 426µs | 1.18 |
 | `@gate` sync decorator, includes the audit-log write | 793µs | 1.0ms | 2.6ms | 612µs | 1.30 |
 
-0.9.0 reads 32 default command rules on the raw command and on each normalized view of it,; 0.8.2 read 5 rules on the raw command only. These are fivedrisk's own numbers on the stated hardware. Absolute numbers vary with hardware, interpreter and resolved dependencies. Run `python benchmarks/bench_minimal.py` on your target hardware. Full table: [`docs/performance.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/performance.md). Method: [`benchmarks/README.md`](https://github.com/theDoc001/fivedrisk/blob/main/benchmarks/README.md) and [`docs/benchmarks.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/benchmarks.md).
+0.9.0 reads 32 default command rules on the raw command and on each normalized view of it; 0.8.2 read 5 rules on the raw command only. These are fivedrisk's own numbers on the stated hardware. Absolute numbers vary with hardware, interpreter and resolved dependencies. Run `python benchmarks/bench_minimal.py` on your target hardware. Full table: [`docs/performance.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/performance.md). Method: [`benchmarks/README.md`](https://github.com/theDoc001/fivedrisk/blob/main/benchmarks/README.md) and [`docs/benchmarks.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/benchmarks.md).
 
 ## E. Every decision names the rule that made it
 

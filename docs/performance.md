@@ -16,7 +16,7 @@ Measured on 2026-12-25 for 0.9.0 on Apple silicon (arm64, macOS 26.6, Darwin 25.
 | `@gate` sync decorator overhead (includes audit-log write) | 793µs | 1.0ms | 2.6ms | 612µs | 1.30 |
 | `@gate` async decorator overhead | 814µs | 1.1ms | 2.7ms | 638µs | 1.28 |
 
-0.9.0 reads 32 default command rules on the raw command and on each normalized view of it,; 0.8.2 read 5 rules on the raw command only. The injection scan reads three more marked forms.
+0.9.0 reads 32 default command rules on the raw command and on each normalized view of it; 0.8.2 read 5 rules on the raw command only. The injection scan reads three more marked forms.
 
 The input normaliser, `decide()` with an audit-log write, on and off in the same run. Each figure is the lowest of 15 runs (5 in each of 3 sessions):
 
