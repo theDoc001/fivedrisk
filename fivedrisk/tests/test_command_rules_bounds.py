@@ -107,13 +107,20 @@ def test_the_rules_add_little_time_to_a_scored_call(length):
     texts = texts if length <= 20_000 else texts[:3]
     worst = 0.0
     for text in texts:
-        start = time.process_time()
-        to_verdict("Bash", {"command": text}, Policy(bash_overrides={}))
-        bare = time.process_time() - start
-        start = time.process_time()
-        to_verdict("Bash", {"command": text}, POLICY)
-        worst = max(worst, time.process_time() - start - bare)
+        # The fastest of three runs each, so a busy machine does not count as rule time.
+        bare = _fastest(lambda: to_verdict("Bash", {"command": text}, Policy(bash_overrides={})))
+        full = _fastest(lambda: to_verdict("Bash", {"command": text}, POLICY))
+        worst = max(worst, full - bare)
     assert worst < BOUNDS[length], round(worst, 3)
+
+
+def _fastest(run, times: int = 3) -> float:
+    took = []
+    for _ in range(times):
+        start = time.process_time()
+        run()
+        took.append(time.process_time() - start)
+    return min(took)
 
 
 # ── Token ends ───────────────────────────────────────────────────────────────────────────
