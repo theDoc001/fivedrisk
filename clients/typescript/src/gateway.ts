@@ -6,7 +6,9 @@
  * The 5D engine stays the single source of truth; this client only transports a
  * tool call to it and maps the returned band to a canonical sentinel. It mirrors
  * the Python `band_to_sentinel` never-demote invariant: RED → block, ORANGE →
- * approve (never execute), unknown/garbage/error/timeout → block (fail closed).
+ * approve, unknown/garbage/error/timeout → block (fail closed). An ORANGE call
+ * executes only when the request carried an `approvalId` and the gateway answers
+ * `approved: true` with that same id. RED never executes.
  *
  * Validation status: the wire protocol is verified against the shipped gateway
  * (handshake `protocol_version: 1`, `id`-correlated responses). The Vercel /
@@ -65,6 +67,12 @@ export interface FivedriskVerdict {
   auditLogId?: number;
   /** Set when the gateway returned an error or the call failed closed. */
   error?: string;
+  /** A held ORANGE call: the id of its approval record. An approved call: the id it used. */
+  approvalId?: string;
+  /** Why a held call has no approval record. */
+  approvalError?: string;
+  /** True only when the gateway ran this call on the approval named in the request. */
+  approved?: boolean;
 }
 
 export interface ScoreRequest {
@@ -73,6 +81,8 @@ export interface ScoreRequest {
   autonomy?: number;
   sessionId?: string;
   source?: string;
+  /** The id of an approved held call. Send it with the same call that was held. */
+  approvalId?: string;
 }
 
 export interface GatewayOptions {
@@ -88,7 +98,7 @@ export interface GatewayOptions {
   startupTimeoutMs?: number;
   /** Max ms to wait for a single score response. Default 5000. */
   requestTimeoutMs?: number;
-  /** @deprecated Ignored. ORANGE remains blocked until a per-call approval API exists. */
+  /** @deprecated Ignored. Send `approvalId` with the held call instead. */
   hasApprovalChannel?: boolean;
 }
 
@@ -108,6 +118,16 @@ const SCORE_KEYS = [
 ] as const;
 const ISOLATED_GATEWAY_ARGS = ["-B", "-I", "-m", "fivedrisk._bootstrap", "gateway", "stdio"];
 const LEGACY_GATEWAY_ARGS = ["-m", "fivedrisk", "gateway", "stdio"];
+
+/** The approval fields of a gateway response, kept only when they are non-empty strings. */
+function approvalFields(msg: Record<string, unknown>): { approvalId?: string; approvalError?: string } {
+  const out: { approvalId?: string; approvalError?: string } = {};
+  if (typeof msg.approval_id === "string" && msg.approval_id.length > 0) out.approvalId = msg.approval_id;
+  if (typeof msg.approval_error === "string" && msg.approval_error.length > 0) {
+    out.approvalError = msg.approval_error;
+  }
+  return out;
+}
 
 function sameArgs(left: string[], right: string[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -307,10 +327,10 @@ export class FivedriskGateway {
     if (!p) return;
     this.pending.delete(id);
     clearTimeout(p.timer);
-    p.resolve(this.toVerdict(msg));
+    p.resolve(this.toVerdict(msg, p.req.approvalId));
   }
 
-  private toVerdict(msg: Record<string, unknown>): FivedriskVerdict {
+  private toVerdict(msg: Record<string, unknown>, sentApprovalId?: string): FivedriskVerdict {
     if (Object.prototype.hasOwnProperty.call(msg, "error")) {
       const reason = typeof msg.error === "string" && msg.error.length > 0
         ? msg.error
@@ -344,6 +364,7 @@ export class FivedriskGateway {
         reason: rationale as string,
         decisionId: decisionId as string,
         auditLogId: auditLogId as number,
+        ...approvalFields(msg),
       };
     }
 
@@ -371,7 +392,11 @@ export class FivedriskGateway {
       }
       canonicalScores[key] = value;
     }
-    const sentinel = bandToSentinel(band);
+    const approval = approvalFields(msg);
+    // An approval runs only the ORANGE call it names, and only when this request sent that id.
+    const approved = msg.approved === true && band === "ORANGE"
+      && sentApprovalId !== undefined && approval.approvalId === sentApprovalId;
+    const sentinel = approved ? "execute" : bandToSentinel(band);
     const blocked = sentinelBlocks(sentinel);
     if (Object.prototype.hasOwnProperty.call(msg, "blocked")) {
       if (typeof msg.blocked !== "boolean" || msg.blocked !== blocked) {
@@ -387,6 +412,8 @@ export class FivedriskGateway {
       scores: canonicalScores,
       compositeScore,
       auditLogId: auditLogId as number,
+      ...approval,
+      ...(approved ? { approved: true } : {}),
     };
   }
 
@@ -416,6 +443,7 @@ export class FivedriskGateway {
         autonomy: req.autonomy,
         sessionId: req.sessionId,
         source: req.source,
+        approvalId: req.approvalId,
       };
       if (typeof snapshot.toolName !== "string" || snapshot.toolName.trim().length === 0) {
         throw new TypeError("toolName must be a non-empty string");
@@ -433,6 +461,11 @@ export class FivedriskGateway {
       }
       if (snapshot.source !== undefined && typeof snapshot.source !== "string") {
         throw new TypeError("source must be a string");
+      }
+      if (snapshot.approvalId !== undefined && (
+        typeof snapshot.approvalId !== "string" || snapshot.approvalId.trim().length === 0
+      )) {
+        throw new TypeError("approvalId must be a non-empty string");
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -468,6 +501,7 @@ export class FivedriskGateway {
     if (req.autonomy !== undefined) payload.autonomy = req.autonomy;
     if (req.sessionId !== undefined) payload.session_id = req.sessionId;
     if (req.source !== undefined) payload.source = req.source;
+    if (req.approvalId !== undefined) payload.approval_id = req.approvalId;
 
     let encoded: string;
     try {

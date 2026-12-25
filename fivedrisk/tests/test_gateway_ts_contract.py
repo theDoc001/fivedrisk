@@ -161,3 +161,28 @@ def test_isolated_gateway_bootstrap_ignores_hostile_cwd_and_pythonpath(tmp_path)
     assert lines[0]["engine_version"] != "9.9.9-shadow"
     assert lines[1]["band"] == "RED"
     assert not marker.exists()
+
+
+def test_approval_fields_the_ts_client_reads(tmp_path):
+    """The TS client reads `approval_id`, `approval_error` and `approved` off a scored frame and
+    sends `approval_id` in a request. It runs an ORANGE call only on `approved: true` with the id
+    it sent. In process: the subprocess gateway above runs the installed package."""
+    from fivedrisk import approvals, gateway
+    from fivedrisk.logger import DecisionLog
+    from fivedrisk.policy import Policy
+
+    source = (Path(__file__).resolve().parents[2] / "clients" / "typescript" / "src"
+              / "gateway.ts").read_text(encoding="utf-8")
+    for name in ("msg.approval_id", "msg.approval_error", "msg.approved", "payload.approval_id"):
+        assert name in source, name
+    log, policy = DecisionLog(tmp_path / "d.db"), Policy()
+    request = {"id": "1", "tool_name": "Bash", "params": {"command": "docker ps"}}
+    held = gateway.score_action_dict(request, policy, log)
+    assert held["band"] == "ORANGE" and isinstance(held["approval_id"], str)
+    assert "approved" not in held and "blocked" not in held
+    approvals.approve(log, held["approval_id"], by="reviewer")
+    ran = gateway.score_action_dict({**request, "approval_id": held["approval_id"]}, policy, log)
+    assert ran["band"] == "ORANGE" and ran["approved"] is True
+    assert ran["approval_id"] == held["approval_id"] and "blocked" not in ran
+    again = gateway.score_action_dict({**request, "approval_id": held["approval_id"]}, policy, log)
+    assert again.get("approved") is not True

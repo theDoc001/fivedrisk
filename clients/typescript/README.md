@@ -6,11 +6,16 @@ gateway through Python isolated mode and its provenance-checking bootstrap, then
 to it over its JSON-lines protocol,
 then maps the returned band to a canonical sentinel (`execute` / `approve` / `block`)
 with the same never-demote invariant as the Python library: **RED → block, ORANGE →
-approve (never execute), unknown / error / timeout → block (fail closed).**
+approve, unknown / error / timeout → block (fail closed).**
 
-This client has no per-call approval exchange, so ORANGE always remains blocked.
-The deprecated `hasApprovalChannel` option is ignored; capability metadata alone
-is not proof that a particular invocation was approved.
+A held ORANGE verdict carries `approvalId`. After a person approves that id
+(see [Approving a held call](../../docs/approvals.md)), send the same call again
+with `approvalId` in the request. The call executes only when the gateway answers
+`approved: true` for that id: the verdict then has `sentinel: "execute"` and
+`approved: true`. A call executes only on an `execute` sentinel. RED never executes.
+`approvalError` says why a held call has no record. The Vercel and Genkit wrappers
+send no `approvalId`, so ORANGE stays blocked through them. The deprecated
+`hasApprovalChannel` option is ignored.
 
 ## Install
 
