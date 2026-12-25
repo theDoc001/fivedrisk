@@ -8,6 +8,7 @@ and reason. A held ORANGE call also names its approval id. After a person approv
 (``fivedrisk approvals approve``), the same call in the same session with the id in the
 ``approval_id`` metadata field runs once. Other MCP methods pass (``tools/call`` is matched case-insensitively). Tool results (the response phase) pass unchecked.
 
+Params larger than ``max_params_bytes`` (default 256 KiB) are refused before scoring.
 Invalid params (not JSON, not an object, no string ``name``, arguments not an object)
 are refused. An error inside the check is not caught: the gateway receives a gRPC
 error, and with ``failureMode: failClosed`` (its default) it refuses the call.
@@ -34,13 +35,16 @@ from .logger import DecisionLog
 from .policy import Policy, load_policy
 
 _SOURCE = "agentgateway-guardrail"
+MAX_PARAMS_BYTES = 256 * 1024  # a 1 MB shell command takes seconds to score and would hold the queue
 _MISSING = "fivedrisk.agentgateway_guardrail needs grpcio: pip install fivedrisk[agentgateway]"
 
 
 class FiveDRiskExtMcp:
     """The scoring logic, free of any gRPC import."""
 
-    def __init__(self, policy: Optional[Policy] = None, log: Optional[DecisionLog] = None) -> None:
+    def __init__(self, policy: Optional[Policy] = None, log: Optional[DecisionLog] = None,
+                 max_params_bytes: int = MAX_PARAMS_BYTES) -> None:
+        self._max = max_params_bytes
         self._policy = policy or Policy()
         self._log = log or DecisionLog()
         # One check at a time. Scoring holds the GIL anyway; without this, parallel audit
@@ -52,6 +56,8 @@ class FiveDRiskExtMcp:
         """Return ``(allowed, reason)`` for one MCP request. Raise on an internal error."""
         if method.strip().lower() != "tools/call":  # case-folded: never let a spelling skip the check
             return True, ""
+        if params and len(params) > self._max:
+            return False, f"5D refused: tools/call params are larger than {self._max} bytes"
         try:
             data = json.loads(params) if params else None
         except ValueError:
@@ -140,9 +146,11 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--listen", default="127.0.0.1:19090", help="loopback host:port or unix:/path")
     ap.add_argument("--policy", help="policy YAML; default rules when omitted")
     ap.add_argument("--log", help="decision log path; the default log when omitted")
+    ap.add_argument("--max-params-bytes", type=int, default=MAX_PARAMS_BYTES,
+                    help="refuse tools/call params larger than this, before scoring (default 262144)")
     a = ap.parse_args(argv)
     gate = FiveDRiskExtMcp(load_policy(a.policy) if a.policy else None,
-                           DecisionLog(a.log) if a.log else None)
+                           DecisionLog(a.log) if a.log else None, a.max_params_bytes)
     server, _ = build_server(gate, a.listen)
     server.start()
     server.wait_for_termination()

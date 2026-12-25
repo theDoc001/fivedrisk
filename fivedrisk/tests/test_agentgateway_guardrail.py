@@ -482,3 +482,18 @@ def test_live_check_past_the_gateway_timeout(tmp_path, mode, reaches):
         for p in procs:
             p.terminate()
             p.wait(timeout=30)
+
+
+def test_params_over_the_size_cap_are_refused_before_scoring(tmp_path):
+    gate = ag.FiveDRiskExtMcp(log=DecisionLog(str(tmp_path / "log.db")), max_params_bytes=1000)
+    big = _params("Read", {"file_path": "x" * 1000})
+    start = time.time()
+    allowed, reason = gate.check("tools/call", big)
+    assert not allowed and reason == "5D refused: tools/call params are larger than 1000 bytes"
+    assert time.time() - start < 0.5
+    assert gate.check("tools/call", _params("Read", {"file_path": "/tmp/a"})) == (True, "")
+
+
+def test_default_size_cap_is_256_kib(tmp_path):
+    allowed, reason = _gate(tmp_path).check("tools/call", b" " * (256 * 1024 + 1))
+    assert not allowed and "larger than 262144 bytes" in reason

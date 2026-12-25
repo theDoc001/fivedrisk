@@ -10,7 +10,7 @@ agentgateway calls a remote MCP guardrail over gRPC (the `ExtMcp` protocol). Thi
 - Other MCP methods, such as `tools/list` or `initialize`, pass without a decision.
 - Not checked: tool results (the response phase passes unchanged), LLM traffic, calls that do not go through the gateway.
 
-A call passes only when the verdict is execute; with the default rules that means GREEN and YELLOW. Any other verdict is refused. Invalid params are refused before scoring and write no audit row: not JSON, not an object, a `name` that is missing or not a string, or `arguments` that are not an object. Missing `arguments` are read as an empty object. Each scored `tools/call` writes one row to the audit log.
+A call passes only when the verdict is execute; with the default rules that means GREEN and YELLOW. Any other verdict is refused. Invalid params are refused before scoring and write no audit row: larger than 256 KiB (change it with `--max-params-bytes`), not JSON, not an object, a `name` that is missing or not a string, or `arguments` that are not an object. Missing `arguments` are read as an empty object. Each scored `tools/call` writes one row to the audit log.
 
 ## Run it
 
@@ -72,5 +72,5 @@ The call runs once. A changed input, another session, a second use, a refusal or
 - ORANGE blocks until a person approves its id. The approver name is stated, not proven.
 - Rules match on the tool name the MCP server exposes. A server that names its shell tool `bash` or `mcp__x__Bash` does not match a rule written for `Bash`. Check the names in `tools/list` against your policy.
 - Added delay, measured on one Mac (Apple silicon, 8 cores, Python 3.12, agentgateway 1.8.1, stdio MCP server, default policy, audit log on): 1,000 harmless `tools/call` requests from 8 clients at once, the same run with and without the guardrail, 3 runs. The guardrail added 13 to 17 ms at the median and 18 to 43 ms at the 99th percentile. Measure on your own setup before you rely on a figure.
-- The service runs one check at a time. Parallel calls wait their turn.
+- The service runs one check at a time. Parallel calls wait their turn. A large input takes longer to score: about 0.6 s for a 100 KB shell command on the machine above. The size cap keeps one call from holding the queue for seconds.
 - The protocol file is vendored from agentgateway v1.8.1 (`fivedrisk/_vendor/agentgateway/`). A later gateway version can change the protocol. Pin your gateway version and send one known RED call before you rely on it.
