@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
 from typing import Any, Dict
@@ -27,6 +28,56 @@ def _normalize_destination(destination: str) -> str:
     return normalized
 
 
+_URL_COMMAND = re.compile(r"(?i)\b(?:curl|wget)\b")
+_HOST_COMMAND = re.compile(r"(?i)\b(?:ssh|scp|rsync)\b")
+_QUOTE = re.compile(r"['\"]")
+_RUN = re.compile(r"(?i)[a-z0-9.-]+")
+_TLD_DOT = re.compile(r"(?i)\.(?=[a-z]{2})")
+_LETTERS = re.compile(r"(?i)[a-z]+")
+_SCHEME = re.compile(r"(?i)https?://(?=[^\s'\"<>])")
+_URL_REST = re.compile(r"[^\s'\"<>]+")
+
+
+def _host_targets(text: str) -> list[tuple[int, int, int]]:
+    """(run start, last dot, end) for each run of host characters with a `.` and two letters
+    after it. A host starts anywhere in the run before that dot and ends after its letters."""
+    out = []
+    for run in _RUN.finditer(text):
+        dots = [m.start() for m in _TLD_DOT.finditer(text, run.start() + 1, run.end())]
+        if dots:
+            out.append((run.start(), dots[-1], _LETTERS.match(text, dots[-1] + 1).end()))
+    return out
+
+
+def _url_targets(text: str) -> list[tuple[int, int, int]]:
+    """The same form for each `http://` or `https://` URL: it starts at its scheme only."""
+    return [(m.start(), m.start() + 1, _URL_REST.match(text, m.end()).end())
+            for m in _SCHEME.finditer(text)]
+
+
+def _after_command(text: str, command: re.Pattern, targets: list, colon: str = "") -> list[str]:
+    """The first target after each command word, with at least one character and no quote
+    between them, as `re.findall` returns it for `command[^'"]+?target`. One pass."""
+    quotes = [m.start() for m in _QUOTE.finditer(text)]
+    last = [dot for _, dot, _ in targets]       # a target starts before this position
+    found, resume = [], 0
+    for word in command.finditer(text):
+        if word.start() < resume:
+            continue
+        first = word.end() + 1                   # one gap character at least
+        i = bisect.bisect_right(last, first)
+        if i == len(targets):
+            break
+        start = max(targets[i][0], first)
+        q = bisect.bisect_left(quotes, word.end())
+        if q < len(quotes) and quotes[q] < start:
+            continue
+        end = targets[i][2]
+        found.append(text[start:end])
+        resume = end + (1 if colon and text.startswith(colon, end) else 0)
+    return found
+
+
 def extract_external_destinations(tool_name: str, tool_input: Dict[str, Any]) -> list[str]:
     """Extract host destinations from runtime tool input."""
     candidates: set[str] = set()
@@ -41,15 +92,14 @@ def extract_external_destinations(tool_name: str, tool_input: Dict[str, Any]) ->
     ):
         candidates.add(_normalize_destination(match))
 
-    # The gap between the command and the URL/host is `[^'"]+?`, NOT
-    # `(?:[^'"]|\s)+?`. The `|\s` branch was redundant (whitespace ∉ {', "} so it is already in
-    # `[^'"]`) but its ambiguous overlap caused exponential backtracking on a long whitespace run
-    # (measured 5.7s at 24 spaces after `curl`), freezing the gate. Dropping it is provably
-    # language-identical and unambiguous. See test_redos_destination_extraction.
-    for match in re.findall(r"(?i)\b(?:curl|wget)\b[^'\"]+?(https?://[^\s'\"<>]+)", input_text):
+    # A host or URL after `curl`/`wget` or `ssh`/`scp`/`rsync`, with no quote between: the first
+    # one after each command word. `_after_command` reads the text once; the regex form of the
+    # same rule (`\bcurl\b[^'"]+?(https?://...)`) rescans the rest of the text at each command
+    # word, which is quadratic on a long command such as `ssh ` repeated.
+    for match in _after_command(input_text, _URL_COMMAND, _url_targets(input_text)):
         candidates.add(_normalize_destination(match))
 
-    for match in re.findall(r"(?i)\b(?:ssh|scp|rsync)\b[^'\"]+?([a-z0-9.-]+\.[a-z]{2,}):?", input_text):
+    for match in _after_command(input_text, _HOST_COMMAND, _host_targets(input_text), ":"):
         candidates.add(_normalize_destination(match))
 
     # D2 (dogfooding, 2026-09-10; fixed 2026-09-16). These keys used to be read only when
