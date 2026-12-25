@@ -1,14 +1,14 @@
 # fivedrisk preset: coding_workstation
 #
 # For a coding agent that runs on your own machine, with you at the keyboard.
-# It is the default policy with three changes. First, plain `docker` commands on the local
+# It is the default policy with four changes. First, plain `docker` commands on the local
 # daemon run.
 #
 # The empty `docker: {}` rule below replaces the default rule that asks on every docker call.
 # These four rules still ask: privileged forms (`--privileged`, `--cap-add`, host namespaces),
 # a mount of `/`, a system path, a credential path or `docker.sock`, a remote daemon
 # (`-H`, `--context`, `DOCKER_HOST=`), and volume deletion (`volume rm`, `volume prune`).
-# Two more changes for everyday coding work. These lower bands from the default:
+# Three more changes for everyday coding work. These lower bands from the default:
 # - `rm -r` and `rm -rf` run when every target is build output in the current directory, such as
 #   `rm -rf node_modules dist`. The names are in docs/profiles.md. Any other recursive delete keeps
 #   its band. The first two rules below turn off the default rules `rm -rf` and
@@ -16,6 +16,9 @@
 # - `git push --force-with-lease` asks instead of blocking. The third rule turns off the default
 #   rule `git push --force`, the fourth sets `shell.git_force_with_lease` to ask, and the sixth,
 #   `shell.git_push_force_not_lease`, blocks every other `--force` as the default does.
+# - A `curl` POST whose only destination is loopback (`localhost`, `127.0.0.1`, `[::1]`) runs. A
+#   loopback address is not an external destination. The seventh rule turns off the default rule
+#   `shell.curl_post`; the eighth, `shell.curl_post_not_loopback`, asks on every other curl POST.
 # All other default command rules stay: recursive delete, force push, download piped to a shell,
 # sudo and the rest. docs/default-command-rules.md lists them. docs/profiles.md explains the profile.
 # The long patterns are copies of names in fivedrisk/command_rules.py; a test keeps them equal.
@@ -41,3 +44,8 @@ bash_overrides:
     tool_privilege: 3
     reversibility: 4
     id: shell.git_push_force_not_lease
+  '(?m)^(?:(?!curl).)*curl.*POST': {}
+  '(?m)^(?!\A[ \t]*curl[ \t](?![\s\S]*[;&|\n`$<>()])(?![\s\S]*(?:(?<![\w-])-[a-zA-Z]*[xK]|--(?:config|proxy|preproxy|socks|connect-to|resolve)))(?![\s\S]*://(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?=[/?# \t''\"]|$)))(?![\s\S]*(?<![\w./-])(?<![ \t=]@)(?!127\.0\.0\.1(?![\w.-]))[A-Za-z0-9-]+\.[A-Za-z0-9-])(?![\s\S]*(?<![^ \t])(?!(?:localhost|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?::\d+)?(?=[ \t]|$))(?:[A-Za-z][\w-]*|0[xX][0-9a-fA-F]+|\d{5,})(?::\d+)?(?=[ \t]|$)))(?:(?!curl).)*curl.*POST':
+    tool_privilege: 2
+    external_impact: 3
+    id: shell.curl_post_not_loopback

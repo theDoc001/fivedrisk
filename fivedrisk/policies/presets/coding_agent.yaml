@@ -2,9 +2,9 @@
 #
 # For a coding agent that runs shell commands through the Bash tool.
 # This preset loads `coding_workstation` and adds nothing. The rules are written once, there.
-# That profile is the default policy with three changes: plain `docker` commands on the local
-# daemon run, a recursive delete of build output such as `rm -rf node_modules` runs, and
-# `git push --force-with-lease` asks. Privileged docker forms, host mounts, a remote daemon and
+# That profile is the default policy with four changes: plain `docker` commands on the local
+# daemon run, a recursive delete of build output such as `rm -rf node_modules` runs,
+# `git push --force-with-lease` asks, and a curl POST to loopback only runs. Privileged docker forms, host mounts, a remote daemon and
 # volume deletion still ask.
 # All other default command rules stay. They are written once, in `DEFAULT_BASH_OVERRIDES` in
 # fivedrisk/policy.py: recursive delete, device overwrite, force push, remote branch delete,

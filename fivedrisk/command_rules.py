@@ -154,6 +154,22 @@ GIT_FORCE_WITH_LEASE = _in_segment(r"(?<![\w-])git(?=[ \t])",
 GIT_PUSH_FORCE_NOT_LEASE = (r"git push --force(?!-with-lease)|" + _in_segment(
     "git push --force-with-lease", r"[^;&|\n]*[ \t]--force(?![\w-])"))
 
+# A curl call whose only destination is the loopback address. The whole command is one curl
+# call with no separator, substitution or redirect. Every URL names loopback, and no other word
+# could name a host: a dotted name or address, a bare name, a large number or a hex address.
+# A quoted bare name is read in the shell view, where the quotes are gone.
+_LOOPBACK = r"(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?=[/?# \t'\"]|$)"
+_CURL_LOOPBACK_ONLY = (
+    r"\A[ \t]*curl[ \t](?![\s\S]*[;&|\n`$<>()])"
+    r"(?![\s\S]*(?:(?<![\w-])-[a-zA-Z]*[xK]|--(?:config|proxy|preproxy|socks|connect-to|resolve)))"
+    r"(?![\s\S]*://(?!" + _LOOPBACK + "))"
+    r"(?![\s\S]*(?<![\w./-])(?<![ \t=]@)(?!127\.0\.0\.1(?![\w.-]))[A-Za-z0-9-]+\.[A-Za-z0-9-])"
+    r"(?![\s\S]*(?<![^ \t])(?!(?:localhost|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)"
+    r"(?::\d+)?(?=[ \t]|$))(?:[A-Za-z][\w-]*|0[xX][0-9a-fA-F]+|\d{5,})(?::\d+)?(?=[ \t]|$))")
+# The coding profiles replace the `curl_post` rule with this: the same match, except a call
+# to loopback only.
+CURL_POST_NOT_LOOPBACK = r"(?m)^(?!" + _CURL_LOOPBACK_ONLY + r")(?:(?!curl).)*curl.*POST"
+
 _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
     # Five rules are the original defaults: rm -rf, docker, git force push, curl POST and pip install.
     ("rm_rf", "rm -rf",
