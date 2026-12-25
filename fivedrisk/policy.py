@@ -167,6 +167,10 @@ DEFAULT_TOOL_DEFAULTS: Dict[str, Dict[str, int]] = {
 
 
 
+#: Exact types that `Policy.content_hash` copies as they are.
+_PLAIN_LEAVES = (str, int, float, bool)
+
+
 @dataclass
 class Policy:
     """Scoring policy for the 5D Risk Governance Engine.
@@ -305,16 +309,20 @@ class Policy:
         import json
 
         def _plain(value: Any) -> Any:
+            # Leaves first: they are most of the nodes. No dataclass is a str, number, dict,
+            # list or tuple, so the order of the checks does not change the result.
+            if value is None or type(value) in _PLAIN_LEAVES:
+                return value
+            if isinstance(value, dict):
+                return {str(k): _plain(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
+            if isinstance(value, (list, tuple)):
+                return [_plain(v) for v in value]
             if dataclasses.is_dataclass(value) and not isinstance(value, type):
                 return {f.name: _plain(getattr(value, f.name))
                         for f in dataclasses.fields(value)
                         if not _hash_neutral(value, f.name)
                         and not _policy_key_at_default(value, f.name)}
-            if isinstance(value, dict):
-                return {str(k): _plain(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
-            if isinstance(value, (list, tuple)):
-                return [_plain(v) for v in value]
-            if isinstance(value, (str, int, float, bool)) or value is None:
+            if isinstance(value, (str, int, float, bool)):
                 return value
             return str(value)
 
