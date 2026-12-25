@@ -42,8 +42,6 @@ Changed
 - A word in a command rule also ends at a redirect, so `git push -f>log` reads as `git push -f`. Any prefix of `--recursive`, such as `rm --rec`, counts. A line break after the pipe of a download piped to a shell counts.
 - A default rule is split out: `shell.git_force_with_lease` from `shell.git_force_push`. The default policy gives the same bands; such a call names the new rule id.
 
-
-
 - `docs/litellm.md` says what ran live and how to pin LiteLLM by hash.
 
 Fixed

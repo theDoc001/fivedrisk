@@ -74,10 +74,14 @@ def test_any_spelling_of_tools_call_is_scored(tmp_path, method):
     assert not allowed and reason.startswith("5D RED:")
 
 
-def test_deeply_nested_params_raise_rather_than_pass(tmp_path):
+def test_deeply_nested_params_are_refused_or_raise_never_pass(tmp_path):
+    """Python 3.10 to 3.13 raise RecursionError here; 3.14 may parse deeper. Never a pass."""
     deep = b'{"name": "Read", "arguments": ' + b'{"a": ' * 100000 + b'1' + b'}' * 100001
-    with pytest.raises(RecursionError):
-        _gate(tmp_path).check("tools/call", deep)
+    try:
+        allowed, reason = _gate(tmp_path).check("tools/call", deep)
+    except RecursionError:
+        return
+    assert not allowed and reason.startswith("5D"), reason
 
 
 @pytest.mark.parametrize("method", ["tools/list", "initialize", "resources/read", "prompts/get"])
