@@ -198,6 +198,13 @@ upgrade breaks the chain from that row on. `docs/input-normalization.md` describ
 
 Several processes can write one log. Each write reads the previous hash and the session state and inserts its row inside one `BEGIN IMMEDIATE` transaction, so the second writer waits for the first and the chain stays linear. A log forked before 0.8.0, by two processes writing at once, still fails `verify_chain()` at the first forked row.
 
+## Going back from 0.9.0 to 0.8.2
+
+0.8.2 cannot verify a log that holds rows written by 0.9.0. Its `verify_chain()` does not hash
+the `rule_id` and `matched_rules` columns, so it fails at the first row that 0.9.0 wrote. The
+log itself is not damaged. If you go back to 0.8.2, keep the log file, and verify it with
+0.9.0 or later. Start a new log file for the rows that 0.8.2 writes.
+
 ## Related
 
 * [decision-log-cookbook.md](../decision-log-cookbook.md), SQL against this table

@@ -103,7 +103,8 @@ def test_sdk_stdio_round_trip(tmp_path):
                 tools = (await s.list_tools()).tools
                 assert [t.name for t in tools] == ["check_tool_call"]
                 schema = tools[0].input_schema if hasattr(tools[0], "input_schema") else tools[0].inputSchema
-                assert set(schema["properties"]) == {"tool_name", "tool_input", "session_id"}
+                assert set(schema["properties"]) == {"tool_name", "tool_input", "session_id",
+                                                     "approval_id"}
                 assert set(schema["required"]) == {"tool_name", "tool_input"}
                 res = await s.call_tool(
                     "check_tool_call", {"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}})

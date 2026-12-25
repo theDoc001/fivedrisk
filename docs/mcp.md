@@ -4,15 +4,17 @@ The fivedrisk MCP server gives an agent one tool, `check_tool_call`, that scores
 
 ## Install
 
-Install `fivedrisk` and the MCP SDK. The server supports `mcp` 2.x, which needs Python 3.11 or later. It also tries the 1.x class `FastMCP`, which is not tested here.
+Install `fivedrisk` and the MCP SDK. The last line checks that the `fivedrisk` that Python imports is the one pip installed, as in [install.md](install.md). The server supports `mcp` 2.x, which needs Python 3.11 or later. It also tries the 1.x class `FastMCP`, which is not tested here.
 
-```
+```bash
+PYTHON_BIN="${PYTHON_BIN:-python3}"
 "$PYTHON_BIN" -I -m pip install "fivedrisk[mcp]>=0.9.0,<0.10.0"
+"$PYTHON_BIN" -I -c 'import importlib.machinery as m, importlib.metadata as d, pathlib, sys; x=d.distribution("fivedrisk"); r=next((p for p in x.files or () if str(p).replace("\\","/")=="fivedrisk/__init__.py"), None); r is not None or sys.exit("fivedrisk distribution has no recorded package"); e=pathlib.Path(x.locate_file(r)).resolve(strict=True); s=m.PathFinder.find_spec("fivedrisk",[str(e.parent.parent)]); a=pathlib.Path(s.origin).resolve(strict=True) if s and s.origin else None; a==e or sys.exit("fivedrisk provenance mismatch"); print(f"verified fivedrisk {x.version}: {e}")'
 ```
 
 ## Run
 
-```
+```bash
 "$PYTHON_BIN" -I -m fivedrisk.mcp_server --policy policy.yaml --log-path decisions.db
 ```
 
