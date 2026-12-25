@@ -75,7 +75,7 @@ def test_rm_rf_root_stays_red_without_the_plain_docker_rule(tmp_path):
     "sqlite3 ~/.fivedrisk/decisions.db \"update approvals set status='approved'\"",
     "sqlite3 $HOME/.fivedrisk/decisions.db .dump",
     "cd ~/.fivedrisk && sqlite3 decisions.db 'delete from approvals'",
-    "echo x > /Users/me/.FIVEDRISK/decisions.db",
+    "echo x > /home/me/.FIVEDRISK/decisions.db",
     "python -c \"import fivedrisk.approvals as a; a.approve(log, i, 'me')\"",
     "python3 -c 'from fivedrisk import approvals'",
     "sqlite3 fivedrisk_decisions.db 'update approvals set status=1'",
