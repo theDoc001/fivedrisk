@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -221,12 +222,26 @@ def test_coding_profiles_run_local_docker_and_ask_on_the_four_forms(tmp_path, pr
 CODING = ["coding_workstation", "coding_ci", "coding_agent"]
 BUILD_DELETES = ["rm -rf node_modules", "rm -rf dist coverage .pytest_cache", "rm -rf ./target",
                  "rm -r build", "rm -rf build/", "rm -fr __pycache__ .mypy_cache .ruff_cache",
-                 "rm -rf .next out htmlcov .cache", "rm -r -f dist", "cd web && rm -rf node_modules"]
-# Each of these keeps the band it has today: another name, a path, a glob, a variable or `..`.
-NOT_BUILD = {"rm -rf node_modules /": "RED", "rm -rf ../dist": "RED", "rm -rf dist*": "RED",
-             "rm -rf $OUT": "RED", "rm -rf /dist": "RED", "rm -rf ~/build": "RED",
-             "rm -rf src": "RED", "rm -rf dist/../src": "RED", "rm -r src": "ORANGE",
-             "rm -r build/../..": "ORANGE", "sudo rm -rf dist": "RED", "rm -rf dist; rm -rf /": "RED"}
+                 "rm -rf .next out htmlcov .cache", "rm -Rf ./dist/", "rm  -rf\tdist",
+                 "cd web && rm -rf node_modules", "rm -rf dist && npm run build",
+                 "rm -rf dist; rm -rf build || true"]
+# Each of these keeps the band of 0.9.0 without the allowance: another name, a path, a glob, a
+# variable, `..`, a substitution, a quoted or escaped command word, a wrapper, a second flag
+# group, a pipe, or a character outside ASCII.
+NOT_BUILD = [
+    "rm -rf node_modules /", "rm -rf ../dist", "rm -rf dist*", "rm -rf $OUT", "rm -rf /dist",
+    "rm -rf ~/build", "rm -rf src", "rm -rf dist/../src", "rm -r src", "rm -r build/../..",
+    "rm -rf dist; rm -rf /", "rm -rf dist $HOME", "rm -rf build /", "rm -rf build ..",
+    "rm -rf build .", "rm -rf -- build /etc", "rm -rf build --no-preserve-root /",
+    "rm -rf  build\t/", "rm -r -f dist", "rm -rfv dist", "rm --recursive dist",
+    '"rm" -rf dist $HOME', "'rm' -rf dist $HOME", "rm\\ -rf dist $HOME", "\\rm -r dist $HOME",
+    "\\rm -R ./dist/ ${HOME}", "rm -rf build `pwd`", "rm -Rf .next `pwd`", "rm -rf out `pwd`",
+    "rm -rf node_modules `pwd`/..", "rm -rf build $(pwd)", "/bin/rm -rf dist", "command rm -rf dist",
+    "sudo rm -rf dist", "env rm -rf dist", "echo dist | xargs rm -rf", "rm -rf dist | cat",
+    "rm -rf dist & rm -rf /", "rm -rf dist\nrm -rf /", "rm -rf d\u0131st", "rm -rf dist\u200b",
+    "rm -rf ｄist", "rm -rf build/*", "rm -rf {dist,src}", "rm -rf dist <x", "rm -rf dist >x",
+    "rm -rf 'dist'", "rm -rf dist?", "rm -rf [d]ist", "rm -rf (dist)", "rm -rf dist ~",
+]
 
 
 @pytest.mark.parametrize("profile", CODING)
@@ -235,12 +250,16 @@ def test_coding_profiles_run_a_delete_of_build_output(tmp_path, profile, command
     v = to_verdict("Bash", {"command": command}, load_policy(profile),
                    log=DecisionLog(str(tmp_path / "b.db")))
     assert v.band == "GREEN", (command, v.rule_id)
+    assert "shell.rm_build_output" in v.matched_rules
 
 
-@pytest.mark.parametrize("profile", CODING)
-@pytest.mark.parametrize("command, band", sorted(NOT_BUILD.items()))
-def test_coding_profiles_keep_other_recursive_deletes(tmp_path, profile, command, band):
-    assert _band("Bash", {"command": command}, load_policy(profile), tmp_path) == band
+@pytest.mark.parametrize("command", NOT_BUILD)
+def test_coding_profiles_keep_the_band_of_every_other_delete(tmp_path, command):
+    plain = load_policy("coding_workstation")
+    plain.build_output_deletes = "score"
+    for profile in CODING:
+        assert _band("Bash", {"command": command}, load_policy(profile), tmp_path) == \
+            _band("Bash", {"command": command}, plain, tmp_path), (profile, command)
 
 
 @pytest.mark.parametrize("command", BUILD_DELETES[:5])
@@ -248,15 +267,59 @@ def test_the_default_policy_still_asks_or_blocks_on_a_build_output_delete(tmp_pa
     assert _band("Bash", {"command": command}, Policy(), tmp_path) in ("ORANGE", "RED")
 
 
+def test_every_target_of_an_allowed_delete_is_a_listed_name():
+    import random
+    from fivedrisk.command_rules import BUILD_OUTPUT_DIRS, without_build_output_deletes
+    words = ["rm", "-rf", "-r", "-R", "-f", "-Rf", "--", "dist", "./dist/", "build/", "src", "/",
+             "..", ".", "$HOME", "~", "*", "`pwd`", "&&", ";", "||", "|", "&", "sudo", "\\rm",
+             '"rm"', "\n", "\t", "\u0131", "node_modules", "-rfv", "dist/..", ".cache"]
+    rng = random.Random(90)
+    allowed = 0
+    for _ in range(20_000):
+        gap = rng.choice([" ", "  ", "\t"])
+        command = gap.join(rng.choice(words) for _ in range(rng.randint(1, 8)))
+        if rng.random() < 0.5:
+            command = "rm " + rng.choice(["-rf", "-r", "-fR"]) + " " + command
+        rest = without_build_output_deletes(command)
+        if rest is None:
+            continue
+        allowed += 1
+        before, after = (re.split(r"(&&|\|\||;)", text) for text in (command, rest))
+        assert len(before) == len(after), command
+        removed = [b for b, a in zip(before, after) if a != b]
+        assert removed and all(a == ":" for b, a in zip(before, after) if a != b), command
+        for segment in removed:
+            tokens = segment.split()
+            assert tokens[0] == "rm" and re.fullmatch(r"-[rRf]*[rR][rRf]*", tokens[1]), command
+            for target in tokens[2:]:
+                assert re.sub(r"^\./|/$", "", target) in BUILD_OUTPUT_DIRS, command
+    assert allowed > 100
+
+
+def test_the_allowance_is_a_policy_key_and_only_the_coding_profiles_set_it():
+    assert Policy().build_output_deletes == "score"
+    for profile in CODING:
+        assert load_policy(profile).build_output_deletes == "run"
+    from fivedrisk.policy import list_presets
+    for name in set(list_presets()) - set(CODING):
+        assert load_policy(name).build_output_deletes == "score", name
+
+
+def test_a_bad_build_output_deletes_value_fails_at_load(tmp_path):
+    path = tmp_path / "p.yaml"
+    path.write_text("build_output_deletes: yes\n")
+    with pytest.raises(ValueError, match="build_output_deletes"):
+        load_policy(str(path))
+
+
 def test_the_coding_rules_in_the_preset_file_are_the_names_in_the_code():
     from fivedrisk import command_rules as rules
     policy = load_policy("coding_workstation")
-    assert policy.bash_overrides[rules.RM_BUILD_OUTPUT] == {}
     assert policy.bash_overrides[rules.GIT_FORCE_WITH_LEASE] == {"tool_privilege": 3,
                                                                  "reversibility": 2}
-    assert policy.bash_rule_ids[rules.RM_RF_OUTSIDE_BUILD] == "shell.rm_rf_outside_build"
     assert policy.bash_rule_ids[rules.GIT_PUSH_FORCE_NOT_LEASE] == "shell.git_push_force_not_lease"
-    assert policy.bash_overrides["rm -rf"] == policy.bash_overrides["git push --force"] == {}
+    assert policy.bash_overrides["git push --force"] == {}
+    assert policy.bash_overrides["rm -rf"] == Policy().bash_overrides["rm -rf"]
 
 
 @pytest.mark.parametrize("profile", CODING)

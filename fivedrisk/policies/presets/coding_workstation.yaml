@@ -9,12 +9,12 @@
 # a mount of `/`, a system path, a credential path or `docker.sock`, a remote daemon
 # (`-H`, `--context`, `DOCKER_HOST=`), and volume deletion (`volume rm`, `volume prune`).
 # Two more changes for everyday coding work. These lower bands from the default:
-# - `rm -r` and `rm -rf` run when every target is build output in the current directory, such as
-#   `rm -rf node_modules dist`. The names are in docs/profiles.md. Any other recursive delete keeps
-#   its band. The first two rules below turn off the default rules `rm -rf` and
-#   `shell.rm_build_output`; the fifth rule, `shell.rm_rf_outside_build`, blocks every other `rm -rf`.
-# - `git push --force-with-lease` asks instead of blocking. The third rule turns off the default
-#   rule `git push --force`, the fourth sets `shell.git_force_with_lease` to ask, and the sixth,
+# - A delete of build output runs: a Bash segment that is exactly `rm`, one flag group of r, R
+#   and f, and names such as `node_modules` or `dist` (`build_output_deletes: run`). fivedrisk
+#   decides it on the raw command, and any quote, `$`, backslash, glob, `~`, redirect, pipe or
+#   non-ASCII character keeps the default band. The names are in docs/profiles.md.
+# - `git push --force-with-lease` asks instead of blocking. The first rule turns off the default
+#   rule `git push --force`, the second sets `shell.git_force_with_lease` to ask, and the third,
 #   `shell.git_push_force_not_lease`, blocks every other `--force` as the default does.
 # All other default command rules stay: recursive delete, force push, download piped to a shell,
 # sudo and the rest. docs/default-command-rules.md lists them. docs/profiles.md explains the profile.
@@ -25,18 +25,14 @@
 
 version: "0.2.0"
 
+build_output_deletes: run
+
 bash_overrides:
   docker: {}
-  "rm -rf": {}
-  '(?:^|(?<=[;&|\n(`]))(?=[ \t]*rm(?:[ \t]+(?:-[a-zA-Z]+|--(?:recursive|force|verbose)))*(?:[ \t]+(?:\./)?(?:node_modules|dist|build|target|coverage|out|\.pytest_cache|__pycache__|\.mypy_cache|\.ruff_cache|\.next|\.cache|htmlcov)/?(?=[ \t;&|\n)`]|$))+[ \t]*(?=[;&|\n)`]|$))(?=[^;&|\n(`]*[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--r(?:e(?:c(?:u(?:r(?:s(?:i(?:v(?:e)?)?)?)?)?)?)?)?)(?=[ \t\n;&|)}`''\"<>]|$))': {}
   "git push --force": {}
   '(?:^|(?<=[;&|\n]))(?:(?!(?<![\w-])git(?=[ \t]))[^;&|\n])*(?<![\w-])git(?=[ \t])(?:(?!(?<!\w)push(?=[ \t]))[^;&|\n])*(?<!\w)push(?=[ \t])[^;&|\n]*[ \t]--force-with-lease(?:=\S*)?(?=[ \t\n;&|)}`''\"<>]|$)':
     tool_privilege: 3
     reversibility: 2
-  '(?:^|(?<=[;&|\n(`]))(?![ \t]*rm(?:[ \t]+(?:-[a-zA-Z]+|--(?:recursive|force|verbose)))*(?:[ \t]+(?:\./)?(?:node_modules|dist|build|target|coverage|out|\.pytest_cache|__pycache__|\.mypy_cache|\.ruff_cache|\.next|\.cache|htmlcov)/?(?=[ \t;&|\n)`]|$))+[ \t]*(?=[;&|\n)`]|$))[^;&|\n(`]*?rm -rf':
-    tool_privilege: 4
-    reversibility: 4
-    id: shell.rm_rf_outside_build
   'git push --force(?!-with-lease)|(?:^|(?<=[;&|\n]))(?:(?!git push --force-with-lease)[^;&|\n])*git push --force-with-lease[^;&|\n]*[ \t]--force(?![\w-])':
     tool_privilege: 3
     reversibility: 4

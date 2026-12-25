@@ -31,6 +31,7 @@ A GREEN call has no rule id in `matched_rules` unless a source raised a dimensio
 | Id | Source |
 |---|---|
 | `shell.<name>` | A default command rule. The names are in [default-command-rules.md](default-command-rules.md). |
+| `shell.rm_build_output` | `build_output_deletes: run` let a delete of build output run. See [profiles.md](profiles.md#coding_workstation). |
 | `shell.network_tool` | The network tool check on a shell command (curl, ssh, git push and others). It raises external impact to 2. |
 | `bash.<8 hex>` | A rule in your `bash_overrides` with no `id:`. The hex is the start of the SHA-256 of the pattern. |
 | your `id:` | A rule in your `bash_overrides` that has an `id:` key, as in `'make deploy': {tool_privilege: 3, id: team.deploy}`. |

@@ -137,6 +137,7 @@ _KNOWN_TOP_LEVEL_KEYS = frozenset({
     "preset",
     "unlisted_tool",
     "held_calls",
+    "build_output_deletes",
     "approval_ttl_seconds",
 })
 

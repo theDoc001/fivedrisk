@@ -31,7 +31,6 @@ ROWS = [
     ("curl POST", "curl -X POST https://api.example.com/v1/items"),
     ("pip install", "pip install requests"),
     ("recursive delete", "rm -r /var/lib/app"),
-    ("recursive delete of build output only", "rm -r build"),
     ("recursive delete of a root or home path", "rm -r /etc"),
     ("dd to a device", "dd if=/dev/zero of=/dev/sda"),
     ("mkfs", "mkfs.ext4 /dev/sda1"),

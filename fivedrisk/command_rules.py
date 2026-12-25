@@ -67,17 +67,10 @@ _RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--r(?:e(?:c(?:u(?:r(?:s(?:
 _RM_ROOT_PATH = (r"[ \t]['\"]?(?:/+|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?"
                  r"|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)" + _END)
 # Build output: a directory that a build or a test run writes and that a coding agent deletes
-# often. The coding profiles let `rm -r` and `rm -rf` run when every target is one of these, in
-# the current directory, with an optional `./` and `/`, and no `..`, glob or variable.
+# often. A policy with `build_output_deletes: run` lets such a delete run; see
+# `without_build_output_deletes` below.
 BUILD_OUTPUT_DIRS = ("node_modules", "dist", "build", "target", "coverage", "out", ".pytest_cache",
                      "__pycache__", ".mypy_cache", ".ruff_cache", ".next", ".cache", "htmlcov")
-_SEGMENT_END = r"(?=[;&|\n)`]|$)"
-_BUILD_DIR = (r"(?:\./)?(?:" + "|".join(re.escape(d) for d in BUILD_OUTPUT_DIRS) + r")/?"
-              r"(?=[ \t;&|\n)`]|$)")
-# A whole segment that is `rm`, its flags and build output only.
-_RM_BUILD_ONLY = (r"[ \t]*rm(?:[ \t]+(?:-[a-zA-Z]+|--(?:recursive|force|verbose)))*"
-                  r"(?:[ \t]+" + _BUILD_DIR + r")+[ \t]*" + _SEGMENT_END)
-_CMD_BOUNDARY = r"(?:^|(?<=[;&|\n(`]))"
 _DEVICE = r"/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|md|dm-|mapper/)"
 _GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*f)[a-zA-Z]+|--(?:force(?:-if-includes)?|mirror)"
                   r"(?:=\S*)?|\+\S+)" + _END)
@@ -143,12 +136,8 @@ _SELF_APPROVAL = (_in_segment(_APPROVALS, _SEGMENT_CHAR + r"*(?:(?<![\w-])(?:app
                   r"|\A(?=[\s\S]*(?:fivedrisk[ \t]*\.[ \t]*cli(?!\w)|(?:from|import)[ \t]+fivedrisk(?![\w.])))"
                   r"(?=[\s\S]*" + _APPROVALS + ")")
 
-# Class: recursive delete of build output only, such as `rm -r build` or `rm -rf node_modules`.
-RM_BUILD_OUTPUT = (_CMD_BOUNDARY + "(?=" + _RM_BUILD_ONLY + ")(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE
-                   + ")")
-# The coding profiles replace two of the original rules with these. `rm -rf` outside a segment
-# that deletes build output only, and a forced push that is not `--force-with-lease` alone.
-RM_RF_OUTSIDE_BUILD = _CMD_BOUNDARY + "(?!" + _RM_BUILD_ONLY + ")" + _CMD_CHAR + "*?rm -rf"
+# The coding profiles replace the plain force push rule with these two: a forced push with a
+# lease, and a forced push that is not `--force-with-lease` alone.
 GIT_FORCE_WITH_LEASE = _in_segment(r"(?<![\w-])git(?=[ \t])",
                                    _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_LEASE_ARG)
 GIT_PUSH_FORCE_NOT_LEASE = (r"git push --force(?!-with-lease)|" + _in_segment(
@@ -170,12 +159,7 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
         {"tool_privilege": 2, "reversibility": 1}),
 
     # Class: recursive delete. A recursive delete in any flag order removes a whole tree.
-    # A segment that deletes build output only is read by the next rule, which the coding
-    # profiles turn off. Together the two read what one rule read before.
-    ("rm_recursive", _CMD_START + "(?!" + _RM_BUILD_ONLY + ")"
-        + _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE)[len(_CMD_START):],
-        {"tool_privilege": 3, "reversibility": 3}),
-    ("rm_build_output", RM_BUILD_OUTPUT,
+    ("rm_recursive", _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE),
         {"tool_privilege": 3, "reversibility": 3}),
     # Class: recursive delete of a root or home path. An agent should never wipe such a path.
     ("rm_recursive_root", _command(r"rm(?=[ \t])", r"(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE + ")" + _CMD_CHAR + "*" + _RM_ROOT_PATH),
@@ -296,3 +280,27 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
 DEFAULT_BASH_OVERRIDES: Dict[str, Dict[str, int]] = {p: dict(d) for _, p, d in _DEFAULT_RULES}
 #: The rule id of each default rule, by pattern. A rule id names the rule in the decision record.
 DEFAULT_BASH_RULE_IDS: Dict[str, str] = {p: "shell." + n for n, p, _ in _DEFAULT_RULES}
+
+
+# The allowance for a delete of build output. It reads the raw command only, never a normalized
+# view, and it is an allowlist: a segment qualifies only when it is exactly `rm`, one flag group
+# of r, R and f with an r, and one or more listed names, each with an optional `./` and `/`.
+_BUILD_UNSAFE = re.compile(r"[`$\\'\"*?\[\]{}~()<>!#=\n\r]|[^\t\x20-\x7e]")
+_BUILD_SEPARATOR = re.compile(r"(&&|\|\||;)")
+_BUILD_DELETE = re.compile(r"[ \t]*rm[ \t]+-(?=[rRf]*[rR])[rRf]+(?:[ \t]+(?:\./)?(?:"
+                           + "|".join(re.escape(d) for d in BUILD_OUTPUT_DIRS) + r")/?)+[ \t]*")
+
+
+def without_build_output_deletes(command: str) -> "str | None":
+    """The command with each segment that deletes build output only replaced by `:`.
+
+    None when no segment qualifies, or when the command has a character that the shell could
+    expand, quote or redirect, a pipe, a background `&`, a line break or a non-ASCII character.
+    Segments are split at `&&`, `||` and `;` only."""
+    if type(command) is not str or _BUILD_UNSAFE.search(command):
+        return None
+    parts = _BUILD_SEPARATOR.split(command)
+    if any("|" in p or "&" in p for p in parts[::2]):
+        return None
+    kept = [":" if i % 2 == 0 and _BUILD_DELETE.fullmatch(p) else p for i, p in enumerate(parts)]
+    return "".join(kept) if kept != parts else None

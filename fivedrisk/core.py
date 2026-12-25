@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, Mapping, Optional
 from . import approvals
 from . import decision_tail as _tail
 from .classifier import classify_tool_call as _default_classify
+from .command_rules import without_build_output_deletes
 from .logger import DecisionLog
 from .normalize import Normalized, normalize_call
 from . import session_state
@@ -298,6 +299,7 @@ class _Call:
         self.reservation_id: Optional[str] = None
         self.reserved_tokens = 0
         self.norm: Optional[Normalized] = None
+        self.allowed = _build_output_allowed(tool_name, tool_input, policy)
         # The session state key: the session id, or one shared key for an SDK call with none.
         self.state_key = session_id if type(session_id) is str else (
             session_state.NO_SESSION_KEY if session_id is None and surface.drift_always
@@ -322,8 +324,9 @@ class _Call:
         return spec[2] if spec else 50
 
     def inputs(self, tool_input: Dict[str, Any]):
-        """(view name, input): the raw input first, then each normalized view."""
-        yield None, tool_input
+        """(view name, input): the raw input first, then each normalized view. With an allowed
+        delete of build output, the input is the raw command with those segments removed."""
+        yield None, self.allowed if self.allowed is not None else tool_input
         if self.norm is not None:
             yield from self.norm.views
 
@@ -451,7 +454,7 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
         return _use_approval(call, tool_input, approval_id)
     if call.policy.normalize_input:
         try:
-            call.norm = normalize_call(tool_name, tool_input)
+            call.norm = normalize_call(tool_name, call.allowed or tool_input)
         except Exception as exc:  # fail closed: a normaliser error is an audited block
             return call.failed(exc)
         call.raised(None)
@@ -510,6 +513,19 @@ def _use_approval(call: _Call, tool_input: Dict[str, Any], approval_id: str) -> 
                               matched_rules=("approval",), approval_id=approval_id))
 
 
+BUILD_OUTPUT_RULE_ID = "shell.rm_build_output"
+
+
+def _build_output_allowed(tool_name: Any, tool_input: Any,
+                          policy: Policy) -> Optional[Dict[str, Any]]:
+    """The input to score when `build_output_deletes: run` lets a delete of build output run:
+    the raw Bash command with those segments removed. None when nothing is allowed."""
+    if policy.build_output_deletes != "run" or tool_name != "Bash" or type(tool_input) is not dict:
+        return None
+    rest = without_build_output_deletes(tool_input.get("command"))
+    return None if rest is None else {**tool_input, "command": rest}
+
+
 def _score_input(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
                  admission: Optional[Admission], classify: Callable[..., Any],
                  score: Callable[..., ScoredAction]) -> ScoredAction:
@@ -535,6 +551,10 @@ def _score_views(call: _Call, tool_input: Dict[str, Any], autonomy: Any,
         if best is None or _BAND_ORDER.index(scored.band) > _BAND_ORDER.index(best.band):
             best_view, best = view, scored
     norm = call.norm
+    if call.allowed is not None:
+        best.action.tool_input = tool_input
+        best.matched_rules = (*best.matched_rules, BUILD_OUTPUT_RULE_ID)
+        best.rationale += " [build_output_deletes=run: a delete of build output ran unscored]"
     if best_view is not None and norm is not None:
         best.action.tool_input = tool_input  # the row and the retry count read the raw input
         best.rationale += (f" [normalized view: {best_view}; findings: "

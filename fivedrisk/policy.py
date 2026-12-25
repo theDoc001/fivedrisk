@@ -269,6 +269,9 @@ class Policy:
     unlisted_tool: str = "score"
     # hold: an ORANGE call waits for approval. run: it runs and the row keeps its band.
     held_calls: str = "hold"
+    # score: a recursive delete of build output scores as any recursive delete. run: a Bash
+    # segment that is exactly `rm -rf` and listed build output names runs (command_rules).
+    build_output_deletes: str = "score"
     # How long an approval of a held call stays valid, in seconds.
     approval_ttl_seconds: int = 900
 
@@ -476,9 +479,11 @@ def _parse_normalize_input(value: Any) -> bool:
 INPUT_FINDINGS_VALUES = INPUT_FINDINGS_MODES + ("level",)
 UNLISTED_TOOL_MODES = ("score", "hold")
 HELD_CALLS_MODES = ("hold", "run")
+BUILD_OUTPUT_DELETES_MODES = ("score", "run")
 # New Policy keys that leave `content_hash` unchanged while they hold their default.
 _KEY_DEFAULTS: Dict[str, Any] = {"bash_rule_ids": {}, "unlisted_tool": "score",
-                                 "held_calls": "hold", "approval_ttl_seconds": 900}
+                                 "held_calls": "hold", "approval_ttl_seconds": 900,
+                                 "build_output_deletes": "score"}
 
 
 def _policy_key_at_default(obj: Any, name: str) -> bool:
@@ -659,6 +664,9 @@ def _policy_from_raw(raw: Dict[str, Any], preset_name: Optional[str]) -> Policy:
         unlisted_tool=_parse_choice("unlisted_tool", raw.get("unlisted_tool", "score"),
                                     UNLISTED_TOOL_MODES),
         held_calls=_parse_choice("held_calls", raw.get("held_calls", "hold"), HELD_CALLS_MODES),
+        build_output_deletes=_parse_choice("build_output_deletes",
+                                           raw.get("build_output_deletes", "score"),
+                                           BUILD_OUTPUT_DELETES_MODES),
         approval_ttl_seconds=_parse_ttl(raw.get("approval_ttl_seconds", 900)),
         # Cost-management attributes (OSS-COST-MVP-001)
         max_session_budget_tokens=raw.get("max_session_budget_tokens"),

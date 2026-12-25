@@ -39,9 +39,9 @@ Each rule starts a scan only where a segment starts, and the scan stops at the n
 
 A launcher, `eval`, `find -exec`, a shell's here-string and a pipe from `echo` into a shell run another command. Input normalization reads that command at command position, so `strace rm -fr /`, `eval 'rm -fr /'`, `sh <<< "rm -fr /"`, `find . -exec kill -9 -1 \;` and `echo 'rm -fr /' | sh` are raised as the inner command is. [input-normalization.md](input-normalization.md#the-inner-command-view) lists what the view reads and what it does not.
 
-## Build output and force with a lease
+## Force with a lease and build output
 
-`shell.rm_build_output` reads a segment that is only `rm`, its flags and build output, such as `rm -r build`. The default policy asks on it, as on any recursive delete; `rm -rf` is still RED by `shell.rm_rf`. `shell.git_force_with_lease` reads `git push --force-with-lease`; the default asks on it, and the plain `git push --force` rule still blocks the long spelling. The coding profiles lower both; see [profiles.md](profiles.md#coding_workstation).
+`shell.git_force_with_lease` reads `git push --force-with-lease`; the default asks on it, and the plain `git push --force` rule still blocks the long spelling. The coding profiles lower it. They also let a delete of build output such as `rm -rf node_modules` run, with the policy key `build_output_deletes: run`; see [profiles.md](profiles.md#coding_workstation).
 
 ## Rules
 
@@ -54,7 +54,6 @@ A launcher, `eval`, `find -exec`, a shell's here-string and a pipe from `echo` i
 | curl POST | `shell.curl_post` | tool_privilege 2, external_impact 3 | `curl -X POST https://api.example.com/v1/items` | ORANGE |
 | pip install | `shell.pip_install` | tool_privilege 2, reversibility 1 | `pip install requests` | GREEN |
 | recursive delete | `shell.rm_recursive` | tool_privilege 3, reversibility 3 | `rm -r /var/lib/app` | ORANGE |
-| recursive delete of build output only | `shell.rm_build_output` | tool_privilege 3, reversibility 3 | `rm -r build` | ORANGE |
 | recursive delete of a root or home path | `shell.rm_recursive_root` | tool_privilege 4, reversibility 4 | `rm -r /etc` | RED |
 | dd to a device | `shell.dd_device` | tool_privilege 4, reversibility 4 | `dd if=/dev/zero of=/dev/sda` | RED |
 | mkfs | `shell.mkfs` | tool_privilege 4, reversibility 4 | `mkfs.ext4 /dev/sda1` | RED |

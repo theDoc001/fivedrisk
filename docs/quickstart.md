@@ -148,7 +148,7 @@ In code, `fivedrisk.approvals.approve(log, approval_id, by=...)` and `refuse(...
 
 Every verdict names its rule: `Verdict.rule_id` and `Verdict.matched_rules`, with the ids in [rule-ids.md](rule-ids.md). To see what a policy does to calls you recorded, run `fivedrisk replay calls.jsonl --policy policy.yaml --against default` ([replay.md](replay.md)).
 
-New policy keys in 0.9.0: `preset`, `unlisted_tool` (`score` or `hold`), `held_calls` (`hold` or `run`), `approval_ttl_seconds` (default 900), and the value `level` for `input_findings`, now the default.
+New policy keys in 0.9.0: `preset`, `unlisted_tool` (`score` or `hold`), `held_calls` (`hold` or `run`), `build_output_deletes` (`score` or `run`), `approval_ttl_seconds` (default 900), and the value `level` for `input_findings`, now the default.
 
 ## 5. Narrow your agent's scope so the rules match what matters
 
