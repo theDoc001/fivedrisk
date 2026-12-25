@@ -6,7 +6,8 @@ fivedrisk is an ingredient you drop into your agent stack, not a platform you mi
 APIs and tested with local fakes. Pin the framework version and prove a harmless RED
 call cannot execute before relying on one. Every adapter is a thin shim over the shared
 `fivedrisk.to_verdict` path; RED and ORANGE stop, and invalid input or engine errors fail
-closed. Copy-paste wiring: [`references/adapters.md`](../fivedrisk-plugin/skills/fivedrisk-setup/references/adapters.md).
+closed. A held ORANGE call names an approval id. After a person approves it, the same call runs
+once when the host sends the id back; see [Approving a held call](approvals.md). Copy-paste wiring: [`references/adapters.md`](../fivedrisk-plugin/skills/fivedrisk-setup/references/adapters.md).
 
 | Framework | How you wire it | Entry point |
 |---|---|---|
@@ -50,6 +51,7 @@ runtime or intercept an agent's tool calls by itself.
 ```
 
 The gateway classifies, scans input, scores, optionally applies session drift, and logs.
+A held ORANGE call returns an `approval_id`; see [Approving a held call](approvals.md).
 It fails closed when a policy enables identity, retry, or token-budget admission because
 protocol 1 cannot enforce those controls. Destination allow/deny configured through
 Python `configure()` is also outside this surface. See the complete

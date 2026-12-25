@@ -8,9 +8,11 @@ never imports them; the framework symbols are looked up lazily only when a block
 actually raised, so `import fivedrisk` stays dependency-free.
 
 The gate is fail-closed. BLOCK and ORANGE (APPROVE) both stop the tool. These hooks
-have no per-call approval exchange; the deprecated ``has_approval_channel`` keyword
-is accepted but ignored. Human review and any authorized continuation belong to the
-host application. Invalid input or scorer errors resolve to BLOCK in ``to_verdict``.
+have no approval exchange of their own; the deprecated ``has_approval_channel`` keyword
+is accepted but ignored. A held call names its approval id in the block message. After a
+person approves it, the host supplies the id on the next call of the same tool and input
+through ``approval_id_resolver`` (it receives the framework's own context object); the call
+then runs once. Invalid input or scorer errors resolve to BLOCK in ``to_verdict``.
 
 VALIDATION STATUS (read before production): these shims are built against the
 *documented* framework APIs current as of 2026-07 and their translation logic is unit
@@ -25,7 +27,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
-from .adapters import Verdict, sentinel_blocks, to_verdict
+from .adapters import APPROVE, Verdict, emit_row_event, sentinel_blocks, to_verdict
 from .core import CallContext
 from .logger import DecisionLog
 from .policy import Policy
@@ -53,6 +55,7 @@ def _gate_decision(
     session_context: Any = None,
     require_session_id: bool = False,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
 ) -> _GateDecision:
     """Score one tool call and decide whether the framework should stop it.
 
@@ -78,6 +81,7 @@ def _gate_decision(
             config_hash=effective_policy.content_hash(),
             policy_preset=effective_policy.preset_name,
         )
+        emit_row_event(effective_log, row_id, effective_policy)
         verdict = Verdict(
             band="RED", sentinel="block", blocked=True, reason=reason,
             decision_id=f"dec-{row_id}", audit_log_id=row_id,
@@ -115,13 +119,27 @@ def _gate_decision(
             return session_failure("context resolver must return a CallContext or null",
                                    "ContextResolutionError", "context")
 
+    approval_id = None
+    if approval_id_resolver is not None:
+        try:
+            approval_id = approval_id_resolver(session_context)
+        except Exception:
+            return session_failure("approval id resolver failed", "ApprovalResolutionError",
+                                   "approval")
+        if approval_id is not None and (type(approval_id) is not str or not approval_id):
+            return session_failure("approval id resolver must return a non-empty string or null",
+                                   "ApprovalResolutionError", "approval")
+
     verdict = to_verdict(
         tool_name, tool_input, effective_policy,
         session_id=resolved_session_id, log=log, autonomy=autonomy, source=source,
-        context=context,
+        context=context, approval_id=approval_id,
     )
     block = sentinel_blocks(verdict.sentinel, has_approval_channel=has_approval_channel)
-    return _GateDecision(block=block, reason=verdict.reason if block else "", verdict=verdict)
+    reason = verdict.reason if block else ""
+    if block and verdict.sentinel == APPROVE and verdict.approval_id:
+        reason += f" [approval id: {verdict.approval_id}]"
+    return _GateDecision(block=block, reason=reason, verdict=verdict)
 
 
 def _info(verdict: Verdict) -> Dict[str, Any]:
@@ -130,6 +148,7 @@ def _info(verdict: Verdict) -> Dict[str, Any]:
         "fivedrisk_band": verdict.band,
         "fivedrisk_sentinel": verdict.sentinel,
         "fivedrisk_decision_id": verdict.decision_id,
+        "fivedrisk_approval_id": verdict.approval_id,
     }
 
 
@@ -154,6 +173,7 @@ def make_crewai_pre_tool_hook(
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -179,7 +199,7 @@ def make_crewai_pre_tool_hook(
             getattr(ctx, "tool_name", None), getattr(ctx, "tool_input", {}),
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, ctx, require_session_id,
-            context_resolver=context_resolver,
+            context_resolver=context_resolver, approval_id_resolver=approval_id_resolver,
         )
         if decision.block:
             hook_aborted = _hook_aborted or _import_crewai_hook_aborted()
@@ -201,6 +221,7 @@ def make_adk_before_tool_callback(
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -217,13 +238,14 @@ def make_adk_before_tool_callback(
             getattr(tool, "name", None), args,
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, tool_context, require_session_id,
-            context_resolver=context_resolver,
+            context_resolver=context_resolver, approval_id_resolver=approval_id_resolver,
         )
         if decision.block:
             return {
                 "status": "blocked",
                 "reason": f"blocked by 5D: {decision.reason}",
                 "fivedrisk_band": decision.verdict.band,
+                "fivedrisk_approval_id": decision.verdict.approval_id,
             }
         return None
 
@@ -253,6 +275,7 @@ def make_openai_tool_input_guardrail(
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -296,7 +319,7 @@ def make_openai_tool_input_guardrail(
         decision = _gate_decision(
             tool_name, tool_input, policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, data, require_session_id,
-            context_resolver=context_resolver,
+            context_resolver=context_resolver, approval_id_resolver=approval_id_resolver,
         )
         info = _info(decision.verdict)
         if decision.block:
@@ -321,6 +344,7 @@ def make_pydantic_process_tool_call(
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -343,7 +367,7 @@ def make_pydantic_process_tool_call(
         decision = _gate_decision(
             name, tool_args, policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, ctx, require_session_id,
-            context_resolver=context_resolver,
+            context_resolver=context_resolver, approval_id_resolver=approval_id_resolver,
         )
         if decision.block:
             return f"blocked by 5D: {decision.reason}"
@@ -366,6 +390,7 @@ def make_ms_agent_framework_middleware(
     session_id: Optional[str] = None,
     session_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     context_resolver: Optional[Callable[[Any], Optional[CallContext]]] = None,
+    approval_id_resolver: Optional[Callable[[Any], Optional[str]]] = None,
     require_session_id: bool = False,
     log: Optional[DecisionLog] = None,
     has_approval_channel: bool = False,
@@ -392,7 +417,7 @@ def make_ms_agent_framework_middleware(
             getattr(function, "name", None), getattr(context, "arguments", {}),
             policy, session_id, has_approval_channel, autonomy, source,
             log, session_id_resolver, context, require_session_id,
-            context_resolver=context_resolver,
+            context_resolver=context_resolver, approval_id_resolver=approval_id_resolver,
         )
         if decision.block:
             context.result = f"blocked by 5D: {decision.reason}"

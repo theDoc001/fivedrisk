@@ -20,6 +20,10 @@ Usage in graph.py:
          "red": "deny_response"},
     )
 
+A held call (ORANGE) gets an approval id in ``fivedrisk_approval_id``. After a person
+approves it, run the node again on the same state plus ``approval_id``: the call runs once,
+and ``route_by_band`` returns ``"approved"`` for it. See `examples/langgraph_review.py`.
+
 See `dev/examples/langgraph_multi_step.py` for a runnable walkthrough.
 """
 
@@ -27,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from .adapters import to_verdict
+from .adapters import emit_row_event, to_verdict
 from . import hooks as runtime_hooks
 from .logger import DecisionLog
 from .policy import Policy, load_policy
@@ -46,12 +50,15 @@ def fivedrisk_gate_node(
         - tool_input: dict
         - autonomy_context: int (optional, default 0)
         - source: str (optional, default "langgraph")
+        - approval_id: str (optional, the id of an approved held call)
 
     Returns updated state with:
         - fivedrisk_band: "GREEN" | "YELLOW" | "ORANGE" | "RED" (str(Band))
         - fivedrisk_score: dict (full scored action)
         - fivedrisk_rationale: str
         - fivedrisk_log_id: int
+        - fivedrisk_approval_id: str or None (the held call's id, or the one used)
+        - fivedrisk_approved: True only when the call ran on an approval
     """
     if policy is None:
         policy = load_policy()
@@ -79,6 +86,7 @@ def fivedrisk_gate_node(
             config_hash=policy.content_hash(),
             policy_preset=policy.preset_name,
         )
+        emit_row_event(log, row_id, policy)
         return {
             **state,
             "fivedrisk_band": str(Band.RED),
@@ -86,6 +94,8 @@ def fivedrisk_gate_node(
             "fivedrisk_score": None,
             "fivedrisk_log_id": row_id,
             "fivedrisk_composite": None,
+            "fivedrisk_approval_id": None,
+            "fivedrisk_approved": False,
         }
 
     destination_check = (
@@ -102,6 +112,7 @@ def fivedrisk_gate_node(
             config_hash=policy.content_hash(),
             policy_preset=policy.preset_name,
         )
+        emit_row_event(log, row_id, policy)
         return {
             **state,
             "fivedrisk_band": str(Band.RED),
@@ -109,6 +120,8 @@ def fivedrisk_gate_node(
             "fivedrisk_score": None,
             "fivedrisk_log_id": row_id,
             "fivedrisk_composite": None,
+            "fivedrisk_approval_id": None,
+            "fivedrisk_approved": False,
         }
 
     verdict = to_verdict(
@@ -119,6 +132,7 @@ def fivedrisk_gate_node(
         log=log,
         autonomy=autonomy_context,
         source=source,
+        approval_id=state.get("approval_id"),
     )
     rationale = verdict.reason
     if destination_check and destination_check.decision == "warn":
@@ -135,16 +149,21 @@ def fivedrisk_gate_node(
         "fivedrisk_rationale": rationale,
         "fivedrisk_log_id": verdict.audit_log_id,
         "fivedrisk_composite": verdict.composite_score,
+        "fivedrisk_approval_id": verdict.approval_id,
+        "fivedrisk_approved": bool(verdict.allowed and verdict.approval_id),
     }
 
 
 def route_by_band(state: Dict[str, Any]) -> str:
     """Conditional edge router: returns the lowercased band name.
 
-    One of 'green' | 'yellow' | 'orange' | 'red' — the exact edge keys shown in
+    One of 'green' | 'yellow' | 'orange' | 'red', or 'approved' for a held call that
+    ran on an approval (add that edge to a graph that uses approvals). The edge keys are those in
     the module usage example. M14: previously the docstring promised 'go'/'ask'/
     'stop' and the missing-band default was "ASK", whose lowercase 'ask' is not an
     edge key and raised at runtime. The default is now fail-closed to RED.
     """
     band = state.get("fivedrisk_band", str(Band.RED))
+    if state.get("fivedrisk_approved") is True and band == str(Band.ORANGE):
+        return "approved"
     return band.lower()

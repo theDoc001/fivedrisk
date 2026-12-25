@@ -27,16 +27,21 @@ Each later input line is one JSON object. Supply a unique `id` for correlation:
 `tool_name` must be a non-empty string. `params` must be a JSON object. `session_id` and
 the optional trace fields (`agent_id`, `run_id`, `trace_id`, `span_id`,
 `parent_span_id`) must be strings. `autonomy` must be an integer from 0 through 4.
+The optional `approval_id` must be a non-empty string; see below.
 
 A scored response echoes `id` and includes `band`, `scores`, `composite_score`,
-`rationale`, `audit_log_id`, and `policy_version`. A pre-score input block uses band
+`rationale`, `audit_log_id`, and `policy_version`. A held `ORANGE` call also has
+`approval_id`, or `approval_error` when the store made no record. A pre-score input block uses band
 `RED`, `blocked: true`, and `block_reason`. An invalid request returns `error` and
 `error_type`; it is a block, never permission to execute. In particular,
 `UnsupportedPolicyControls` means the selected policy requests admission controls that
 protocol 1 cannot enforce.
 
-The caller may execute only exact `GREEN` or `YELLOW`. Exact `ORANGE` means hold for a
-real human approval flow; this protocol does not consume approval. Exact `RED`, an
+The caller may execute only exact `GREEN` or `YELLOW`, or a response with `"approved": true`.
+Exact `ORANGE` means hold. After a person approves the `approval_id`, send the same request
+again with `approval_id` set. The response then has band `ORANGE`, the same `approval_id` and
+`"approved": true`, once; a second use, other params or a refused id return `RED` with
+`blocked: true`. See [Approving a held call](approvals.md). Exact `RED`, an
 unknown/missing band, an error frame, malformed JSON, a duplicate or mismatched `id`,
 timeout, EOF, broken pipe, process exit, or handshake failure must block. Never infer a
 decision from line order when `id` is present.

@@ -4,7 +4,10 @@ One class, ``FiveDRiskGuardrail``, subclasses LiteLLM's ``CustomGuardrail`` and
 implements ``apply_guardrail``. Every tool call goes through the one public verdict
 path, :func:`fivedrisk.adapters.to_verdict`. GREEN passes. YELLOW passes unless
 ``allow_yellow=False``. ORANGE and RED are refused: the error the client receives
-names the band and the reason. There is no approval flow; review belongs to your stack.
+names the band and the reason. A held ORANGE call also names its approval id. After a
+person approves it (``fivedrisk approvals approve``), send the same call again with the id
+in ``request_data["fivedrisk_approval_ids"]`` (a map from the tool call id to the approval id)
+or, for an MCP gateway call, ``request_data["fivedrisk_approval_id"]``. The id works once.
 
 Two inputs are scored:
   * ``input_type="response"`` with ``inputs["tool_calls"]``: tool calls the model
@@ -24,7 +27,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
-from .adapters import to_verdict
+from .adapters import APPROVE, to_verdict
 from .logger import DecisionLog
 from .policy import Policy, load_policy
 
@@ -101,13 +104,17 @@ class FiveDRiskGuardrailMixin:
             blocked_content=True,
         )
 
-    def _check(self, name: Any, raw_args: Any, where: str) -> None:
+    def _check(self, name: Any, raw_args: Any, where: str, approval_id: Any = None) -> None:
         verdict = to_verdict(
             name, _parse_arguments(raw_args), self._policy,
             session_id=self._session_id, log=self._log, source=_SOURCE,
+            approval_id=approval_id,
         )
         if verdict.blocked or (verdict.band == "YELLOW" and not self._allow_yellow):
-            raise self._refuse(verdict.band, verdict.reason, verdict.decision_id, where)
+            reason = verdict.reason
+            if verdict.approval_id and verdict.sentinel == APPROVE:
+                reason += f" [approval id: {verdict.approval_id}]"
+            raise self._refuse(verdict.band, reason, verdict.decision_id, where)
 
     async def apply_guardrail(
         self,
@@ -119,13 +126,18 @@ class FiveDRiskGuardrailMixin:
         """Raise on the first tool call that is not allowed. Return ``inputs`` unchanged."""
         if input_type == "response":
             calls: List[Any] = list(inputs.get("tool_calls") or [])
+            ids = (request_data or {}).get("fivedrisk_approval_ids") or {}
             for call in calls:
                 name, args = _name_and_args(call)
-                self._check(name, args, "in the model response")
+                call_id = call.get("id") if isinstance(call, dict) else getattr(call, "id", None)
+                approval = ids.get(call_id) if isinstance(ids, dict) else None
+                self._check(name, args, "in the model response", approval)
         elif input_type == "request":
-            mcp_name = (request_data or {}).get("mcp_tool_name")
+            data = request_data or {}
+            mcp_name = data.get("mcp_tool_name")
             if mcp_name:
-                self._check(mcp_name, (request_data or {}).get("mcp_arguments"), "at the MCP gateway")
+                self._check(mcp_name, data.get("mcp_arguments"), "at the MCP gateway",
+                            data.get("fivedrisk_approval_id"))
         return inputs
 
 

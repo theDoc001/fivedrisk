@@ -38,14 +38,18 @@ def check_call(
     session_id: Optional[str] = None,
     policy: Optional[Policy] = None,
     log: Optional[DecisionLog] = None,
+    approval_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Score one proposed tool call and return the verdict fields as a plain dict.
 
     Never raises. Any error returns a blocking result (``blocked`` true, ``band`` RED).
+    A held ORANGE call returns ``approval_id``. After a person approves it, call again with
+    the same call and ``approval_id``: ``decision`` is ``execute`` once, then ``block``.
     """
     policy = policy or Policy()
     try:
-        v = to_verdict(tool_name, tool_input, policy, session_id=session_id, log=log, source=SOURCE)
+        v = to_verdict(tool_name, tool_input, policy, session_id=session_id, log=log, source=SOURCE,
+                       approval_id=approval_id)
         return {
             "band": v.band,
             "decision": v.sentinel,
@@ -59,6 +63,8 @@ def check_call(
             "composite_score": v.composite_score,
             "error": v.error,
             "error_type": v.error_type,
+            "approval_id": v.approval_id,
+            "approval_error": v.approval_error,
         }
     except Exception as exc:  # fail closed: an error is never an allow
         return {
@@ -67,6 +73,7 @@ def check_call(
             "policy_version": None, "policy_hash": None, "decision_id": None,
             "audit_log_id": None, "scores": None, "composite_score": None,
             "error": f"check failed: {type(exc).__name__}", "error_type": type(exc).__name__,
+            "approval_id": None, "approval_error": None,
         }
 
 
@@ -86,13 +93,15 @@ def build_server(policy: Optional[Policy] = None, log: Optional[DecisionLog] = N
 
     @server.tool(name=TOOL_NAME)
     def check_tool_call(
-        tool_name: str, tool_input: Dict[str, Any], session_id: Optional[str] = None
+        tool_name: str, tool_input: Dict[str, Any], session_id: Optional[str] = None,
+        approval_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Advisory only: score one proposed tool call with fivedrisk and return the verdict.
 
-        The caller may ignore the answer. Nothing is blocked by this tool.
+        The caller may ignore the answer. Nothing is blocked by this tool. A held call
+        returns an approval_id: pass it back, with the same call, once a person approves it.
         """
-        return check_call(tool_name, tool_input, session_id, policy, log)
+        return check_call(tool_name, tool_input, session_id, policy, log, approval_id)
 
     return server
 

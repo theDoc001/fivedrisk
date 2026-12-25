@@ -72,6 +72,8 @@ class Verdict:
     call_origin: Optional[str] = None            # "direct" | "nested" | None (unknown)
     rule_id: Optional[str] = None                # the rule that set the band (docs/rule-ids.md)
     matched_rules: tuple = ()                    # every rule that raised a dimension or the band
+    approval_id: Optional[str] = None            # the record of a held call, or the one this call used
+    approval_error: Optional[str] = None         # why a held call has no record
 
     @property
     def allowed(self) -> bool:
@@ -93,6 +95,7 @@ def to_verdict(
     call_origin: Optional[str] = None,
     context: Optional[CallContext] = None,
     drift_memory: str = "session",
+    approval_id: Optional[str] = None,
 ) -> Verdict:
     """Score one tool call and return a framework-agnostic :class:`Verdict`.
 
@@ -102,6 +105,11 @@ def to_verdict(
     drift (if ``session_id``) → audit-log. **Fails CLOSED (BLOCK)** on any invalid input or
     an error in any layer: an adapter must never EXECUTE on an error.
     ``drift_memory`` applies when the policy does not set that key.
+
+    An ORANGE call returns ``approval_id`` when the store made a record, else
+    ``approval_error`` says why not. After the record is approved, call again with the same
+    tool name, input, session id and policy plus ``approval_id=``: the verdict is EXECUTE
+    (band ORANGE, one row) or BLOCK. The id works once.
     """
     policy = policy or Policy()
     trace = dict(trace or {})
@@ -110,11 +118,17 @@ def to_verdict(
         replace(ADAPTER, name=source, drift_memory=drift_memory), session_id=session_id, autonomy=autonomy, trace=trace,
         semantic_patterns=flatten_semantic_review_patterns(policy.semantic_review_patterns),
         classify=classify_tool_call, score=score, call_id=call_id, call_origin=call_origin,
-        context=context,
+        context=context, approval_id=approval_id,
     )
     ids = {"decision_id": f"dec-{d.log_id}", "audit_log_id": d.log_id,
            "call_id": d.call_id, "call_origin": d.call_origin, "context_hash": d.context_hash,
-           "rule_id": d.rule_id, "matched_rules": tuple(d.matched_rules)}
+           "rule_id": d.rule_id, "matched_rules": tuple(d.matched_rules),
+           "approval_id": d.approval_id, "approval_error": d.approval_error}
+    if d.stage == "approval":
+        blocked = d.sentinel != EXECUTE
+        return Verdict(band=str(d.band), sentinel=d.sentinel, blocked=blocked, reason=d.finding,
+                       error=d.error, error_type=d.error_type, pre_score_block=blocked,
+                       block_reason=d.finding if blocked else None, trace=trace, **ids)
     if d.stage in ("scan", "destination", "session"):
         reason = f"5D input block: {d.finding}" if d.stage == "scan" else d.finding
         return Verdict(band="RED", sentinel=BLOCK, blocked=True, reason=reason,
@@ -143,3 +157,14 @@ def to_verdict(
         trace={k: action.metadata[k] for k in _TRACE_FIELDS if k in action.metadata},
         **ids,
     )
+
+
+def emit_row_event(log: DecisionLog, row_id: int, policy: Policy) -> None:
+    """Write the decision event of a block row that an adapter wrote outside the core.
+
+    The core emits for its own rows. Use this for a row written with ``log_egress_block``
+    so that every row has exactly one event. It never raises."""
+    from . import decision_tail, hooks
+
+    config = {"config_hash": policy.content_hash(), "policy_preset": policy.preset_name}
+    decision_tail.emit(hooks._event_channel, log, decision_tail.UnscoredRow(row_id), config)

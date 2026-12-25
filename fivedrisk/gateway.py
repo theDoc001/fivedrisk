@@ -36,7 +36,8 @@ Request shape (JSON object, one per line in stdio mode):
       "trace_id": "trace-abc",        (optional)
       "span_id": "span-1",            (optional)
       "parent_span_id": "span-0",     (optional)
-      "autonomy": 0                   (optional, 0-4)
+      "autonomy": 0,                  (optional, 0-4)
+      "approval_id": "..."            (optional, the id of an approved held call)
     }
 
 Decision shape (JSON object):
@@ -52,8 +53,13 @@ Decision shape (JSON object):
       "routing": {"model_floor": "M4", "selected_model": "M4", ...},
       "audit_log_id": 42,
       "trace_id": "trace-abc",
-      "span_id": "span-1"
+      "span_id": "span-1",
+      "approval_id": "..."            (ORANGE call with a record, or an approved call that may run)
     }
+
+A held call (band ORANGE) carries ``approval_id`` when the store made a record, else
+``approval_error``. A call that runs on approval returns band ORANGE, the same
+``approval_id`` and ``"approved": true``. Only that field means the call may run.
 
 Trace propagation uses the existing ``Action.metadata`` dict (no schema
 migration). The audit log already persists ``metadata`` as JSON; the
@@ -74,7 +80,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import __version__
-from .adapters import to_verdict
+from .adapters import emit_row_event, to_verdict
 from .core import CallContext, call_fields_error, context_error
 from .logger import DEFAULT_LOG_PATH, DecisionLog
 from .policy import Policy, load_policy
@@ -146,7 +152,7 @@ def score_action_dict(
     def invalid(reason: str, name: Any = "Unknown") -> Dict[str, Any]:
         effective_log = log or DecisionLog()
         logged_name = name if isinstance(name, str) and name.strip() else "Unknown"
-        effective_log.log_egress_block(
+        row_id = effective_log.log_egress_block(
             logged_name,
             reason,
             None,
@@ -154,6 +160,7 @@ def score_action_dict(
             config_hash=policy.content_hash(),
             policy_preset=policy.preset_name,
         )
+        emit_row_event(effective_log, row_id, policy)
         return {"error": reason, "error_type": "InvalidRequest"}
 
     if not isinstance(request, dict):
@@ -180,6 +187,9 @@ def score_action_dict(
             return invalid(f"{field} must be a string or null", tool_name)
     if "source" in request and type(request["source"]) is not str:
         return invalid("source must be a string", tool_name)
+    approval_id = request.get("approval_id")
+    if approval_id is not None and (type(approval_id) is not str or not approval_id.strip()):
+        return invalid("approval_id must be a non-empty string or null", tool_name)
     call_id, call_origin = request.get("call_id"), request.get("call_origin")
     call_problem = call_fields_error(call_id, call_origin)
     if call_problem:
@@ -205,6 +215,7 @@ def score_action_dict(
         call_id=call_id,
         call_origin=call_origin,
         context=context,
+        approval_id=approval_id,
     )
 
     if verdict.error is not None:
@@ -219,6 +230,8 @@ def score_action_dict(
             "rationale": f"5D gateway input block: {verdict.block_reason}",
             "audit_log_id": verdict.audit_log_id,
         }
+        if verdict.approval_id:
+            decision["approval_id"] = verdict.approval_id
         for field in _TRACE_FIELDS:
             val = request.get(field)
             if val is not None:
@@ -236,6 +249,12 @@ def score_action_dict(
         "audit_log_id": verdict.audit_log_id,
         "policy_version": verdict.policy_version,
     }
+    if verdict.approval_id:
+        decision["approval_id"] = verdict.approval_id
+    if verdict.allowed and verdict.approval_id:
+        decision["approved"] = True
+    if verdict.approval_error:
+        decision["approval_error"] = verdict.approval_error
     # Echo trace fields back so the plugin can correlate without re-emitting.
     for field in _TRACE_FIELDS:
         if field in verdict.trace:
