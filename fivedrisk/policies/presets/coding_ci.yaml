@@ -3,8 +3,7 @@
 # For a coding agent that runs in a CI job, where no person is at a keyboard.
 # It loads coding_workstation and uses the same command rules: plain `docker` on the local daemon
 # runs, the docker rules for privileged forms, host mounts, remote daemons and volume deletion
-# ask, a delete of build output runs, `git push --force-with-lease` asks, and a curl POST to
-# loopback only runs.
+# ask, a delete of build output runs, and `git push --force-with-lease` asks.
 #
 # A held call in CI has nobody to ask. The call does not run until a person approves it, and in a
 # job that waits for nobody it does not run at all. docs/profiles.md says what each surface does.

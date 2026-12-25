@@ -41,7 +41,7 @@ A launcher, `eval`, `find -exec`, a shell's here-string and a pipe from `echo` i
 
 ## Build output and force with a lease
 
-`shell.rm_build_output` reads a segment that is only `rm`, its flags and build output, such as `rm -r build`. The default policy asks on it, as on any recursive delete; `rm -rf` is still RED by `shell.rm_rf`. `shell.git_force_with_lease` reads `git push --force-with-lease`; the default asks on it, and the plain `git push --force` rule still blocks the long spelling. The coding profiles lower both, and run a `curl` POST whose only destination is loopback; see [profiles.md](profiles.md#coding_workstation).
+`shell.rm_build_output` reads a segment that is only `rm`, its flags and build output, such as `rm -r build`. The default policy asks on it, as on any recursive delete; `rm -rf` is still RED by `shell.rm_rf`. `shell.git_force_with_lease` reads `git push --force-with-lease`; the default asks on it, and the plain `git push --force` rule still blocks the long spelling. The coding profiles lower both; see [profiles.md](profiles.md#coding_workstation).
 
 ## Rules
 

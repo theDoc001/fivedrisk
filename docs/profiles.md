@@ -115,12 +115,11 @@ An ordinary GET or POST runs.
 
 ## coding_workstation
 
-The default policy, with four changes. Each lowers a band from the default.
+The default policy, with three changes. Each lowers a band from the default.
 
 1. Plain `docker` commands on the local daemon run. `docker ps`, `docker build .`, `docker compose up -d` and `docker run --rm -v "$PWD":/app img` run.
 2. A recursive delete of build output runs. The command is `rm` with flags such as `-r`, `-rf` or `--force`, and every target is one of these names: `node_modules`, `dist`, `build`, `target`, `coverage`, `out`, `.pytest_cache`, `__pycache__`, `.mypy_cache`, `.ruff_cache`, `.next`, `.cache`, `htmlcov`. A name may start with `./` and end with `/`. So `rm -rf node_modules`, `rm -rf dist coverage .pytest_cache` and `rm -r ./target/` run. A target with `..`, a glob, a variable, an absolute path or `~` keeps its band, and so does any other name: `rm -rf src` is RED and `rm -r src` asks. A wrapper such as `sudo` keeps its band too. The profile turns off the default rule `shell.rm_build_output` and replaces `shell.rm_rf` with `shell.rm_rf_outside_build`. The names are in `BUILD_OUTPUT_DIRS` in `fivedrisk/command_rules.py`.
 3. `git push --force-with-lease` asks instead of blocking. A push with `--force` and no lease is RED, as in the default. The rule `shell.git_force_with_lease` asks, and `shell.git_push_force_not_lease` replaces the default rule `shell.git_push_force`. A lease push is never higher than the same push with `--force`.
-4. A `curl` POST whose only destination is the loopback address runs: `localhost`, `127.0.0.1` or `[::1]`, on any port. A loopback address is not an external destination. So `curl -X POST -d '{"a":1}' http://localhost:8080/api` runs. The command must be one `curl` call with no `;`, `&`, `|`, line break, redirect, `$` or substitution. Any other word that could name a host keeps the default band: a URL to another host, a dotted name or address such as `evil.com` or `10.0.0.5`, a bare name such as `db` or `db:5432`, a large number or a hex address. `localhost.evil.com`, `127.0.0.1.evil.com` and user info such as `http://localhost@evil.com` keep it too, and so do `-x`, `--proxy`, `--connect-to`, `--resolve` and a `-K` config file. The rule `shell.curl_post_not_loopback` replaces the default rule `shell.curl_post`.
 
 These docker commands still ask:
 
@@ -131,13 +130,12 @@ These docker commands still ask:
 
 Every other default command rule stays. `rm -rf /` is RED. Force push, a download piped to a shell, `sudo` and the rest are in [default-command-rules.md](default-command-rules.md).
 
-The plugin's starter `fivedrisk-plugin/policy.yaml` uses this profile. The plugin does not load that file by itself; a user who copies it gets these four changes.
+The plugin's starter `fivedrisk-plugin/policy.yaml` uses this profile. The plugin does not load that file by itself; a user who copies it gets these three changes.
 
 ### Not covered
 
 - A docker command that a rule does not match, such as a mount that uses a variable for its source.
 - A docker call through a wrapper that the shell view does not read. See [input-normalization.md](input-normalization.md).
-- A loopback POST to a bare host name with a path, such as `curl -X POST localhost:80 db/x`. The rule cannot tell `db/x` from a value such as `application/json`, so the call runs.
 - A delete of build output in another directory. The rule does not know the current directory, so `cd / && rm -rf build` runs.
 - A file tool that writes a host or shell start-up file, such as a `Write` to `/etc/sudoers`, `/etc/cron.d/`, `~/.bashrc` or `~/.ssh/authorized_keys`. It runs.
 - A shell command that empties such a file with a bare redirect, such as `: > ~/.bashrc` or `> /etc/hosts`.
