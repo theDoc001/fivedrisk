@@ -4,7 +4,9 @@ agentgateway (https://agentgateway.dev) calls a remote MCP guardrail over gRPC
 (``ExtMcp``, proto vendored in ``fivedrisk/_vendor/agentgateway``). This module serves
 that protocol. Each ``tools/call`` goes through :func:`fivedrisk.adapters.to_verdict`.
 A call whose verdict is not execute is refused with ``PERMISSION_DENIED`` and the band
-and reason. Other MCP methods pass (``tools/call`` is matched case-insensitively). Tool results (the response phase) pass unchecked.
+and reason. A held ORANGE call also names its approval id. After a person approves it
+(``fivedrisk approvals approve``), the same call in the same session with the id in the
+``approval_id`` metadata field runs once. Other MCP methods pass (``tools/call`` is matched case-insensitively). Tool results (the response phase) pass unchecked.
 
 Invalid params (not JSON, not an object, no string ``name``, arguments not an object)
 are refused. An error inside the check is not caught: the gateway receives a gRPC
@@ -26,7 +28,7 @@ import ipaddress
 import json
 from typing import Any, Dict, Optional, Tuple
 
-from .adapters import to_verdict
+from .adapters import APPROVE, to_verdict
 from .logger import DecisionLog
 from .policy import Policy, load_policy
 
@@ -61,10 +63,13 @@ class FiveDRiskExtMcp:
         verdict = to_verdict(
             data["name"], args, self._policy, log=self._log, source=_SOURCE,
             session_id=_text(meta.get("session_id")), call_id=_text(meta.get("call_id")),
+            approval_id=_text(meta.get("approval_id")),
         )
         if verdict.allowed:
             return True, ""
         reason = f"5D {verdict.band}: {verdict.reason}"
+        if verdict.approval_id and verdict.sentinel == APPROVE:
+            reason += f" [approval id: {verdict.approval_id}]"
         if verdict.decision_id:
             reason += f" ({verdict.decision_id})"
         return False, reason

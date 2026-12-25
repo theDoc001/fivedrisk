@@ -23,6 +23,7 @@ chained log, with source `approval-used`. `verify_chain()` covers it.
 | `@gate` | raises `ApprovalRequired`, with `.approval_id` | `fivedrisk.gate_approval.resume(ID)` |
 | Gateway (JSON lines) | `approval_id` in the response, band `ORANGE` | `approval_id` in the request |
 | LiteLLM guardrail | the refusal message ends with `[approval id: ID]` | `request_data["fivedrisk_approval_ids"] = {tool_call_id: ID}`; for an MCP gateway call, `request_data["fivedrisk_approval_id"] = ID` |
+| agentgateway guardrail | the tool result text ends with `[approval id: ID] (dec-N)` | the header `x-fivedrisk-approval-id: ID` on the same call in the same MCP session, mapped to the `approval_id` metadata field ([`docs/agentgateway.md`](agentgateway.md)) |
 | CrewAI, ADK, OpenAI Agents, Pydantic AI, Microsoft Agent Framework | the block text ends with `[approval id: ID]`; ADK and OpenAI also carry `fivedrisk_approval_id` in the result | `approval_id_resolver=fn` on the factory. `fn` receives the framework's own context object and returns the id or `None` |
 | MCP server tool `check_tool_call` | `approval_id` in the result | the `approval_id` argument |
 | LangGraph node | `fivedrisk_approval_id` in the state | put `approval_id` in the state and run the node again |

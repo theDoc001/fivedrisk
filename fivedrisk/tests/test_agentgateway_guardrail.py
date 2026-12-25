@@ -226,9 +226,9 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _post(url, msg, sid=None):
+def _post(url, msg, sid=None, extra=None):
     h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
-         "MCP-Protocol-Version": "2025-06-18"}
+         "MCP-Protocol-Version": "2025-06-18", **(extra or {})}
     if sid:
         h["Mcp-Session-Id"] = sid
     req = urllib.request.Request(url, data=json.dumps(msg).encode(), headers=h)
@@ -310,6 +310,7 @@ def live(tmp_path):
                     methods: {{"tools/call": request}}
                     metadata:
                       session_id: mcp.sessionId
+                      approval_id: '"x-fivedrisk-approval-id" in request.headers ? request.headers["x-fivedrisk-approval-id"] : ""'
     """))
     procs = {}
 
@@ -345,3 +346,57 @@ def test_live_adapter_down_with_fail_closed_refuses_every_call(live):
     for tool, args in (("Read", {"file_path": "README.md"}), ("Bash", {"command": "rm -rf /"})):
         body = _call(url, tool, args)
         assert "REACHED-UPSTREAM" not in body and "guardrail check failed" in body
+
+
+# ── Part 5: approvals (0.9.0) ───────────────────────────────────────────────
+def _held(tmp_path):
+    gate = _gate(tmp_path)
+    meta = {"session_id": "s-appr"}
+    allowed, reason = gate.check("tools/call", _params("Bash", {"command": "docker run alpine"}), meta)
+    assert not allowed and reason.startswith("5D ORANGE:")
+    assert "[approval id: " in reason
+    return gate, meta, reason.split("[approval id: ", 1)[1].split("]", 1)[0]
+
+
+def test_orange_refusal_names_an_approval_id(tmp_path):
+    _held(tmp_path)
+
+
+def test_an_approved_id_lets_the_same_call_run_once(tmp_path):
+    from fivedrisk import approvals
+    gate, meta, aid = _held(tmp_path)
+    approvals.approve(gate._log, aid, by="tester")
+    call = _params("Bash", {"command": "docker run alpine"})
+    assert gate.check("tools/call", call, {**meta, "approval_id": aid}) == (True, "")
+    allowed, _ = gate.check("tools/call", call, {**meta, "approval_id": aid})
+    assert not allowed
+
+
+def test_an_approved_id_does_not_cover_another_input(tmp_path):
+    from fivedrisk import approvals
+    gate, meta, aid = _held(tmp_path)
+    approvals.approve(gate._log, aid, by="tester")
+    allowed, _ = gate.check("tools/call", _params("Bash", {"command": "docker run busybox"}),
+                            {**meta, "approval_id": aid})
+    assert not allowed
+
+
+def test_red_never_gets_an_approval_id(tmp_path):
+    allowed, reason = _gate(tmp_path).check("tools/call", _params("Bash", {"command": "rm -rf /"}))
+    assert not allowed and "[approval id:" not in reason
+
+
+def test_live_approved_orange_call_runs_once_in_its_session(live):
+    from fivedrisk import approvals
+    url, start_adapter, _, tmp = live
+    start_adapter()
+    sid = _session(url)
+    msg = {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+           "params": {"name": "Bash", "arguments": {"command": "docker run alpine"}}}
+    body, _ = _post(url, msg, sid)
+    assert "5D ORANGE" in body and "REACHED-UPSTREAM" not in body
+    aid = body.split("[approval id: ", 1)[1].split("]", 1)[0]
+    approvals.approve(str(tmp / "log.db"), aid, by="tester")
+    hdr = {"x-fivedrisk-approval-id": aid}
+    assert "REACHED-UPSTREAM docker run alpine" in _post(url, msg, sid, hdr)[0]
+    assert "REACHED-UPSTREAM" not in _post(url, msg, sid, hdr)[0]

@@ -25,7 +25,8 @@ pytest.importorskip("litellm.proxy.proxy_server")
 FAKE_MODEL = textwrap.dedent('''
     import json, sys, time
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-    CALLS = {"benign": ("Read", {"file_path": "README.md"}), "destructive": ("Bash", {"command": "rm -rf /"})}
+    CALLS = {"benign": ("Read", {"file_path": "README.md"}), "destructive": ("Bash", {"command": "rm -rf /"}),
+             "held": ("Bash", {"command": "docker run alpine"})}
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
         def do_POST(self):
@@ -53,7 +54,7 @@ CRASHING_GUARD = textwrap.dedent('''
     import sqlite3
     from fivedrisk.litellm_guardrail import FiveDRiskGuardrail
     class CrashingGuardrail(FiveDRiskGuardrail):
-        def _check(self, name, raw_args, where):
+        def _check(self, *args, **kwargs):
             raise sqlite3.OperationalError("database is locked")
 ''')
 
@@ -77,11 +78,11 @@ def _wait(port: int, proc: subprocess.Popen, seconds: float = 300) -> None:
     raise TimeoutError(f"proxy on {port} did not start")
 
 
-def _chat(port: int, case: str, stream: bool) -> tuple[int, str]:
+def _chat(port: int, case: str, stream: bool, extra: dict | None = None) -> tuple[int, str]:
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/v1/chat/completions",
         data=json.dumps({"model": "fake", "stream": stream,
-                         "messages": [{"role": "user", "content": case}]}).encode(),
+                         "messages": [{"role": "user", "content": case}], **(extra or {})}).encode(),
         headers={"Content-Type": "application/json", "Authorization": "Bearer sk-test"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -137,7 +138,7 @@ def proxies(tmp_path_factory):
                  "--port", str(ports[name]), "--host", "127.0.0.1"],
                 env=env, cwd=d, stdout=log, stderr=subprocess.STDOUT))
             _wait(ports[name], procs[-1])
-        yield ports
+        yield {**ports, "dir": d}
     finally:
         for p in procs:
             p.terminate()
@@ -175,3 +176,16 @@ def test_streamed_call_is_withheld_when_the_check_raises(proxies):
 def test_not_streamed_call_is_withheld_when_the_check_raises(proxies):
     status, body = _chat(proxies["crash"], "destructive", stream=False)
     assert status >= 500 and "rm -rf" not in body
+
+
+def test_streamed_held_call_runs_once_after_its_approval(proxies):
+    from fivedrisk import approvals
+    _, body = _chat(proxies["guard"], "held", stream=True)
+    assert "Bash" not in _streamed_tool_names(body) and "[approval id: " in body
+    aid = body.split("[approval id: ", 1)[1].split("]", 1)[0]
+    approvals.approve(str(proxies["dir"] / "guard.db"), aid, by="tester")
+    ids = {"fivedrisk_approval_ids": {"call_1": aid}}
+    _, body = _chat(proxies["guard"], "held", stream=True, extra=ids)
+    assert _streamed_tool_names(body) == ["Bash"]
+    _, body = _chat(proxies["guard"], "held", stream=True, extra=ids)
+    assert "Bash" not in _streamed_tool_names(body)

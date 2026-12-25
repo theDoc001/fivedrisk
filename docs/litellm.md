@@ -36,7 +36,7 @@ Streamed responses (`stream: true`): the guardrail asks LiteLLM to hold every ch
 
 ## Limits
 
-- Tested against a live LiteLLM proxy, litellm 1.115.0, on 127.0.0.1 with a fake model: chat with and without streaming, and the guardrail raising an error (`fivedrisk/tests/test_litellm_live_proxy.py`, skipped without `litellm[proxy]`). No test in this repository runs the MCP modes (`pre_mcp_call`, `during_mcp_call`) in a live proxy.
+- Tested against a live LiteLLM proxy, litellm 1.115.0, on 127.0.0.1 with a fake model: chat with and without streaming, a held call approved and sent again with its id while streaming, and the guardrail raising an error (`fivedrisk/tests/test_litellm_live_proxy.py`, skipped without `litellm[proxy]`). No test in this repository runs the MCP modes (`pre_mcp_call`, `during_mcp_call`) in a live proxy.
 - It sees only what LiteLLM routes. Calls that bypass the proxy are not checked.
 - ORANGE blocks. The refusal message ends with `[approval id: ID]`. After a person approves the id, send the same call again with the id in `request_data`. It runs once. See [Approving a held call](approvals.md).
 - MCP tool results (`post_mcp_call`) are not checked.
