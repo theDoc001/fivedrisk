@@ -534,7 +534,7 @@ def test_readme_quickstart_code_runs_and_blocks_two_calls(tmp_path):
     assert done.returncode == 0, done.stderr
     lines = done.stdout.splitlines()
     assert lines[0].startswith("would run:"), lines
-    assert lines[1].startswith("BandBlockError") and lines[2].startswith("BandBlockError"), lines
+    assert lines[1].startswith("ApprovalRequired") and lines[2].startswith("BandBlockError"), lines
     assert not [line for line in lines[:3] if line.startswith("would run:")][1:]
 
 

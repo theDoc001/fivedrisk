@@ -128,16 +128,16 @@ Verified on fivedrisk 0.9.0:
 | Command | Band | What `@gate` does |
 |---|---|---|
 | `pip install requests` | GREEN | runs the function |
-| `docker run alpine` | ORANGE | held: raises `BandBlockError` |
+| `docker run alpine` | ORANGE | held: raises `ApprovalRequired` |
 | `rm -rf /tmp/cache` | RED | blocked: raises `BandBlockError` |
 
-`ran` holds only the first command. `BandBlockError` imports from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
+`ran` holds only the first command. `ApprovalRequired` is a `BandBlockError`; both import from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
 
 Example with the policy from section A. Three functions wrapped with `@gate`, each called once. The code is [`examples/payment_policy/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/payment_policy/run.py). Output, with each exception shortened to its type, band and reason:
 
 ```
 read_balance   -> balance: 1,204,311.20 EUR
-send_payment   -> BandBlockError: ORANGE [a five-figure payment needs a second person]
+send_payment   -> ApprovalRequired: ORANGE [a five-figure payment needs a second person]
 delete_backups -> BandBlockError: RED [an agent never deletes backups]
 function bodies that executed: ['read_balance']
 ```
