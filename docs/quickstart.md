@@ -130,7 +130,7 @@ policy = load_policy("path/to/fivedrisk/policies/presets/read_only.yaml")
 
 Or copy one to `policy.yaml` in your project and edit. The schema is documented inline at the top of every preset.
 
-## 4b. Approve a held call, read the rule, replay your calls
+### Approve a held call, read the rule, replay your calls
 
 A held `@gate` call raises `ApprovalRequired`, a `BandBlockError` with `.approval_id`. A person approves the id. The call then runs once:
 
