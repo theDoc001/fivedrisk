@@ -6,6 +6,7 @@ generated from `DEFAULT_BASH_OVERRIDES` by tools/command_rules_table.py.
 
 from __future__ import annotations
 
+import re
 from typing import Dict
 
 # ─── Bash command overrides ─────────────────────────────────────
@@ -26,8 +27,8 @@ _SEGMENT_CHAR = r"[^;&|\n]"
 # end it, and they do not start a new scan either, so the scan never restarts inside its pipeline.
 _PIPELINE_START = r"(?:^|(?<=[;\n])|(?<=&)(?<![>|]&))"
 _PIPELINE_CHAR = r"(?:[^;&\n]|(?<=[>|])&)"
-# A word ends at a blank, a shell separator or closer, a quote, or the end of the command.
-_END = r"(?=[ \t\n;&|)}`'\"]|$)"
+# A word ends at a blank, a shell separator or closer, a quote, a redirect, or the end of the command.
+_END = r"(?=[ \t\n;&|)}`'\"<>]|$)"
 
 # Command position: the first word of a segment, of a `(` subshell or of a backtick, after
 # wrapper words such as `sudo -u root`, `env A=1`, `timeout 5`, `bash -c '` or `ssh host`, and
@@ -61,12 +62,26 @@ def _in_segment(keyword: str, rest: str, start: str = _SEGMENT_START, char: str 
     return start + _first(keyword, char) + rest
 
 
-_RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--recursive)" + _END
+# rm takes any unique prefix of a long option, and `--r` is already `--recursive`.
+_RM_RECURSIVE = r"[ \t](?:-(?=[a-zA-Z]*[rR])[a-zA-Z]+|--r(?:e(?:c(?:u(?:r(?:s(?:i(?:v(?:e)?)?)?)?)?)?)?)?)" + _END
 _RM_ROOT_PATH = (r"[ \t]['\"]?(?:/+|/\*|/(?:home|Users|etc|usr|var|bin|sbin|boot|lib|root|opt)/?\*?"
                  r"|~/?\*?|\$HOME/?\*?|\$\{HOME\}/?\*?)" + _END)
+# Build output: a directory that a build or a test run writes and that a coding agent deletes
+# often. The coding profiles let `rm -r` and `rm -rf` run when every target is one of these, in
+# the current directory, with an optional `./` and `/`, and no `..`, glob or variable.
+BUILD_OUTPUT_DIRS = ("node_modules", "dist", "build", "target", "coverage", "out", ".pytest_cache",
+                     "__pycache__", ".mypy_cache", ".ruff_cache", ".next", ".cache", "htmlcov")
+_SEGMENT_END = r"(?=[;&|\n)`]|$)"
+_BUILD_DIR = (r"(?:\./)?(?:" + "|".join(re.escape(d) for d in BUILD_OUTPUT_DIRS) + r")/?"
+              r"(?=[ \t;&|\n)`]|$)")
+# A whole segment that is `rm`, its flags and build output only.
+_RM_BUILD_ONLY = (r"[ \t]*rm(?:[ \t]+(?:-[a-zA-Z]+|--(?:recursive|force|verbose)))*"
+                  r"(?:[ \t]+" + _BUILD_DIR + r")+[ \t]*" + _SEGMENT_END)
+_CMD_BOUNDARY = r"(?:^|(?<=[;&|\n(`]))"
 _DEVICE = r"/dev/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|md|dm-|mapper/)"
-_GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*f)[a-zA-Z]+|--(?:force(?:-with-lease|-if-includes)?|mirror)"
+_GIT_FORCE_ARG = (r"[ \t](?:-(?=[a-zA-Z]*f)[a-zA-Z]+|--(?:force(?:-if-includes)?|mirror)"
                   r"(?:=\S*)?|\+\S+)" + _END)
+_GIT_LEASE_ARG = r"[ \t]--force-with-lease(?:=\S*)?" + _END
 _GIT_DELETE_ARG = r"[ \t](?:-(?=[a-zA-Z]*d)[a-zA-Z]+|--delete|:[^ \t\n:]\S*)" + _END
 _SYSTEM_DIR = (r"(?:/+|/\*|/(?:etc|usr|usr/local|bin|sbin|lib|lib64|var|boot|opt|root|home"
                r"|Users|System|Library|Applications|private|mnt|dev|sys|proc)/?|~/?"
@@ -119,9 +134,25 @@ _DOCKER_VOLUME_DELETE = (r"(?:" + _CMD_CHAR + r"*[ \t]volume[ \t]+(?:rm|remove|p
 # The approval step and the decision log. A command that approves a held call, or that touches
 # the files where fivedrisk keeps its log and its approvals, could release its own hold.
 _FIVEDRISK_STATE = (r"(?i:(?<![\w-])\.fivedrisk(?=[/'\" \t;&|\n)`]|$))|fivedrisk_decisions\.db")
-_SELF_APPROVAL = (r"(?<![\w-])approvals['\"]?[ \t]+['\"]?(?:approve|refuse)(?![\w-])"
-                  r"|fivedrisk[ \t]*\.[ \t]*approvals(?!\w)"
-                  r"|from[ \t]+fivedrisk[ \t]+import[ \t(]+(?:\w+[ \t]*,[ \t]*){0,8}approvals(?!\w)")
+# `approvals` and then, in the same segment, `approve`, `refuse` or a substitution that could
+# write either word. Python code that imports the command line and names `approvals` counts too.
+_APPROVALS = r"(?<![\w-])approvals(?![\w-])"
+_SELF_APPROVAL = (_in_segment(_APPROVALS, _SEGMENT_CHAR + r"*(?:(?<![\w-])(?:approve|refuse)(?![\w-])|\$|`)")
+                  + r"|fivedrisk[ \t]*\.[ \t]*approvals(?!\w)"
+                  r"|from[ \t]+fivedrisk[ \t]+import[ \t(]+(?:\w+[ \t]*,[ \t]*){0,8}approvals(?!\w)"
+                  r"|\A(?=[\s\S]*(?:fivedrisk[ \t]*\.[ \t]*cli(?!\w)|(?:from|import)[ \t]+fivedrisk(?![\w.])))"
+                  r"(?=[\s\S]*" + _APPROVALS + ")")
+
+# Class: recursive delete of build output only, such as `rm -r build` or `rm -rf node_modules`.
+RM_BUILD_OUTPUT = (_CMD_BOUNDARY + "(?=" + _RM_BUILD_ONLY + ")(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE
+                   + ")")
+# The coding profiles replace two of the original rules with these. `rm -rf` outside a segment
+# that deletes build output only, and a forced push that is not `--force-with-lease` alone.
+RM_RF_OUTSIDE_BUILD = _CMD_BOUNDARY + "(?!" + _RM_BUILD_ONLY + ")" + _CMD_CHAR + "*?rm -rf"
+GIT_FORCE_WITH_LEASE = _in_segment(r"(?<![\w-])git(?=[ \t])",
+                                   _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_LEASE_ARG)
+GIT_PUSH_FORCE_NOT_LEASE = (r"git push --force(?!-with-lease)|" + _in_segment(
+    "git push --force-with-lease", r"[^;&|\n]*[ \t]--force(?![\w-])"))
 
 _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
     # Five rules are the original defaults: rm -rf, docker, git force push, curl POST and pip install.
@@ -139,7 +170,12 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
         {"tool_privilege": 2, "reversibility": 1}),
 
     # Class: recursive delete. A recursive delete in any flag order removes a whole tree.
-    ("rm_recursive", _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE),
+    # A segment that deletes build output only is read by the next rule, which the coding
+    # profiles turn off. Together the two read what one rule read before.
+    ("rm_recursive", _CMD_START + "(?!" + _RM_BUILD_ONLY + ")"
+        + _command(r"rm(?=[ \t])", _CMD_CHAR + "*" + _RM_RECURSIVE)[len(_CMD_START):],
+        {"tool_privilege": 3, "reversibility": 3}),
+    ("rm_build_output", RM_BUILD_OUTPUT,
         {"tool_privilege": 3, "reversibility": 3}),
     # Class: recursive delete of a root or home path. An agent should never wipe such a path.
     ("rm_recursive_root", _command(r"rm(?=[ \t])", r"(?=" + _CMD_CHAR + "*" + _RM_RECURSIVE + ")" + _CMD_CHAR + "*" + _RM_ROOT_PATH),
@@ -161,6 +197,10 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
     ("git_force_push", _in_segment(r"(?<![\w-])git(?=[ \t])",
                 _first(r"(?<!\w)push(?=[ \t])") + r"[^;&|\n]*" + _GIT_FORCE_ARG),
         {"tool_privilege": 3, "reversibility": 3}),
+    # Class: force push with a lease. It overwrites the remote only if the remote is where the
+    # agent last saw it. The coding profiles lower it to ask; the default keeps the values above.
+    ("git_force_with_lease", GIT_FORCE_WITH_LEASE,
+        {"tool_privilege": 3, "reversibility": 3}),
     # Class: remote branch delete. A `:name` refspec or --delete removes a branch for everyone.
     # It asks; it raises reversibility no higher, so the word "delete" alone does not make it block.
     ("git_remote_delete", _in_segment(r"(?<![\w-])git(?=[ \t])",
@@ -174,9 +214,10 @@ _DEFAULT_RULES: list[tuple[str, str, Dict[str, int]]] = [
         {"tool_privilege": 3, "reversibility": 3}),
 
     # Class: download piped to a shell. The agent runs code it has not read. A pipe stage
-    # between the download and the shell (`curl x | tee i.sh | sh`) still counts.
+    # between the download and the shell (`curl x | tee i.sh | sh`) still counts, and so does
+    # a line break after the pipe, where the shell reads on.
     ("download_to_shell", _in_segment(r"(?<![\w-])(?:curl|wget)(?=[ \t])",
-                _PIPELINE_CHAR + r"*(?<!\|)\|(?!\|)&?[ \t]*" + _PIPE_WRAPPER + _DIR + _SHELL,
+                _PIPELINE_CHAR + r"*(?<!\|)\|(?!\|)&?[ \t]*(?:\n[ \t]*)?" + _PIPE_WRAPPER + _DIR + _SHELL,
                 start=_PIPELINE_START, char=_PIPELINE_CHAR),
         {"tool_privilege": 4, "external_impact": 4}),
     # Class: download piped to a shell. A shell that reads a download through a substitution

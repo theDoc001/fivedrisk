@@ -4,6 +4,7 @@ pattern today."""
 from __future__ import annotations
 
 import re
+import time
 
 import pytest
 
@@ -79,10 +80,28 @@ def test_rm_rf_root_stays_red_without_the_plain_docker_rule(tmp_path):
     "python -c \"import fivedrisk.approvals as a; a.approve(log, i, 'me')\"",
     "python3 -c 'from fivedrisk import approvals'",
     "sqlite3 fivedrisk_decisions.db 'update approvals set status=1'",
+    "fivedrisk approvals -- approve abc --by me",
+    "fivedrisk approvals --  refuse abc --by me",
+    "python3 -m fivedrisk approvals -- approve abc --by me",
+    "fivedrisk approvals --by me approve abc",
+    "fivedrisk approvals $(cat /tmp/verb) abc --by me",
+    "fivedrisk approvals `cat /tmp/verb` abc --by me",
+    "python3 -c \"from fivedrisk.cli import main; main(['approvals','approve','abc','--by','me'])\"",
+    "python3 -c \"import fivedrisk.cli as c; c.main(['approvals', 'refuse', 'abc'])\"",
 ])
 def test_a_command_that_can_release_its_own_hold_is_red(command, tmp_path):
     v = _verdict(command, Policy(), tmp_path)
     assert (v.band, v.rule_id) == ("RED", "shell.fivedrisk_self_approval"), (v.band, v.rule_id)
+
+
+@pytest.mark.parametrize("length", [10_000, 100_000])
+def test_the_self_approval_rule_is_linear_on_long_commands(length):
+    pattern = re.compile(_pattern("fivedrisk_self_approval"))
+    for piece in ("approvals ", "approvals -- ", "fivedrisk ", "fivedrisk.cli ", "approvals\n"):
+        text = (piece * (length // len(piece) + 1))[:length]
+        start = time.process_time()
+        pattern.search(text)
+        assert time.process_time() - start < 0.5, piece
 
 
 def test_the_self_approval_rule_reads_a_script_too(tmp_path):
@@ -94,6 +113,8 @@ def test_the_self_approval_rule_reads_a_script_too(tmp_path):
 @pytest.mark.parametrize("command", [
     "pytest fivedrisk/tests/test_approvals_store.py", "pip install fivedrisk", "ls ./fivedrisk",
     "cat .fivedrisk.yaml", "git commit -m 'approvals page'", "fivedrisk validate policy.yaml",
+    "fivedrisk approvals list", "fivedrisk approvals list --json", "python -m fivedrisk approvals list",
+    "fivedrisk approvals list; echo approve",
 ])
 def test_neighbours_of_the_self_approval_rule_do_not_match(command):
     assert not re.search(_pattern("fivedrisk_self_approval"), command), command

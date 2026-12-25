@@ -61,19 +61,36 @@ Ids of a block before scoring:
 | `scan.<kind>` | The input scan, such as `scan.injection` or `scan.semantic_review`. |
 | `destination.deny` | A destination list. |
 | `error.<Type>` | An error in a layer. The call fails closed. |
+| `approval.unknown` | The call sent an approval id that the store does not hold. |
+| `approval.not_approved` | The approval record is still pending. |
+| `approval.refused` | The approval record was refused. |
+| `approval.used` | The approval record was used once already. |
+| `approval.expired` | The approval record is past `approval_ttl_seconds`. |
+| `approval.different_call` | The call is not the call that was approved: another input, tool, session or policy. |
+| `approval.not_plain_json` | The input cannot be compared with the approved input, because it is not plain JSON. |
+| `approval.error` | The approval store failed. The call fails closed. |
+
+A call that runs on an approval has the id `approval` and a row with source `approval-used`.
+
+## Outcomes
+
+With `held_calls: run`, an ORANGE call runs. Its row keeps the band ORANGE and the rule id that set it, and its `outcome` is `ran_unheld`. No approval record is made.
 
 ## The self-approval rule
 
 `shell.fivedrisk_self_approval` blocks a shell command or a script that does one of these:
 
-- runs `approvals approve` or `approvals refuse`, by any command name;
+- has the word `approvals` and then, in the same command segment, the word `approve` or `refuse`, a `$` or a backtick. Words between them, such as `--` or `--by me`, do not matter;
+- names `fivedrisk.cli` or imports `fivedrisk`, and has the word `approvals` anywhere in the command;
 - names the `.fivedrisk` directory, in any letter case, or the file `fivedrisk_decisions.db`;
 - imports `fivedrisk.approvals`.
 
-It blocks a read of those files too, because a pattern cannot tell a read from a write.
+It blocks a read of those files too, because a pattern cannot tell a read from a write. `fivedrisk approvals list` runs.
 
-Limits:
+The rule matches text. It is not a barrier. It does not catch these forms:
 
-- It is a text pattern. A command that builds the name at run time, such as `$HOME/.f*drisk`, is not matched.
-- It reads the shell command and the `code` and `script` text of a call. It does not read a file that a script opens later.
-- An agent that runs code as the same user on the same host can defeat it. Run the approver as another user to close that gap.
+- a name built at run time from pieces, such as `importlib.import_module('five' + 'drisk.cli')` or `$HOME/.f*drisk`;
+- an alias or a shell function defined in an earlier command, then called by its own name;
+- a script file that the agent writes and then runs, because the rule does not read a file that a command opens later.
+
+The real control is where the approver runs. Run it where the agent's shell cannot write the log file: as another user, on another host, or in another container. See [approvals.md](approvals.md).

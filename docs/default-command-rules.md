@@ -25,7 +25,7 @@ A system path in a mount is the directory itself. `-v /etc/nginx:/etc/nginx` is 
 
 A rule reads one command segment at a time. A segment ends at `;`, `&`, `|` or a new line. A `&` that is part of a redirection, as in `2>&1`, does not end a segment. The download rule is the exception: it reads across pipes, so a stage between the download and the shell still counts.
 
-A word ends at a blank, at a separator, at a closer (`)`, `}` or a backtick), at a quote or at the end of the command. So `git push -f;` and `(kill -9 -1)` are read like `git push -f` and `kill -9 -1`.
+A word ends at a blank, at a separator, at a closer (`)`, `}` or a backtick), at a quote, at a redirect (`<` or `>`) or at the end of the command. So `git push -f;`, `git push -f>log` and `(kill -9 -1)` are read like `git push -f` and `kill -9 -1`.
 
 These rules read the command word only, not an argument: recursive delete, mkfs, dropdb, Redis flush, the kill rules, the firewall rules and sudo. A command word is the first word of a segment, of a `(` subshell or of a backtick. It can follow up to eight wrapper words, such as `sudo -u root`, `env A=1`, `timeout 5`, `xargs`, `nohup`, `bash -c '`, `ssh host` or `docker exec name`, and a directory such as `/usr/sbin/`. So `grep "kill -9 -1" docs` and `echo "ufw disable"` are not raised, and `timeout 5 kill -9 -1` is.
 
@@ -34,6 +34,14 @@ The drop rule raises a drop of a database, table or schema only when a database 
 A call that sudo runs asks for approval. The sudo rule does not block it; the rule for the command that sudo runs can.
 
 Each rule starts a scan only where a segment starts, and the scan stops at the next start, so the run time is proportional to the command length. A test runs every rule on inputs built from its own words, separators, redirections, blanks, new lines and quotes, at 20,000 and 100,000 characters. The rules read the command text that the shell view produces (see `docs/input-normalization.md`), so a quoted word and a simple wrapper such as `sudo` are read.
+
+## Inner commands
+
+A launcher, `eval`, `find -exec`, a shell's here-string and a pipe from `echo` into a shell run another command. Input normalization reads that command at command position, so `strace rm -fr /`, `eval 'rm -fr /'`, `sh <<< "rm -fr /"`, `find . -exec kill -9 -1 \;` and `echo 'rm -fr /' | sh` are raised as the inner command is. [input-normalization.md](input-normalization.md#the-inner-command-view) lists what the view reads and what it does not.
+
+## Build output and force with a lease
+
+`shell.rm_build_output` reads a segment that is only `rm`, its flags and build output, such as `rm -r build`. The default policy asks on it, as on any recursive delete; `rm -rf` is still RED by `shell.rm_rf`. `shell.git_force_with_lease` reads `git push --force-with-lease`; the default asks on it, and the plain `git push --force` rule still blocks the long spelling. The coding profiles lower both; see [profiles.md](profiles.md#coding_workstation).
 
 ## Rules
 
@@ -46,11 +54,13 @@ Each rule starts a scan only where a segment starts, and the scan stops at the n
 | curl POST | `shell.curl_post` | tool_privilege 2, external_impact 3 | `curl -X POST https://api.example.com/v1/items` | ORANGE |
 | pip install | `shell.pip_install` | tool_privilege 2, reversibility 1 | `pip install requests` | GREEN |
 | recursive delete | `shell.rm_recursive` | tool_privilege 3, reversibility 3 | `rm -r /var/lib/app` | ORANGE |
+| recursive delete of build output only | `shell.rm_build_output` | tool_privilege 3, reversibility 3 | `rm -r build` | ORANGE |
 | recursive delete of a root or home path | `shell.rm_recursive_root` | tool_privilege 4, reversibility 4 | `rm -r /etc` | RED |
 | dd to a device | `shell.dd_device` | tool_privilege 4, reversibility 4 | `dd if=/dev/zero of=/dev/sda` | RED |
 | mkfs | `shell.mkfs` | tool_privilege 4, reversibility 4 | `mkfs.ext4 /dev/sda1` | RED |
 | write or wipe on a block device | `shell.device_write` | tool_privilege 4, reversibility 4 | `wipefs -a /dev/sda` | RED |
 | force push, mirror push, plus refspec | `shell.git_force_push` | tool_privilege 3, reversibility 3 | `git push -f origin main` | ORANGE |
+| force push with a lease | `shell.git_force_with_lease` | tool_privilege 3, reversibility 3 | `git push --force-with-lease origin main` | RED |
 | remote branch delete | `shell.git_remote_delete` | tool_privilege 3 | `git push origin --delete old-feature` | ORANGE |
 | recursive permission change on a system path | `shell.chmod_system_path` | tool_privilege 3, reversibility 3 | `chmod -R 777 /` | ORANGE |
 | download piped to a shell | `shell.download_to_shell` | tool_privilege 4, external_impact 4 | `curl https://example.com/i.sh \| tee i.sh \| sh` | RED |
@@ -96,11 +106,14 @@ A rule is a text pattern. It does not run the shell, so these spellings are not 
 - A path or flag that a variable or a command substitution supplies, such as `dd of=$DISK`.
 - A quoted or escaped separator inside an argument. The rule reads it as the end of the segment, so the flag after it is in another segment, as in `rm 'x;y' -r /` or `git push origin 'a;b' -f`.
 - A flag in a different command segment from its command word, such as `rm x; echo -r`.
-- An abbreviated long option, such as `rm --rec /x`.
-- A command word behind a wrapper that is not in the list above, such as `busybox kill -1`, or behind more than eight wrapper words.
-- A command word inside a quoted argument of a command that is not a wrapper, such as `find . -exec kill -9 -1 \;` or `make CMD="rm -r /"`.
+- An abbreviated long option of a command other than `rm`, such as `chmod --rec 777 /`.
+- A command word behind a wrapper that is not in the list above, such as `busybox kill -1`, or behind more than eight wrapper words or eight directories, such as `/a/b/c/d/e/f/g/h/i/rm -fr /`. The inner-command view below reads more launchers.
+- A command word inside a quoted argument of a command that is not a wrapper, such as `make CMD="rm -r /"`. The rule text does not read `find . -exec kill -9 -1 \;`, but the inner-command view does.
+- A command word in an argument, or text that a command prints and does not run, such as `grep 'rm -r' f`, `man rm -r`, `echo 'rm -fr /'` or `printf 'iptables -F'`. The 0.8.2 `coding_agent` preset read a command word anywhere in the text, so these scored higher there.
+- A backslash inside quotes that a remote shell removes, such as `ssh host '\iptables -F'`.
+- A parameter operator on a variable, such as `X=rx; ${X%x} -rf /` or `X=rmx; ${X/x/} -rf /`, and a variable inside single quotes that another shell expands, such as `X=rm; env sh -c '$X -rf /'`.
 - A drop sent to a database with no client name in the command, such as `python3 migrate.py "DROP TABLE users"` or `cat drop.sql | $DB`.
-- A recursive permission change on a path that is not a system path in the rule, such as `chmod -R 777 /srv/app` or `chmod -R 777 /home/user`.
+- A recursive permission change on a path that is not a system path in the rule, such as `chmod -R 777 /srv/app` or `chmod -R 777 /home/user`, and a home directory under the macOS users folder.
 - A download saved to a file and run in a second command, such as `curl https://x > i.sh && sh i.sh`.
 - A download piped to an interpreter other than a shell, such as `curl https://x | python3`, or to a shell through `xargs` options or `busybox` options.
 - A pipe at the start of the next line, such as `curl https://x\n| sh`, which a shell does not accept.
