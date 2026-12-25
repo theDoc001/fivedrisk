@@ -32,7 +32,7 @@ From a source checkout, `"$PYTHON_BIN" examples/replay_calls.py CALLS.jsonl --po
 
 ```
 Replay of recorded calls against examples/payment_policy/policy.yaml
-Policy content hash: 7f41a3c02767f14c
+Policy content hash: 256e97397d38fc1a
 Total calls scored: 8
 Calls per band: GREEN 4, YELLOW 0, ORANGE 3, RED 1
 
