@@ -13,7 +13,6 @@ Also usable as a pipe (for Claude Code plugin hooks):
 from __future__ import annotations
 
 import argparse
-import importlib
 import contextlib
 import json
 import re
@@ -22,6 +21,7 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
+from . import approvals, profile_init, replay
 from .classifier import classify_tool_call
 from .core import CLI, decide, flatten_semantic_review_patterns
 from .harness import run_harness
@@ -439,11 +439,7 @@ def main() -> None:
     p_benchmark.set_defaults(func=cmd_benchmark)
 
     # Command groups that live in their own module.
-    for name in ("approvals", "profile_init", "replay"):
-        try:
-            module = importlib.import_module(f"fivedrisk.{name}")
-        except ModuleNotFoundError:
-            continue
+    for module in (approvals, profile_init, replay):
         module.add_parser(subparsers)
 
     args = parser.parse_args()
