@@ -587,7 +587,7 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
             return _GateBlock(reason, BandBlockError(reason))
         gate_approval.hold(d.approval_id, gate_approval.Snapshot(
             fn, snapshot_args, snapshot_kwargs, tool_name, tool_input, _use_policy, _use_log,
-            session_id))
+            session_id, Admission(acting_identity, model_class, input_tokens)))
         return _GateBlock(reason, ApprovalRequired(reason, d.approval_id))
     return _GateRun(snapshot_args, snapshot_kwargs, session_id, d.reservation_id or "",
                     d.reserved_tokens)

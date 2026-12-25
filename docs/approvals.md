@@ -38,6 +38,11 @@ you send an id, the call is blocked.
 
 A RED call never gets an id.
 
+A call sent with an id passes the same admission checks as a fresh call before the approval
+is used: the session check, `identity_required` and the session budget. `resume(ID)` uses the
+identity and the token estimate of the held call, charges the call to the session budget, and
+raises the `@gate` error, such as `BudgetExceededError`, when a check refuses it.
+
 ## Three ways to approve
 
 ### 1. The command line
@@ -69,7 +74,7 @@ the call runs once.
   content. A changed byte in the input, a different session id or a changed policy blocks.
 - **One use.** After one run the record is `used`. A second use blocks.
 - **Expiry.** A record expires after `approval_ttl_seconds` (default 900). An expired record
-  blocks.
+  blocks. The value is at most 86400, one day. A larger value fails at policy load.
 - **Refused or pending.** A refused record blocks. A record not yet approved blocks.
 - **Plain JSON only.** An input that is not plain JSON gets no record.
 - **Fail closed.** An error in the store blocks the call.
@@ -82,8 +87,11 @@ the call runs once.
   fivedrisk does not check who they are.
 - **Code that runs as that user can get around it.** An agent that can run any code as the
   same user can write the approval itself. The default policy blocks a shell command that
-  names the approval commands or the state files. That rule matches text and is not a barrier
-  against code that builds the call another way.
+  names the approval commands or the state files. That rule matches text. It does not catch
+  a name built from pieces in code, an alias defined in an earlier command, or a script file
+  that calls the approval step. [rule-ids.md](rule-ids.md) lists the forms it reads. To close
+  the gap, run the approver where the agent's shell cannot write the log file: as another
+  user, on another host or in another container.
 - **Claude Code keeps its own prompt.** The Claude Code hook asks through Claude Code and
   makes no approval record.
 - **Not shared between hosts.** A `@gate` call that waits for `resume` is held in memory in

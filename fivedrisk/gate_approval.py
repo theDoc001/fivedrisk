@@ -36,6 +36,7 @@ class Snapshot:
     policy: Any
     log: Any
     session_id: Optional[str]
+    admission: Any = None  # the identity and token estimate of the held call
 
 
 def hold(approval_id: str, snapshot: Any) -> None:
@@ -56,9 +57,12 @@ def resume(approval_id: str) -> Any:
     """Use an approved record and call the held function once with its scored arguments.
 
     Returns what the function returns (a coroutine for an async function). Raises
-    `BandBlockError` when the id is not held here or the approval cannot be used. A record
-    that is still pending keeps its call, so it can be resumed after approval."""
+    `BandBlockError` when the id is not held here or the approval cannot be used, and the
+    `@gate` error of an admission check (budget, identity, session) that refuses the call.
+    The call is charged to the session budget as a fresh call is. A record that is still
+    pending keeps its call, so it can be resumed after approval."""
     from .core import EXECUTE, GATE, decide
+    from .hooks import _GATE_ERRORS, _GateRun
 
     with _lock:
         snap = _snapshots.get(approval_id)
@@ -66,12 +70,17 @@ def resume(approval_id: str) -> Any:
         raise BandBlockError(f"5D approval {approval_id}: no held @gate call with this id "
                              f"in this process")
     d = decide(snap.tool_name, snap.tool_input, snap.policy, snap.log, GATE,
-               session_id=snap.session_id, approval_id=approval_id)
+               session_id=snap.session_id, approval_id=approval_id, admission=snap.admission)
     if d.rule_id != "approval.not_approved":
         with _lock:
             _snapshots.pop(approval_id, None)
     if d.stage == "error" and d.exc is not None:
         raise d.exc
     if d.sentinel != EXECUTE:
-        raise BandBlockError(d.finding)
-    return snap.fn(*snap.args, **snap.kwargs)
+        raise _GATE_ERRORS.get(d.stage, BandBlockError)(d.finding)
+    step = _GateRun(snap.args, snap.kwargs, snap.session_id, d.reservation_id or "",
+                    d.reserved_tokens)
+    try:
+        return snap.fn(*step.args, **step.kwargs)
+    finally:
+        step.commit()

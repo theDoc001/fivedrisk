@@ -432,15 +432,14 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
                semantic_patterns: tuple[tuple[str, str], ...],
                admission: Optional[Admission], approval_id: Any = None) -> Optional[Decision]:
     """The layers before classification, in order. Returns a final decision, or None to go
-    on. With an approval id the call is decided by the approval alone, after validation."""
+    on. With an approval id the call is decided by the approval alone, after validation and
+    admission, so a call run on an approval passes the same session, identity and budget checks."""
     surface, hooks, tool_name, session_id = call.surface, call.hooks, call.tool_name, call.session_id
     problem = (_input_error(surface, tool_name, tool_input, autonomy, session_id)
                or call_fields_error(*call.call_args) or context_error(call.context)
                or _approval_id_error(approval_id))
     if problem:
         return call.block("input", problem, error=problem, error_type="InvalidRequest")
-    if approval_id is not None:
-        return _use_approval(call, tool_input, approval_id)
     if session_id is not None and call.traced:
         call.trace.setdefault("session_id", session_id)
     if hooks._require_session_id and session_id is None:
@@ -448,6 +447,8 @@ def _pre_score(call: _Call, tool_input: Any, autonomy: Any,
     blocked = _admit(call, admission)
     if blocked:
         return blocked
+    if approval_id is not None:
+        return _use_approval(call, tool_input, approval_id)
     if call.policy.normalize_input:
         try:
             call.norm = normalize_call(tool_name, tool_input)
@@ -503,7 +504,9 @@ def _use_approval(call: _Call, tool_input: Dict[str, Any], approval_id: str) -> 
     except Exception as exc:  # the approval is spent; the call still does not run
         return call.failed(exc)
     return call.emit(Decision(EXECUTE, Band.ORANGE, "approval", reason, row_id,
-                              trace=call.trace, **call.call, rule_id="approval",
+                              reservation_id=call.reservation_id,
+                              reserved_tokens=call.reserved_tokens, trace=call.trace,
+                              **call.call, rule_id="approval",
                               matched_rules=("approval",), approval_id=approval_id))
 
 

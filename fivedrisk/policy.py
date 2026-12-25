@@ -496,9 +496,15 @@ def _parse_input_findings(value: Any) -> str:
     return _parse_choice("input_findings", value, INPUT_FINDINGS_VALUES)
 
 
+APPROVAL_TTL_LIMIT = 86_400   # seconds: an approval record lives one day at most
+
+
 def _parse_ttl(value: Any) -> int:
     if type(value) is not int or value < 1:
         raise ValueError(f"approval_ttl_seconds must be an integer of 1 or more; got {value!r}")
+    if value > APPROVAL_TTL_LIMIT:
+        raise ValueError(f"approval_ttl_seconds must be {APPROVAL_TTL_LIMIT} or less (one day); "
+                         f"got {value!r}")
     return value
 
 

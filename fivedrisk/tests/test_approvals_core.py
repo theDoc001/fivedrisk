@@ -12,7 +12,8 @@ import pytest
 
 from fivedrisk import approvals, gate_approval, hooks
 from fivedrisk.core import ADAPTER, Admission, APPROVE, BLOCK, CLI, EXECUTE, GATE, SDK, decide
-from fivedrisk.errors import ApprovalRequired, BandBlockError
+from fivedrisk.errors import ApprovalRequired, BandBlockError, BudgetExceededError, FivedriskDenial
+from fivedrisk.schema import ActingIdentity, PrincipalType
 from fivedrisk.logger import DecisionLog
 from fivedrisk.policy import Policy
 
@@ -278,3 +279,57 @@ def test_configure_on_pending(tmp_path):
         assert [r.approval_id for r in seen] == [d.approval_id]
     finally:
         hooks.configure()
+
+
+def _budget_gate(log, calls, policy):
+    @hooks.gate("Bash", policy=policy, log=log)
+    def sh(command, session_id=None):
+        calls.append(command)
+        return "ran"
+    return sh
+
+
+def test_gate_resume_is_refused_when_the_session_budget_is_spent(tmp_path):
+    log, calls = DecisionLog(tmp_path / "b.db"), []
+    sh = _budget_gate(log, calls, Policy(max_session_budget_tokens=12000))
+    with pytest.raises(ApprovalRequired) as info:
+        sh("docker ps", session_id="spent")
+    for i in range(40):  # spend the budget with GREEN calls
+        try:
+            sh(f"ls {i}", session_id="spent")
+        except FivedriskDenial:
+            pass
+    ran = len(calls)
+    approvals.approve(log, info.value.approval_id, by="tester")
+    with pytest.raises(BudgetExceededError):
+        gate_approval.resume(info.value.approval_id)
+    assert len(calls) == ran
+
+
+def test_gate_resume_charges_the_session_budget(tmp_path):
+    log, calls = DecisionLog(tmp_path / "b.db"), []
+    sh = _budget_gate(log, calls, Policy(max_session_budget_tokens=10_000_000))
+    with pytest.raises(ApprovalRequired) as info:
+        sh("docker ps", session_id="charged")
+    before = hooks._budget_accumulators["charged"].snapshot()
+    approvals.approve(log, info.value.approval_id, by="tester")
+    assert gate_approval.resume(info.value.approval_id) == "ran"
+    after = hooks._budget_accumulators["charged"].snapshot()
+    assert after["cumulative_token_spend"] > before["cumulative_token_spend"]
+    assert after["pending_reservations"] == 0
+
+
+def test_gate_resume_runs_the_identity_check_of_the_held_call(log):
+    calls = []
+
+    @hooks.gate("Bash", policy=Policy(identity_required=True), log=log,
+                acting_identity=ActingIdentity(principal_id="svc-a",
+                                               principal_type=PrincipalType.SERVICE))
+    def sh(command):
+        calls.append(command)
+
+    with pytest.raises(ApprovalRequired) as info:
+        sh("docker ps")
+    approvals.approve(log, info.value.approval_id, by="tester")
+    gate_approval.resume(info.value.approval_id)
+    assert calls == ["docker ps"]
