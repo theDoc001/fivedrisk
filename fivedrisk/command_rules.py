@@ -128,9 +128,15 @@ _DOCKER_VOLUME_DELETE = (r"(?:" + _CMD_CHAR + r"*[ \t]volume[ \t]+(?:rm|remove|p
 # the files where fivedrisk keeps its log and its approvals, could release its own hold.
 _FIVEDRISK_STATE = (r"(?i:(?<![\w-])\.fivedrisk(?=[/'\" \t;&|\n)`]|$))|fivedrisk_decisions\.db")
 # `approvals` and then, in the same segment, `approve`, `refuse` or a substitution that could
-# write either word. Python code that imports the command line and names `approvals` counts too.
+# write either word, or `fivedrisk` and `approvals` with any subcommand but `list`. Python code
+# that imports the command line and names `approvals` counts too.
 _APPROVALS = r"(?<![\w-])approvals(?![\w-])"
-_SELF_APPROVAL = (_in_segment(_APPROVALS, _SEGMENT_CHAR + r"*(?:(?<![\w-])(?:approve|refuse)(?![\w-])|\$|`)")
+# After `fivedrisk ... approvals`, any word but `list`, `--help` or `-h`: a glob such as
+# `a?prove` or a quoted piece could still spell `approve`.
+_APPROVALS_NOT_LIST = (r"['\"]?[ \t]+(?!['\"]?(?:list|--help|-h)['\"]?(?=[ \t;&|)\n]|$))"
+                       r"[^ \t;&|\n)]")
+_SELF_APPROVAL = (_in_segment(r"(?<![\w-])fivedrisk(?![\w-])", _first(_APPROVALS) + _APPROVALS_NOT_LIST)
+                  + "|" + _in_segment(_APPROVALS, _SEGMENT_CHAR + r"*(?:(?<![\w-])(?:approve|refuse)(?![\w-])|\$|`)")
                   + r"|fivedrisk[ \t]*\.[ \t]*approvals(?!\w)"
                   r"|from[ \t]+fivedrisk[ \t]+import[ \t(]+(?:\w+[ \t]*,[ \t]*){0,8}approvals(?!\w)"
                   r"|\A(?=[\s\S]*(?:fivedrisk[ \t]*\.[ \t]*cli(?!\w)|(?:from|import)[ \t]+fivedrisk(?![\w.])))"

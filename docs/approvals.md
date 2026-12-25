@@ -87,9 +87,10 @@ the call runs once.
   fivedrisk does not check who they are.
 - **Code that runs as that user can get around it.** An agent that can run any code as the
   same user can write the approval itself. The default policy blocks a shell command that
-  names the approval commands or the state files. That rule matches text. It does not catch
-  a name built from pieces in code, an alias defined in an earlier command, or a script file
-  that calls the approval step. [rule-ids.md](rule-ids.md) lists the forms it reads. To close
+  names the state files, or `fivedrisk approvals` with any subcommand but `list`. That rule
+  matches text. It does not catch a name built from pieces in code, a glob or variable in place
+  of `fivedrisk` or a state path, arguments read from a file, an alias defined in an earlier
+  command, or a script file that calls the approval step. [rule-ids.md](rule-ids.md) lists the forms it reads. To close
   the gap, run the approver where the agent's shell cannot write the log file: as another
   user, on another host or in another container.
 - **Claude Code keeps its own prompt.** The Claude Code hook asks through Claude Code and

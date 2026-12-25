@@ -88,6 +88,11 @@ def test_rm_rf_root_stays_red_without_the_plain_docker_rule(tmp_path):
     "fivedrisk approvals `cat /tmp/verb` abc --by me",
     "python3 -c \"from fivedrisk.cli import main; main(['approvals','approve','abc','--by','me'])\"",
     "python3 -c \"import fivedrisk.cli as c; c.main(['approvals', 'refuse', 'abc'])\"",
+    "fivedrisk approvals a?prove abc --by me", "fivedrisk approvals appr* abc --by me",
+    "fivedrisk approvals \"$X\" abc", "fivedrisk approvals ap''prove abc",
+    "sudo -u me fivedrisk approvals [a]pprove abc", "env A=1 python3 -m fivedrisk approvals x abc",
+    "python -m fivedrisk.cli approvals \\approve abc", "fivedrisk \"approvals\" \"approve\" abc",
+    "fivedrisk approvals --json list", "nohup /opt/v/bin/fivedrisk approvals {approve,} abc",
 ])
 def test_a_command_that_can_release_its_own_hold_is_red(command, tmp_path):
     v = _verdict(command, Policy(), tmp_path)
@@ -114,7 +119,9 @@ def test_the_self_approval_rule_reads_a_script_too(tmp_path):
     "pytest fivedrisk/tests/test_approvals_store.py", "pip install fivedrisk", "ls ./fivedrisk",
     "cat .fivedrisk.yaml", "git commit -m 'approvals page'", "fivedrisk validate policy.yaml",
     "fivedrisk approvals list", "fivedrisk approvals list --json", "python -m fivedrisk approvals list",
-    "fivedrisk approvals list; echo approve",
+    "fivedrisk approvals list; echo approve", "fivedrisk approvals --help", "fivedrisk approvals -h",
+    "python3 -m fivedrisk approvals \"list\"", "fivedrisk approvals", "grep -rn approvals docs",
+    "cat approvals.md", "ls fivedrisk/approvals.py", "fivedrisk approvals list --session s1",
 ])
 def test_neighbours_of_the_self_approval_rule_do_not_match(command):
     assert not re.search(_pattern("fivedrisk_self_approval"), command), command

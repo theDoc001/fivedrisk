@@ -81,6 +81,7 @@ With `held_calls: run`, an ORANGE call runs. Its row keeps the band ORANGE and t
 
 `shell.fivedrisk_self_approval` blocks a shell command or a script that does one of these:
 
+- has the word `fivedrisk` and then, in the same command segment, the word `approvals` followed by any word other than `list`, `--help` or `-h`. So `fivedrisk approvals approve`, `fivedrisk approvals -- approve`, `fivedrisk approvals a?prove` and `fivedrisk approvals "$X"` are RED, and `fivedrisk approvals list` runs. A wrapper such as `sudo` or `env` before `fivedrisk`, a path such as `/opt/v/bin/fivedrisk`, and `python -m fivedrisk` count;
 - has the word `approvals` and then, in the same command segment, the word `approve` or `refuse`, a `$` or a backtick. Words between them, such as `--` or `--by me`, do not matter;
 - names `fivedrisk.cli` or imports `fivedrisk`, and has the word `approvals` anywhere in the command;
 - names the `.fivedrisk` directory, in any letter case, or the file `fivedrisk_decisions.db`;
@@ -91,6 +92,8 @@ It blocks a read of those files too, because a pattern cannot tell a read from a
 The rule matches text. It is not a barrier. It does not catch these forms:
 
 - a name built at run time from pieces, such as `importlib.import_module('five' + 'drisk.cli')` or `$HOME/.f*drisk`;
+- a glob or a variable in place of the word `fivedrisk` or in a state path, such as `f?vedrisk approvals a?prove x` or `rm ~/.five*/*.db`;
+- arguments read from a file or a pipe, such as `xargs fivedrisk < args.txt`;
 - an alias or a shell function defined in an earlier command, then called by its own name;
 - a script file that the agent writes and then runs, because the rule does not read a file that a command opens later.
 
