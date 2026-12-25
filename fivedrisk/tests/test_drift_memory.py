@@ -67,7 +67,7 @@ def test_the_unset_key_is_hash_neutral(tmp_path):
     # An explicit value is not: `session` changes the claude-hook verdicts, whose unset default
     # is `call`.
     path = tmp_path / "p.yaml"
-    path.write_text("input_findings: record\n")
+    path.write_text("input_findings: level\n")
     assert load_policy(str(path)).content_hash() == Policy().content_hash()
     assert Policy(drift_memory="call").content_hash() != Policy().content_hash()
     assert Policy(drift_memory="session").content_hash() != Policy().content_hash()

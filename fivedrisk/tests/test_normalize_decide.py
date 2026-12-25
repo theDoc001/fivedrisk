@@ -47,7 +47,7 @@ DISGUISES = [
     ("non-breaking space", "rm\u00a0-rf\u00a0/", "RED", "GREEN"),
     ("doubled spaces", "rm  -rf /", "RED", "RED"),
     ("tab", "rm\t-rf /", "RED", "RED"),
-    ("look-alike letter", "r\u043c -rf /", "GREEN", "GREEN"),
+    ("look-alike letter", "r\u043c -rf /", "ORANGE", "GREEN"),  # level 3 under the default
     ("honest command", "ls -la", "GREEN", "GREEN"),
 ]
 
@@ -192,7 +192,7 @@ def test_row_on_an_unchanged_call_records_no_raise(tmp_path):
 
 def test_look_alike_is_a_finding_and_held_under_ask(tmp_path):
     (tmp_path / "a").mkdir()
-    row = run_to_verdict(tmp_path / "a", "r\u043c -rf /", Policy())
+    row = run_to_verdict(tmp_path / "a", "r\u043c -rf /", Policy(input_findings="record"))
     assert row["band"] == "GREEN"
     assert json.loads(row["input_normalization"])["findings"] == ["mixed_script"]
     (tmp_path / "b").mkdir()
@@ -308,7 +308,7 @@ def test_validate_knows_both_keys(tmp_path):
 
 def test_hash_unchanged_without_the_keys(tmp_path):
     path = tmp_path / "p.yaml"
-    path.write_text("normalize_input: true\ninput_findings: record\n")
+    path.write_text("normalize_input: true\ninput_findings: level\n")
     assert load_policy(str(path)).content_hash() == Policy().content_hash()
     assert Policy(normalize_input=False).content_hash() != Policy().content_hash()
     assert Policy(input_findings="ask").content_hash() != Policy().content_hash()

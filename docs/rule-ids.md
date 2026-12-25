@@ -44,6 +44,8 @@ A GREEN call has no rule id in `matched_rules` unless a source raised a dimensio
 | `script_scan.ask` | `script_scan: ask` capped the band at ORANGE. |
 | `normalizer.bound` | The input is past a normalizer limit. |
 | `input_findings.ask` | `input_findings: ask` held the call. |
+| `normalizer.level2` | `input_findings: level`, the default, raised the band one step for a level 2 command. |
+| `normalizer.level3` | `input_findings: level`, the default, held a level 3 command at ORANGE. |
 | `drift.<name>` | Session drift raised the band, such as `drift.markov_absorption` or `drift.external_contact`. |
 | `refusal_hold` | `refusal_hold` held the call. |
 | `session.unverified`, `session.log_fallback`, `session.principal_unverified` | A session state hold. |

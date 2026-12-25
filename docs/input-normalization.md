@@ -64,7 +64,7 @@ The text normalization also runs on the variable view. A non-breaking space or a
 The view reads more than a shell keeps in two cases. An assignment inside a subshell, `( )` or `$( )`, counts for later words, though a shell drops it. An assignment inside a function body counts even when the function is never called. In both cases the view can only raise a band.
 
 ## Findings
-The normalizer names what it saw. A finding alone does not change the band unless you set `input_findings: ask`.
+The normalizer names what it saw. Under the default, `input_findings: level`, a finding changes the band only through the level of the call (see Levels). Under `input_findings: ask`, any finding holds the call.
 
 | Finding | Meaning |
 |---|---|
@@ -84,7 +84,14 @@ The normalizer names what it saw. A finding alone does not change the band unles
 Honest input can raise a finding. Example: `sed -i'' ...` raises `shell_quote_in_word`.
 
 ## Levels
-Each call also gets one level from 0 to 4. The level says how much the copies had to undo. It is recorded only: in this version it does not change a band.
+Each call also gets one level from 0 to 4. The level says how much the copies had to undo. Under the default, `input_findings: level`, it changes the band:
+
+- Level 2 raises the band one step, and never past ORANGE. A GREEN call becomes YELLOW and still runs, even when the YELLOW band is off. The rule id is `normalizer.level2`.
+- Level 3 holds the call at ORANGE. The rule id is `normalizer.level3`.
+- Level 4 holds the call at ORANGE or above, as `normalizer_bound` always has.
+- A level alone never gives RED, and it never lowers a band.
+
+Set `input_findings: record` to record the level and change no band, as in 0.8.2.
 
 | Level | When |
 |---|---|
@@ -100,12 +107,12 @@ The highest level that applies wins. A command field is the `command` of a `Bash
 
 ```yaml
 normalize_input: true      # default. false turns both copies off
-input_findings: record     # default. ask holds any call with a finding at ORANGE or above
+input_findings: level      # default. record only records; ask holds any call with a finding at ORANGE or above
 ```
 
 `normalize_input` is a boolean, because YAML reads a bare `off` as false. `input_findings` has no `block` value: a finding is evidence of a disguise, not of harm.
 
-Neither key changes `config_hash` while it holds its default. So an unchanged policy keeps its hash across the upgrade while some verdicts rise. The `input_normalization` column on the audit row tells the two cases apart.
+Neither key changes `config_hash` while it holds its default. An explicit `input_findings: record` does change it. Every `config_hash` changed in 0.9.0, because the default command rules are policy content. The `input_normalization` column on the audit row records the level of each call.
 
 ## Limits
 A call past a limit is not normalized and not cut short. It is held at ORANGE or above with the finding `normalizer_bound`, and the rationale says so.
@@ -131,8 +138,8 @@ Each row written after the normalizer ran carries `input_normalization`, canonic
 - Anything piped into an interpreter, for example `echo ... | base64 -d | sh` or `curl ... | sh`. The shell view decodes no pipeline.
 - Percent-encoding, HTML entities, base64 and hex in ordinary text.
 - `eval`, aliases, arithmetic and here-documents beyond their text.
-- Look-alike letters. A Cyrillic or Greek letter that looks Latin stays as it is. It raises `mixed_script`, which is a finding, not a decode: `rм -rf /` with a Cyrillic letter stays GREEN unless you set `input_findings: ask`.
-- A word that mixes a shell quote with an invisible character, a non-breaking space or a full-width letter. A shell runs such a word as a different command name. It raises a finding, held under `input_findings: ask`.
+- Look-alike letters. A Cyrillic or Greek letter that looks Latin stays as it is. It raises `mixed_script`, which is a finding, not a decode: `rм -rf /` with a Cyrillic letter is level 3, so it is held at ORANGE under the default. It is not read as `rm -rf /`, so it does not get the RED of that command. Under `input_findings: record` it stays GREEN.
+- A word that mixes a shell quote with an invisible character, a non-breaking space or a full-width letter. A shell runs such a word as a different command name. It raises a finding, held under `input_findings: ask`, and raised by its level under the default.
 - Command substitution. A `$(...)` or backquote substitution whose body is not `printf` or `echo` with literal arguments stays as text; the command it runs is not read.
 
 Gate each nested call where the host runs it. That call carries the arguments after the script has built them.

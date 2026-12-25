@@ -52,7 +52,7 @@ _HASH_NEUTRAL_DEFAULTS: Dict[tuple[str, str], Any] = {
     ("FieldValuePredicate", "normalize"): ("case", "space"),
     ("Policy", "script_scan"): "score",
     ("Policy", "normalize_input"): True,
-    ("Policy", "input_findings"): "record",
+    ("Policy", "input_findings"): "level",
     ("Policy", "refusal_hold"): None,
     ("Policy", "drift_memory"): None,
 }

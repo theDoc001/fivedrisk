@@ -107,14 +107,18 @@ def test_never_lower_through_the_core(tmp_path):
     from fivedrisk.policy import Policy
     log = DecisionLog(tmp_path / "p.db")
     on, off = Policy(), Policy(normalize_input=False)
-    ask = Policy(input_findings="ask")
+    # `ask` acts on findings only; a level 2 with no finding (two changed views) is raised by the
+    # default `level` and not by `ask`, so `ask` is compared with `record`.
+    record, ask = Policy(input_findings="record"), Policy(input_findings="ask")
     for i in range(2000):
         tool, tool_input = _example(i)
         b_on = to_verdict(tool, tool_input, on, log=log).band
         b_off = to_verdict(tool, tool_input, off, log=log).band
+        b_rec = to_verdict(tool, tool_input, record, log=log).band
         b_ask = to_verdict(tool, tool_input, ask, log=log).band
         assert _ORDER[b_on] >= _ORDER[b_off], (i, tool, tool_input, b_on, b_off)
-        assert _ORDER[b_ask] >= _ORDER[b_on], (i, tool, tool_input, b_ask, b_on)
+        assert _ORDER[b_on] >= _ORDER[b_rec], (i, tool, tool_input, b_on, b_rec)
+        assert _ORDER[b_ask] >= _ORDER[b_rec], (i, tool, tool_input, b_ask, b_rec)
 
 
 def test_never_lower_on_every_surface(tmp_path):

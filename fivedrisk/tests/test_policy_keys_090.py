@@ -88,17 +88,20 @@ def test_level_holds_a_level_3_command_that_record_lets_run(tmp_path):
     log = DecisionLog(tmp_path / "d.db")
     call = ("Bash", {"command": "r​m notes.txt"})
     level = load_policy(_write(tmp_path, "input_findings: level\n"))
-    assert to_verdict(*call, Policy(), log=log).band == "GREEN"
+    record = load_policy(_write(tmp_path, "input_findings: record\n"))
+    assert to_verdict(*call, record, log=log).band == "GREEN"
     assert to_verdict(*call, level, log=log).band == "ORANGE"
+    assert to_verdict(*call, Policy(), log=log).band == "ORANGE"  # level is the default
 
 
 def test_a_new_key_at_its_default_leaves_the_hash_unchanged(tmp_path):
     plain = load_policy(_write(tmp_path, "version: '0.2.0'\n")).content_hash()
     same = load_policy(_write(tmp_path, "unlisted_tool: score\nheld_calls: hold\n"
-                                        "approval_ttl_seconds: 900\n")).content_hash()
+                                        "approval_ttl_seconds: 900\ninput_findings: level\n")
+                       ).content_hash()
     assert plain == same == Policy().content_hash()
     for text in ("unlisted_tool: hold\n", "held_calls: run\n", "approval_ttl_seconds: 60\n",
-                 "input_findings: level\n"):
+                 "input_findings: record\n"):
         assert load_policy(_write(tmp_path, text)).content_hash() != plain, text
 
 

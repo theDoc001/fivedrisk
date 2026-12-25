@@ -20,7 +20,7 @@ from fivedrisk.core import ADAPTER, APPROVE, BLOCK, EXECUTE, decide
 from fivedrisk.errors import BandBlockError, IdentityRequiredError
 from fivedrisk.logger import DecisionLog
 from fivedrisk.mcp_server import check_call
-from fivedrisk.policy import Policy
+from fivedrisk.policy import Policy, load_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -176,6 +176,7 @@ def test_no_event_path_writes_nothing(tmp_path, log, monkeypatch):
 # --- input_findings: level ---------------------------------------------------------
 
 LEVEL = Policy(input_findings="level")
+RECORD = Policy(input_findings="record")
 YELLOW_ON = Policy(input_findings="level", enable_yellow_band=True)
 
 
@@ -207,7 +208,7 @@ def _db(tmp_path):
 def test_level_table(command, level, band, rule):
     from fivedrisk.normalize import normalize_call
     assert normalize_call("Bash", {"command": command}).level == level
-    v, base = _band(command), _band(command, Policy())
+    v, base = _band(command), _band(command, RECORD)
     assert v.band == band
     order = ["GREEN", "YELLOW", "ORANGE", "RED"]
     assert order.index(v.band) >= order.index(base.band)
@@ -220,7 +221,7 @@ def test_level2_from_green_shows_yellow_and_runs_with_the_yellow_band_off():
     v = _band('l"s"')
     assert v.band == "YELLOW" and v.sentinel == EXECUTE
     assert v.rule_id == "normalizer.level2" and "level 2" in v.reason
-    assert _band('l"s"', Policy()).band == "GREEN"
+    assert _band('l"s"', RECORD).band == "GREEN"
     assert _band('l"s"', YELLOW_ON).band == "YELLOW"
 
 
@@ -243,7 +244,7 @@ def test_level_never_counts_in_non_command_text():
     body = "Hello, the rмs report and x​y are attached"
     v = to_verdict("send_email", {"to": "a@example.com", "body": body}, LEVEL,
                    log=DecisionLog(_DB))
-    base = to_verdict("send_email", {"to": "a@example.com", "body": body}, Policy(),
+    base = to_verdict("send_email", {"to": "a@example.com", "body": body}, RECORD,
                       log=DecisionLog(_DB))
     assert v.band == base.band
     assert not any(r.startswith("normalizer.level") for r in v.matched_rules)
@@ -263,7 +264,7 @@ def test_property_red_under_level_implies_red_under_record():
     for _ in range(400):
         tool, value = _random_call(rng)
         lv = to_verdict(tool, value, LEVEL, log=DecisionLog(_DB))
-        rec = to_verdict(tool, value, Policy(), log=DecisionLog(_DB))
+        rec = to_verdict(tool, value, RECORD, log=DecisionLog(_DB))
         if lv.band == "RED":
             assert rec.band == "RED", (tool, value)
         if tool != "Bash":
@@ -278,8 +279,11 @@ def test_an_error_in_the_level_step_blocks(monkeypatch):
     assert v.sentinel == BLOCK and v.error_type == "RuntimeError"
 
 
-def test_default_input_findings_stays_record():
-    assert Policy().input_findings == "record"
+def test_default_input_findings_is_level(tmp_path):
+    assert Policy().input_findings == "level"
+    empty = tmp_path / "p.yaml"
+    empty.write_text("version: '0.2.0'\n")
+    assert load_policy(str(empty)).input_findings == "level"
 
 
 # --- held_calls: run ---------------------------------------------------------------

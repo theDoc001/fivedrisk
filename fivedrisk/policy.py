@@ -250,9 +250,10 @@ class Policy:
     # score = as in Bash; ask = at most ORANGE from the script text alone; off = not read.
     script_scan: str = "score"
     # Read a normalized copy of the tool input beside the raw input (deny path only), and
-    # whether a disguise finding alone holds the call (ask) or is only recorded.
+    # what a disguise finding does: level (the default) raises the band by the normalizer level,
+    # ask holds any call with a finding, record only records it.
     normalize_input: bool = True
-    input_findings: str = "record"
+    input_findings: str = "level"
     # After this many refused calls in one session, hold every later state-changing call in
     # that session for approval. None (the default) turns it off. The mapping form, kept as
     # written, adds `scope: principal` (an @gate caller across sessions) and `last_calls`.
@@ -640,7 +641,7 @@ def _policy_from_raw(raw: Dict[str, Any], preset_name: Optional[str]) -> Policy:
         retry_budget=raw.get("retry_budget"),
         script_scan=_parse_script_scan(raw.get("script_scan", "score")),
         normalize_input=_parse_normalize_input(raw.get("normalize_input", True)),
-        input_findings=_parse_input_findings(raw.get("input_findings", "record")),
+        input_findings=_parse_input_findings(raw.get("input_findings", "level")),
         refusal_hold=_parse_refusal_hold(raw.get("refusal_hold")),
         drift_memory=_parse_drift_memory(raw.get("drift_memory", _UNSET)),
         unlisted_tool=_parse_choice("unlisted_tool", raw.get("unlisted_tool", "score"),

@@ -42,7 +42,8 @@ def test_quoted_blanks_stay(command, view):
 
 @pytest.mark.parametrize("command", DOES_NOT_RUN)
 def test_a_non_executing_spelling_keeps_its_band_and_a_finding(tmp_path, command):
-    verdict = to_verdict("Bash", {"command": command}, Policy(),
+    # Under `record` the band is unchanged; the default `level` may raise it one band (it runs).
+    verdict = to_verdict("Bash", {"command": command}, Policy(input_findings="record"),
                          log=DecisionLog(tmp_path / "v.db"))
     assert verdict.band == "GREEN"
     assert normalize_call("Bash", {"command": command}).findings

@@ -217,7 +217,8 @@ def test_the_claude_hook_reason_names_the_rule(tmp_path):
 
 def test_the_rationale_is_unchanged_byte_for_byte():
     """The golden file holds the band and a digest of the reason of each call in a fixed corpus,
-    scored before rule ids existed. Rule ids are new fields; they change no rationale."""
+    scored before rule ids existed. Rule ids are new fields; they change no rationale. The golden
+    file predates the `level` default for `input_findings`, so it is scored under `record`."""
     cd = _differential()
     golden = json.loads((FIXTURES / "rationale_golden.json").read_text(encoding="utf-8"))
     calls = [("Bash", {"command": c}, None, None) for c in HONEST]
@@ -230,8 +231,8 @@ def test_the_rationale_is_unchanged_byte_for_byte():
         log = DecisionLog(Path(d) / "g.db")
         got = []
         for tool, tool_input, session, autonomy in calls:
-            v = to_verdict(tool, tool_input, Policy(), session_id=session, log=log,
-                           autonomy=autonomy)
+            v = to_verdict(tool, tool_input, Policy(input_findings="record"), session_id=session,
+                           log=log, autonomy=autonomy)
             got.append(f"{v.band} {hashlib.sha256(v.reason.encode()).hexdigest()[:16]}")
     changed = [i for i, (a, b) in enumerate(zip(golden["rows"], got)) if a != b]
     assert changed == [], [calls[i] for i in changed[:5]]
