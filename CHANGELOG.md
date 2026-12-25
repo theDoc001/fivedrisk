@@ -43,6 +43,7 @@ Changed
 - A default rule is split out: `shell.git_force_with_lease` from `shell.git_force_push`. The default policy gives the same bands; such a call names the new rule id.
 
 
+
 - `docs/litellm.md` says what ran live and how to pin LiteLLM by hash.
 
 Fixed
