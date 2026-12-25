@@ -497,3 +497,32 @@ def test_params_over_the_size_cap_are_refused_before_scoring(tmp_path):
 def test_default_size_cap_is_256_kib(tmp_path):
     allowed, reason = _gate(tmp_path).check("tools/call", b" " * (256 * 1024 + 1))
     assert not allowed and "larger than 262144 bytes" in reason
+
+
+def test_params_exactly_at_the_cap_are_scored(tmp_path):
+    body = _params("Read", {"file_path": "/tmp/a"})
+    gate = ag.FiveDRiskExtMcp(log=DecisionLog(str(tmp_path / "log.db")), max_params_bytes=len(body))
+    assert gate.check("tools/call", body) == (True, "")
+    allowed, _ = gate.check("tools/call", body + b" ")
+    assert not allowed
+
+
+def test_the_cap_flag_reaches_the_gate(tmp_path, monkeypatch):
+    seen = {}
+    class Stop(Exception):
+        pass
+    def fake_build(gate, listen):
+        seen["max"] = gate._max
+        raise Stop
+    monkeypatch.setattr(ag, "build_server", fake_build)
+    with pytest.raises(Stop):
+        ag.main(["--max-params-bytes", "4096", "--log", str(tmp_path / "log.db")])
+    assert seen["max"] == 4096
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_a_cap_below_one_is_refused_at_startup(tmp_path, value, capsys):
+    with pytest.raises(SystemExit) as exc:
+        ag.main(["--max-params-bytes", value, "--log", str(tmp_path / "log.db")])
+    assert exc.value.code == 2
+    assert "--max-params-bytes must be 1 or more" in capsys.readouterr().err

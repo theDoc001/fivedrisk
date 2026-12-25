@@ -149,6 +149,8 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--max-params-bytes", type=int, default=MAX_PARAMS_BYTES,
                     help="refuse tools/call params larger than this, before scoring (default 262144)")
     a = ap.parse_args(argv)
+    if a.max_params_bytes < 1:
+        ap.error("--max-params-bytes must be 1 or more")
     gate = FiveDRiskExtMcp(load_policy(a.policy) if a.policy else None,
                            DecisionLog(a.log) if a.log else None, a.max_params_bytes)
     server, _ = build_server(gate, a.listen)
