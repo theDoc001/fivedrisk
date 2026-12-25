@@ -35,7 +35,7 @@ fivedrisk assesses whether an action is **safe to run** (dangerous, out-of-polic
 
 ## Features
 
-- **5D scoring engine**: deterministic, about 60µs per action (p50) on Apple silicon, no LLM calls. See [Performance](performance.md) for full numbers.
+- **5D scoring engine**: deterministic, about 120µs per action (p50) on Apple silicon in 0.9.0, no LLM calls. See [Performance](performance.md) for full numbers.
 - **Session drift**: raises later actions in a session after it has reached sensitive data or a high band. See [Session drift](session-drift.md).
 - **Session accumulator**: O(1) counter-based drift tracking for the common case.
 - **Injection scanner**: a fixed list of regex patterns for instruction override, role hijack and prompt exfiltration. From 0.8.0 it also reads a normalized copy of the input. It does not decode base64 or hex in ordinary text.
