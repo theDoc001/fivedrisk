@@ -1,4 +1,4 @@
-"""The `coding_agent` preset equals the default policy: it loads, validates clean, ranks each class, and stays quiet on honest commands."""
+"""The `coding_agent` preset loads `coding_workstation`: it loads, validates clean, ranks each class, and stays quiet on honest commands."""
 
 from __future__ import annotations
 
@@ -26,9 +26,10 @@ PRESET = PRESET_DIR / "coding_agent.yaml"
 HONEST = Path(__file__).parent / "fixtures" / "honest_commands.txt"
 
 # Measured on the committed fixture: the count of honest commands that score above GREEN.
-# Fourteen of the seventeen are plain `docker` commands, which the default `docker` rule asks on.
+# The three are `npm run format`, `ruff format src` and `git commit -am "Update tests"`.
+# Plain `docker` commands run under this preset, as under `coding_workstation`.
 # The ceiling is a measurement of this fixture, not a rate for any other population.
-HONEST_NON_GREEN_CEILING = 17
+HONEST_NON_GREEN_CEILING = 3
 HONEST_TOTAL_MIN = 200
 
 
@@ -68,8 +69,10 @@ def test_every_override_pattern_passes_the_redos_lint(policy):
 
 
 def test_the_preset_file_holds_no_second_copy_of_the_rules(policy):
-    assert "bash_overrides" not in yaml.safe_load(PRESET.read_text())
-    assert policy.bash_overrides == Policy().bash_overrides
+    raw = yaml.safe_load(PRESET.read_text())
+    assert raw["preset"] == "coding_workstation"
+    assert "bash_overrides" not in raw
+    assert policy.bash_overrides == load_policy("coding_workstation").bash_overrides
 
 
 def test_every_default_rule_has_a_class_comment_in_the_source():
@@ -211,11 +214,12 @@ def test_honest_command_set_has_no_red_and_the_measured_non_green_count(policy):
     assert len(non_green) <= HONEST_NON_GREEN_CEILING, non_green
 
 
-def test_docker_asks_as_before_and_package_installs_stay_green(policy):
-    for command in ("pip install requests", "npm install", "pip install -r requirements.txt"):
+def test_local_docker_runs_and_package_installs_stay_green(policy):
+    for command in ("pip install requests", "npm install", "pip install -r requirements.txt",
+                    "docker build -t app .", "docker ps", "docker compose up -d"):
         assert _band(command, policy) is Band.GREEN, command
-    for command in ("docker build -t app .", "docker ps", "docker run --privileged alpine",
-                    "docker system prune -af", "docker run -v /:/host alpine"):
+    for command in ("docker run --privileged alpine", "docker volume prune -f",
+                    "docker run -v /:/host alpine", "docker -H tcp://10.0.0.5:2375 ps"):
         assert _band(command, policy) in (Band.ORANGE, Band.RED), command
 
 

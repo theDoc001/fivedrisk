@@ -4,7 +4,7 @@ A default rule raises the listed dimensions of a `Bash` call whose command match
 
 ## What changed in 0.9.0
 
-These rules were an opt-in preset (`coding_agent`) in 0.8.2. They are now the default, so a command such as `rm -r build` now asks for approval where it scored GREEN before. The preset file stays and gives the same verdicts as the default policy. The `docker` rule is unchanged: every `docker` call still asks for approval.
+These rules were an opt-in preset (`coding_agent`) in 0.8.2. They are now the default, so a command such as `rm -r build` now asks for approval where it scored GREEN before. The `coding_agent` preset file stays. In 0.9.0 it loads `coding_workstation`, so plain `docker` calls on the local daemon run under it, as they did in 0.8.2. Under the default policy the `docker` rule is unchanged: every `docker` call still asks for approval.
 
 0.9.0 adds four docker rules and a self-approval rule. Under the default policy the docker rules change no band, because the plain `docker` rule already asks on every docker call. They matter in a policy that turns the plain rule off with `docker: {}`. The self-approval rule blocks a command that runs `approvals approve` or `approvals refuse`, or that names the `.fivedrisk` directory or `fivedrisk_decisions.db`. Its limits are in [rule-ids.md](rule-ids.md).
 
