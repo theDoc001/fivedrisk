@@ -53,9 +53,12 @@ def parse_line(text: str) -> Dict[str, Any]:
     return call
 
 
-def _covered(matched: Iterable[str]) -> bool:
-    """A call is covered when at least one matched rule is not a baseline or unlisted-tool id."""
-    return any(not (m.startswith(_UNCOVERED[0]) or m == _UNCOVERED[1]) for m in matched)
+def _covered(matched: Iterable[str], tool: str, policy: Any) -> bool:
+    """A call is covered when its tool has a `tool_defaults` entry, or when a matched rule is
+    not a baseline or unlisted-tool id. A listed tool is never offered a placeholder entry, so
+    the snippet cannot replace an entry the policy has."""
+    return tool in policy.tool_defaults or any(
+        not (m.startswith(_UNCOVERED[0]) or m == _UNCOVERED[1]) for m in matched)
 
 
 def reason_text(rationale: Optional[str]) -> str:
@@ -147,7 +150,7 @@ def scan(lines: Iterable[str], policy_spec: Optional[str], against_spec: Optiona
                    "reason": reason_text(verdict.reason)}
             result.total += 1
             result.bands[verdict.band] = result.bands.get(verdict.band, 0) + 1
-            if not _covered(verdict.matched_rules):
+            if not _covered(verdict.matched_rules, call["tool_name"], policy):
                 entry = result.uncovered.setdefault(call["tool_name"], {"calls": 0, "first_line": number})
                 entry["calls"] += 1
             if other is not None:

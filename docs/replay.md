@@ -24,7 +24,7 @@ From a source checkout, `"$PYTHON_BIN" examples/replay_calls.py CALLS.jsonl --po
 
 1. Counts by band.
 2. Every call: its line number, tool, band, sentinel (`execute`, `approve` or `block`) and `rule_id`. The ids are listed in [rule-ids.md](rule-ids.md). A call that is not GREEN also shows its reason after the rule id. The reason is the bracketed text of the verdict's rationale, or the rationale after its score prefix.
-3. Calls no rule covered: calls whose matched rules (`matched_rules`) are only `tool_default:<tool>` or `unlisted_tool`. They are grouped by tool name, with a `tool_defaults` snippet to fill in. The snippet holds placeholders. You choose the numbers.
+3. Calls no rule covered: calls of a tool with no `tool_defaults` entry whose matched rules (`matched_rules`) are only `unlisted_tool`. A tool that has an entry is never listed, so the snippet never replaces an entry you wrote. They are grouped by tool name, with a `tool_defaults` snippet to fill in. The snippet holds placeholders. You choose the numbers.
 4. With `--against`: band changes, higher and lower, and each lower call.
 5. Malformed lines.
 
@@ -32,7 +32,7 @@ From a source checkout, `"$PYTHON_BIN" examples/replay_calls.py CALLS.jsonl --po
 
 ```
 Replay of recorded calls against examples/payment_policy/policy.yaml
-Policy content hash: 32fc944fccd4abed
+Policy content hash: 7f41a3c02767f14c
 Total calls scored: 8
 Calls per band: GREEN 4, YELLOW 0, ORANGE 3, RED 1
 
@@ -47,15 +47,10 @@ Every call:
   line 9: read_balance GREEN execute score.composite
 
 Calls no rule covered:
-  read_balance: 2 call(s), first at line 1
   send_email: 1 call(s), first at line 4
   send_payment: 1 call(s), first at line 3
 Add an entry for each tool, then set the numbers:
 tool_defaults:
-  "read_balance":
-    tool_privilege: 0  # set 0 to 4
-    reversibility: 0  # set 0 to 4
-    external_impact: 0  # set 0 to 4
   "send_email":
     tool_privilege: 0  # set 0 to 4
     reversibility: 0  # set 0 to 4

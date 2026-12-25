@@ -141,3 +141,16 @@ def test_a_call_that_does_not_run_shows_its_reason_after_the_rule_id(tmp_path):
         assert call["reason"]
         assert (f"  line {call['line']}: {call['tool']} {call['band']} {call['sentinel']} "
                 f"{call['rule_id']}: {call['reason']}") in text
+
+
+def test_a_tool_with_a_tool_defaults_entry_is_not_listed_as_uncovered(tmp_path):
+    policy = tmp_path / "p.yaml"
+    policy.write_text('version: "0.2.0"\ntool_defaults:\n  issue_refund: {tool_privilege: 3}\n'
+                      '  read_order: {tool_privilege: 0}\n', encoding="utf-8")
+    calls = tmp_path / "c.jsonl"
+    calls.write_text("".join(json.dumps({"tool_name": t, "tool_input": {"id": 1}}) + "\n"
+                             for t in ("issue_refund", "read_order", "export_all")), encoding="utf-8")
+    data = json.loads(_cli([calls, "--policy", policy, "--json"], tmp_path).stdout)
+    assert sorted(data["no_rule_covered"]) == ["export_all"]
+    assert "issue_refund" not in data["tool_defaults_snippet"]
+    assert "read_order" not in data["tool_defaults_snippet"]
