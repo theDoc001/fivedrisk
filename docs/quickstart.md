@@ -114,7 +114,7 @@ The deterministic scoring engine works for any `Action` shape; tool-call classif
 
 ## 4. Pick a preset (or tune your own)
 
-Six YAML presets ship at `fivedrisk/policies/presets/`:
+Twelve YAML presets ship at `fivedrisk/policies/presets/`. Six are starting profiles: `customer_operations`, `data_sql`, `gateway_platform`, `coding_workstation`, `coding_ci` and `observe`. Write a policy from one with `fivedrisk init --profile NAME --tool NAME:read|write|ask --out policy.yaml`, or put `preset: NAME` at the top of your own file. See [profiles.md](profiles.md). The other six:
 
 - `read_only.yaml`. Agents that only read. Anything that writes or executes escalates.
 - `human_approval_required.yaml`. Every write requires HITL approval.
@@ -129,6 +129,26 @@ policy = load_policy("path/to/fivedrisk/policies/presets/read_only.yaml")
 ```
 
 Or copy one to `policy.yaml` in your project and edit. The schema is documented inline at the top of every preset.
+
+## 4b. Approve a held call, read the rule, replay your calls
+
+A held `@gate` call raises `ApprovalRequired`, a `BandBlockError` with `.approval_id`. A person approves the id. The call then runs once:
+
+```bash
+fivedrisk --log-path fivedrisk_decisions.db approvals list
+fivedrisk --log-path fivedrisk_decisions.db approvals approve ID --by NAME
+```
+
+```python
+from fivedrisk import gate_approval
+gate_approval.resume("ID")   # runs the held call once, with the arguments it was scored on
+```
+
+In code, `fivedrisk.approvals.approve(log, approval_id, by=...)` and `refuse(...)` do the same. On `to_verdict` and the other surfaces, the result carries `approval_id`; send the same call again with `approval_id=`. See [approvals.md](approvals.md).
+
+Every verdict names its rule: `Verdict.rule_id` and `Verdict.matched_rules`, with the ids in [rule-ids.md](rule-ids.md). To see what a policy does to calls you recorded, run `fivedrisk replay calls.jsonl --policy policy.yaml --against default` ([replay.md](replay.md)).
+
+New policy keys in 0.9.0: `preset`, `unlisted_tool` (`score` or `hold`), `held_calls` (`hold` or `run`), `approval_ttl_seconds` (default 900), and the value `level` for `input_findings`, now the default.
 
 ## 5. Narrow your agent's scope so the rules match what matters
 
