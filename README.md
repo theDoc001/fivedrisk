@@ -68,9 +68,9 @@ Three things to know before you rely on it:
 - **Value rules are patterns, not numeric comparisons.** The payment rule matches an amount that starts with five or more digits. An amount sent as text with a separator, such as 48,000.00, does not match.
 - **Errors.** If the input is invalid or the engine errors, the call blocks.
 
-Finding. With no policy file, 26 default rules cover `Bash` commands. They hold recursive delete in any flag order, `dd` to a device, force push in its common spellings, a download piped to a shell and a read of a credential file sent out on one line, among other classes. A command such as `rm -r /var/lib/app` or `git push -f origin main` scored GREEN before 0.9.0 and is now held. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md), and the page lists what the rules do not match. The defaults are a starting point. Write floors for your own tools.
+Finding. With no policy file, 31 default rules cover `Bash` commands. They hold recursive delete in any flag order, `dd` to a device, force push in its common spellings, a download piped to a shell and a read of a credential file sent out on one line, among other classes. A command such as `rm -r /var/lib/app` or `git push -f origin main` scored GREEN before 0.9.0 and is now held. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md), and the page lists what the rules do not match. The defaults are a starting point. Write floors for your own tools.
 
-Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Six presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/). Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
+Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Twelve presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/); six of them are the starting profiles in section B. Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
 
 ## B. Each call is checked before it runs
 
@@ -84,7 +84,7 @@ Why rules and not more prompts. People who approve prompts all day stop reading 
 |---|---|
 | GREEN | runs, normal logging |
 | YELLOW | opt-in (`enable_yellow_band: true`); runs, logged with full rationale. Your stack can pass each YELLOW decision from the `event_path` stream to an observer LLM that you run; 5D ships no observer and no routing for one. Folded into GREEN by default |
-| ORANGE | held: the call does not run. The Claude Code hook asks the user. `@gate`, the gateway and the framework adapters block it with no approval step |
+| ORANGE | held: the call does not run. The Claude Code hook asks the user. Every other surface returns an approval id; after a person approves it, the same call runs once |
 | RED | blocked |
 
 ### Quickstart
@@ -98,6 +98,24 @@ python3 -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 ```
 
 The `-I` flag runs Python in isolated mode, so the install ignores your user site-packages and `PYTHON*` environment variables.
+
+Pick a starting profile. Tell `init` what your agent does and name its tools. It writes a policy file that you read, validate and load.
+
+```bash
+fivedrisk init --profile customer_operations --tool lookup_order:read --tool issue_refund:ask --out policy.yaml
+fivedrisk validate policy.yaml
+```
+
+| Profile | For an agent that |
+|---|---|
+| `customer_operations` | looks up orders, writes tickets, sends messages, may refund |
+| `data_sql` | runs SQL through a query tool |
+| `gateway_platform` | calls HTTP endpoints, MCP servers and a code sandbox |
+| `coding_workstation` | writes code and runs shell commands on your machine; local `docker` runs |
+| `coding_ci` | does the same in a CI job with no person at the keyboard |
+| `observe` | you want to watch first: held calls run and are logged, RED still blocks |
+
+The first three hold a tool you did not list. Run `fivedrisk init` with no `--profile` on a terminal and it asks. Details: [`docs/profiles.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md).
 
 Wrap one function. This one uses the default rules and a stand-in body, so no shell starts.
 
@@ -133,6 +151,8 @@ Verified on fivedrisk 0.9.0:
 
 `ran` holds only the first command. `ApprovalRequired` is a `BandBlockError`; both import from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
 
+Approve a held call. `ApprovalRequired` carries `.approval_id`. A person runs `fivedrisk --log-path decisions.db approvals approve ID --by NAME`. Then `fivedrisk.gate_approval.resume(ID)` runs the held call once, with the arguments it was scored on. A changed input, a second use or an expired id blocks. The other surfaces, the callback and the limits: [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
+
 Example with the policy from section A. Three functions wrapped with `@gate`, each called once. The code is [`examples/payment_policy/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/payment_policy/run.py). Output, with each exception shortened to its type, band and reason:
 
 ```
@@ -166,7 +186,7 @@ No AI model is in this path. Optionally, you can route held calls to an LLM as a
 
 When the gate cannot decide, the call does not run. Every surface decides through one core, and that core turns any classify error into one audited block. Invalid input or an engine error blocks the call. A call too large to read (over 1,000,000 characters, nested over 32 levels, or a Bash command over 100,000 characters) is held at ORANGE with the finding `normalizer_bound`.
 
-Disguised input. A `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A normalized copy can raise a band, never lower one. The tool receives the original input.
+Disguised input. A `Bash` command is also read as a shell reads it, and every string is also read with invisible characters removed and in Unicode compatibility form. A normalized copy can raise a band, never lower one. A command the normalizer had to undo is also raised by its level, at most to ORANGE. The tool receives the original input.
 
 Framework context. NIST AI RMF, the Govern and Manage functions: documented rules for how an AI system may act, and a way to act on a risk when it shows. A 5D policy file with named rules is one such document.
 
@@ -196,9 +216,11 @@ This is the section for the person who answers afterwards: the security lead in 
 
 How it works. Every decision is one row in a local SQLite log: tool, band, the rule that fired, its reason, the policy version, and a hash of the input. The log keeps the hash, not the input, so keep your own record of what was to be paid.
 
+The rule has a name. The `rule_id` column and `Verdict.rule_id` name the rule that set the band, such as `floor:five-figure-payment`, `shell.rm_rf` or `score.composite`. `matched_rules` lists every rule that raised a score. The ids: [`docs/rule-ids.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/rule-ids.md).
+
 Since 0.7.0 six columns answer who authorised a call, which policy content decided it, and whether a row changed: `acting_principal_id`, `acting_principal_type`, `outcome_history`, `config_hash`, `prev_hash`, `record_hash`. `config_hash` comes from `Policy.content_hash()`, which covers every field that can change a verdict, so two policies with the same version string and different rules stay distinguishable.
 
-A copy for your SIEM. Set `event_path` and the gate writes one JSON line per decision: tool, band, reason, policy version and the five risk scores.
+A copy for your SIEM. Set `event_path` in `configure()`, or the environment variable `FIVEDRISK_EVENT_PATH`, and every surface writes one JSON line per decision row: the row id and hash, tool, band, rule id, policy hash and the five risk scores. The event holds no input text.
 
 Framework context. EU AI Act, record-keeping for high-risk systems: events are logged automatically while the system runs, and deployers keep those logs. The 5D decision log is one such record for the calls that pass the gate.
 
@@ -261,8 +283,9 @@ The Claude Code hooks are a separate install with their own settings. With `FIVE
 - **Token budget.** With `max_session_budget_tokens` set, `@gate` raises `BudgetExceededError` before a call that would exceed the cap. A call with no `session_id` argument is refused when the cap is set. See [`docs/cost-management.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/cost-management.md).
 - **Input and output scans.** A fixed list of regex patterns for instruction override, role hijack and prompt exfiltration on input, plus three marked forms (concealment from the user, an instruction addressed to the assistant, a claimed authority tag); PII, credentials and crypto keys on output.
 - **Destination policy.** An allowlist or denylist for outbound endpoints, on `@gate`, the LangGraph node and the SDK pre-tool hook after `configure()`. See [`docs/adapters.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/adapters.md).
-- **Coding-agent preset.** Opt-in rules for recursive delete, device overwrite, force push, download piped to a shell and six more command classes. No detection rate is claimed. See [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md).
-- **Replay recipe.** `examples/replay_calls.py` scores a file of recorded tool calls against a policy, runs no tool, and prints which calls would be held. See [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md).
+- **Coding-agent preset.** `coding_agent` loads the `coding_workstation` profile: the default command rules, with plain `docker` on the local daemon allowed to run. No detection rate is claimed. See [`docs/profiles.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md).
+- **Replay.** `fivedrisk replay calls.jsonl --policy policy.yaml --against default` scores recorded calls, runs no tool, and lists each call with its band, rule id and reason.
+  It counts the calls that go higher or lower under the second policy. See [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md).
 - **MCP server.** One advisory tool, `check_tool_call`, over stdio. It returns the verdict; it does not intercept, so the calling agent can ignore it. See [`docs/mcp.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/mcp.md).
 - **LiteLLM guardrail.** Refuses tool calls that a model returns, and MCP calls through the LiteLLM gateway, when the verdict is not to run. Not validated against a live proxy. See [`docs/litellm.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/litellm.md).
 - **Identity capture.** Agent identity and acting identity pass through to the log and the event stream as given. They are not verified. `identity_required: true` denies a `@gate` call with no identity. See [`docs/identity.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/identity.md).
@@ -282,7 +305,7 @@ How it fits your operations. The gate produces outputs that your own processes c
 | What your operations need | What 5D gives you as an input | Where |
 |---|---|---|
 | A record of what an agent did and why | one row per decision with the rule that fired and the policy content hash | section E |
-| A person in the loop for risky actions | ORANGE calls are held; the Claude Code hook asks the user, and on other surfaces your stack routes the review | section B |
+| A person in the loop for risky actions | ORANGE calls are held; the Claude Code hook asks the user, and other surfaces give an approval id that a person approves | section B |
 | A way to tell whether a record changed | `verify_chain()`; evidence, not proof | section F |
 | Events in your monitoring | the `event_path` JSON-lines stream | section E |
 
@@ -321,11 +344,11 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 
 - **5D does not find your agents.** It governs the agents that load it. An agent you do not know about, or one that was never wired to the gate, is outside it.
 - **Only routed calls are covered.** A tool path that does not pass through the gate, such as a raw shell or another MCP server, is not covered. That stays with you.
-- **ORANGE has a human-in-the-loop approval step in one place.** Only the Claude Code hook asks the user. Everywhere else the call is blocked and your stack owns the review.
+- **An approval is same host, same user.** The approval record sits next to the decision log. `--by` is a name the approver types, not a proven identity. An agent that can run any code as the same user can write the approval itself. Claude Code keeps its own prompt and makes no record. See [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
 - **The log is a local file.** It is not write-protected. Deleting the latest rows of a session resets or lowers drift state, and `verify_chain()` does not detect it.
 - **The injection scanner is a fixed regex list.** It matches known phrasings only; a reworded or translated instruction passes. It does not decode base64 or hex in ordinary text. No detection rate is measured.
 - **Session drift is not sequence detection.** It does not follow data from one call to the next and does not look at order. No detection rate for sequence attacks is measured or claimed.
-- **Drift is not tuned for the Claude Code plugin in `session` mode.** In our tests one `docker` command made most later calls in a coding session ask. The plugin default is `call`.
+- **Drift is not tuned for the Claude Code plugin in `session` mode.** In our tests one held command made most later calls in a coding session ask. The plugin default is `call`.
 - **Adapters are 0.x-provisional.** Entry-point names are expected to hold until 1.0 (see [`docs/api-stability.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/api-stability.md)). Pin a patch version, for example `fivedrisk==0.9.0`, if you embed it.
 
 ## Documentation
@@ -334,6 +357,8 @@ The surfaces do not enforce the same controls. Identity, retry and token-budget 
 |---|---|
 | Project site: use cases, action flow, evidence | [5d.langoni.me](https://5d.langoni.me) |
 | Quickstart, presets, custom actions | [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md) |
+| Starting profiles, `fivedrisk init`, replay | [`docs/profiles.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md), [`docs/replay.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/replay.md) |
+| Approving a held call, rule ids | [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md), [`docs/rule-ids.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/rule-ids.md) |
 | Install, install check, API quick start | [`docs/install.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/install.md) |
 | Policy settings, scoring, bands, model classes | [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md) |
 | Default command rules | [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md) |
