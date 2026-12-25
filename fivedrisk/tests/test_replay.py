@@ -112,3 +112,32 @@ def test_10000_calls_do_not_hold_every_row_in_memory(tmp_path):
     assert sink.read_text(encoding="utf-8").count("\n  line ") == 10000
     print(f"peak {peak / 1e6:.1f} MB, cpu {cpu:.1f} s")
     assert peak < 40_000_000
+
+
+def test_options_after_the_calls_file_and_before_the_command_both_apply(tmp_path):
+    after = _cli([SAMPLE, "--policy", "customer_operations"], tmp_path).stdout
+    env = dict(os.environ, HOME=str(tmp_path), PYTHONPATH=str(DEV_DIR))
+    before = subprocess.run(
+        [sys.executable, "-m", "fivedrisk", "--policy", "customer_operations", "replay", str(SAMPLE)],
+        cwd=DEV_DIR, env=env, capture_output=True, text=True, timeout=180).stdout
+    assert "against customer_operations" in after
+    assert before == after
+
+
+def test_the_word_default_names_the_library_default(tmp_path):
+    done = _cli([SAMPLE, "--policy", "default", "--against", "default", "--fail-on-lower"], tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert "higher 0, lower 0" in done.stdout
+    plain = _cli([SAMPLE], tmp_path).stdout
+    assert plain.splitlines()[1] == done.stdout.splitlines()[1]
+
+
+def test_a_call_that_does_not_run_shows_its_reason_after_the_rule_id(tmp_path):
+    data = json.loads(_cli([SAMPLE, "--policy", "customer_operations", "--json"], tmp_path).stdout)
+    text = _cli([SAMPLE, "--policy", "customer_operations"], tmp_path).stdout
+    held = [c for c in data["calls"] if c["band"] != "GREEN"]
+    assert held
+    for call in held:
+        assert call["reason"]
+        assert (f"  line {call['line']}: {call['tool']} {call['band']} {call['sentinel']} "
+                f"{call['rule_id']}: {call['reason']}") in text

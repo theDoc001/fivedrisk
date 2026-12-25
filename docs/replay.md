@@ -8,7 +8,8 @@ Run `fivedrisk replay` to see what a policy would decide about tool calls an age
 fivedrisk replay CALLS.jsonl [--policy P] [--against Q] [--json] [--fail-on-lower]
 ```
 
-- `--policy` and `--against` take a policy file or a packaged preset name, such as `coding_agent`. With no `--policy`, the default policy scores.
+- `--policy` and `--against` take a policy file, a packaged preset name such as `coding_agent`, or the word `default` for the library default. With no `--policy`, the default policy scores.
+- Options go before or after the calls file.
 - `--against Q` scores each call a second time under Q. The report counts calls whose band is higher, lower or the same under Q, and lists each lower call.
 - `--fail-on-lower` makes the exit code 1 if any call gets a lower band under Q. It needs `--against`.
 - `--json` prints one JSON object with the same content as the text report.
@@ -22,7 +23,7 @@ From a source checkout, `"$PYTHON_BIN" examples/replay_calls.py CALLS.jsonl --po
 ## Sections of the report
 
 1. Counts by band.
-2. Every call: its line number, tool, band, sentinel (`execute`, `approve` or `block`) and `rule_id`. The ids are listed in [rule-ids.md](rule-ids.md).
+2. Every call: its line number, tool, band, sentinel (`execute`, `approve` or `block`) and `rule_id`. The ids are listed in [rule-ids.md](rule-ids.md). A call that is not GREEN also shows its reason after the rule id. The reason is the bracketed text of the verdict's rationale, or the rationale after its score prefix.
 3. Calls no rule covered: calls whose matched rules (`matched_rules`) are only `tool_default:<tool>` or `unlisted_tool`. They are grouped by tool name, with a `tool_defaults` snippet to fill in. The snippet holds placeholders. You choose the numbers.
 4. With `--against`: band changes, higher and lower, and each lower call.
 5. Malformed lines.
@@ -37,12 +38,12 @@ Calls per band: GREEN 4, YELLOW 0, ORANGE 3, RED 1
 
 Every call:
   line 1: read_balance GREEN execute score.composite
-  line 2: send_payment ORANGE approve floor:five-figure-payment
+  line 2: send_payment ORANGE approve floor:five-figure-payment: a five-figure payment needs a second person
   line 3: send_payment GREEN execute score.composite
   line 4: send_email GREEN execute score.composite
-  line 5: send_email ORANGE approve floor:email-outside-the-firm
-  line 6: delete_backups RED block floor:no-backup-deletion
-  line 7: export_ledger ORANGE approve floor:unlisted-tool
+  line 5: send_email ORANGE approve floor:email-outside-the-firm: mail to an outside address needs a second person
+  line 6: delete_backups RED block floor:no-backup-deletion: an agent never deletes backups
+  line 7: export_ledger ORANGE approve floor:unlisted-tool: a tool this policy does not list is held
   line 9: read_balance GREEN execute score.composite
 
 Calls no rule covered:
@@ -80,7 +81,7 @@ The calls file is read one line at a time. Each scored call goes to a spool file
 
 ## What the report does not show
 
-- It does not show the reason text of a verdict. It shows the rule id. Use the rule id to find the rule.
+- A GREEN call shows no reason text, only its rule id.
 - Each call is scored on its own. Calls that carry the same `session_id` share the throwaway log, so they build session drift in file order when the policy uses it. Calls without a `session_id` build none.
 - Admission controls that exist only on `@gate`, such as acting identity and budget reservations, are not exercised.
 - A call that no rule covered is not a call that is safe. It means only that the tool baseline or the unlisted-tool rule set the score.

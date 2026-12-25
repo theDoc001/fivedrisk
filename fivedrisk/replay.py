@@ -2,6 +2,8 @@
 
     fivedrisk replay CALLS.jsonl [--policy P] [--against Q] [--json] [--fail-on-lower]
 
+Options go before or after the calls file. `default` names the library default policy.
+
 Each line of CALLS.jsonl is one JSON object:
 {"tool_name": "...", "tool_input": {...}, "session_id": "optional"}.
 A malformed line is counted and reported with its line number. The run goes on.
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -30,6 +33,7 @@ from .policy import load_policy
 
 BANDS = ("GREEN", "YELLOW", "ORANGE", "RED")
 _UNCOVERED = ("tool_default:", "unlisted_tool")
+_BRACKETED = re.compile(r"\[([^\[\]]+)\]")
 
 
 def parse_line(text: str) -> Dict[str, Any]:
@@ -52,6 +56,15 @@ def parse_line(text: str) -> Dict[str, Any]:
 def _covered(matched: Iterable[str]) -> bool:
     """A call is covered when at least one matched rule is not a baseline or unlisted-tool id."""
     return any(not (m.startswith(_UNCOVERED[0]) or m == _UNCOVERED[1]) for m in matched)
+
+
+def reason_text(rationale: Optional[str]) -> str:
+    """Return the reasons in a rationale: its bracketed parts, else the text after the score prefix."""
+    text = " ".join(str(rationale or "").split())
+    parts = _BRACKETED.findall(text)
+    if parts:
+        return "; ".join(parts)
+    return text.split(": ", 1)[1] if ": " in text else text
 
 
 def snippet_for(tools: Iterable[str]) -> str:
@@ -84,8 +97,16 @@ class Scan:
                 yield json.loads(text)
 
 
+DEFAULT_WORD = "default"
+
+
 def _load_policy(spec: Optional[str]) -> Any:
-    """Load a policy. Any failure, such as bad YAML, becomes a ValueError."""
+    """Load a policy. Any failure, such as bad YAML, becomes a ValueError.
+
+    The word `default` loads the library default, as no `--policy` does.
+    """
+    if spec == DEFAULT_WORD:
+        spec = None
     try:
         return load_policy(spec)
     except (OSError, ValueError):
@@ -122,7 +143,8 @@ def scan(lines: Iterable[str], policy_spec: Optional[str], against_spec: Optiona
             verdict = _score(call, policy, log)
             row = {"line": number, "tool": call["tool_name"], "band": verdict.band,
                    "sentinel": verdict.sentinel, "rule_id": verdict.rule_id,
-                   "matched_rules": list(verdict.matched_rules)}
+                   "matched_rules": list(verdict.matched_rules),
+                   "reason": reason_text(verdict.reason)}
             result.total += 1
             result.bands[verdict.band] = result.bands.get(verdict.band, 0) + 1
             if not _covered(verdict.matched_rules):
@@ -149,7 +171,8 @@ def render_text(result: Scan, out: TextIO) -> None:
     w("Calls per band: " + ", ".join(f"{b} {n}" for b, n in result.bands.items()) + "\n\n")
     w("Every call:\n")
     for r in result.rows():
-        w(f"  line {r['line']}: {r['tool']} {r['band']} {r['sentinel']} {r['rule_id'] or 'none'}\n")
+        why = f": {r['reason']}" if r["band"] != "GREEN" and r.get("reason") else ""
+        w(f"  line {r['line']}: {r['tool']} {r['band']} {r['sentinel']} {r['rule_id'] or 'none'}{why}\n")
     w("\nCalls no rule covered:\n")
     if result.uncovered:
         for tool in sorted(result.uncovered):
@@ -211,8 +234,11 @@ def run_files(calls: str, policy: Optional[str], against: Optional[str], as_json
 def add_parser(sub: argparse._SubParsersAction) -> argparse.ArgumentParser:
     p = sub.add_parser("replay", help="Score recorded tool calls against a policy. Nothing runs.")
     p.add_argument("calls", help="JSON-lines file of recorded calls")
-    p.add_argument("--policy", default=None, help="policy file or packaged preset name")
-    p.add_argument("--against", default=None, help="second policy file or preset, to compare bands")
+    # SUPPRESS keeps a --policy given before the command name (`fivedrisk --policy P replay`).
+    p.add_argument("--policy", default=argparse.SUPPRESS,
+                   help="policy file, packaged preset name, or default")
+    p.add_argument("--against", default=None,
+                   help="second policy file, preset name or default, to compare bands")
     p.add_argument("--json", action="store_true", help="print one JSON object")
     p.add_argument("--fail-on-lower", action="store_true",
                    help="exit 1 if any call gets a lower band under --against")
@@ -221,5 +247,5 @@ def add_parser(sub: argparse._SubParsersAction) -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> None:
-    sys.exit(run_files(args.calls, args.policy, args.against, args.json,
+    sys.exit(run_files(args.calls, getattr(args, "policy", None), args.against, args.json,
                        args.fail_on_lower, sys.stdout))
