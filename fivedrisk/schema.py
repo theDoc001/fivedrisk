@@ -20,14 +20,14 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 
-# ─── Risk Bands (§12.4) ────────────────────────────────────────
+# ─── Risk Bands ────────────────────────────────────────
 
 class Band(Enum):
-    """Risk band — 4-tier gate decision per governance spec v0.3 §12.4."""
-    GREEN = "GREEN"    # Low-risk: execute, normal logging
-    YELLOW = "YELLOW"  # Moderate: execute with enhanced logging + conditional approval
-    ORANGE = "ORANGE"  # High: mandatory approval, stronger model, narrower tools
-    RED = "RED"        # Critical: hard gate, dual control or deny
+    """Risk band: a four-level severity label. What a deployment does with a band is its disposition (docs/spec/taxonomy.md)."""
+    GREEN = "GREEN"    # Low risk. Default: runs, normal logging
+    YELLOW = "YELLOW"  # Moderate risk. Opt-in (enable_yellow_band). Default: runs, full rationale logged, no approval
+    ORANGE = "ORANGE"  # High risk. Default: held until a person approves
+    RED = "RED"        # Severe risk. Default: blocked
 
     def __str__(self) -> str:
         return self.value
@@ -49,7 +49,7 @@ class Band(Enum):
 BAND_ORDER = (Band.GREEN, Band.YELLOW, Band.ORANGE, Band.RED)
 
 
-# ─── Model Classes (§19.2) ─────────────────────────────────────
+# ─── Model Classes ─────────────────────────────────────
 
 class ModelClass(Enum):
     """Abstract model quality classes, not vendor-specific.
@@ -77,11 +77,11 @@ class ModelClass(Enum):
         return self.value
 
 
-# ─── Model Routing Decision (§19.6) ────────────────────────────
+# ─── Model Routing Decision ────────────────────────────
 
 @dataclass
 class RoutingDecision:
-    """Per-action model routing decision per governance spec v0.3 §19.6."""
+    """Per-action model routing decision"""
     data_class: str                    # D0-D3
     risk_band: Band
     task_class: str                    # research, planning, drafting, execution, review
@@ -265,7 +265,7 @@ class AutonomySignals:
 class Action:
     """An action about to be executed by an agent.
 
-    Each of the five dimensions is scored 0-4 per §12.2. Higher value =
+    Each of the five dimensions is scored 0-4. Higher value =
     more risk on every axis; there is no inverted axis.
 
         data_sensitivity:  0 = public,             4 = credentials / secrets
@@ -330,7 +330,7 @@ class Action:
 
     @property
     def data_class(self) -> str:
-        """Map data_sensitivity to governance spec data classes D0-D3."""
+        """Map data_sensitivity to data classes D0-D3."""
         return f"D{min(self.data_sensitivity, 3)}"
 
     def to_dict(self) -> Dict[str, Any]:
@@ -418,11 +418,11 @@ class ScoredAction:
         return d
 
 
-# ─── HITL Card (§15.4) ─────────────────────────────────────────
+# ─── HITL Card ─────────────────────────────────────────
 
 @dataclass
 class HITLCard:
-    """Human-in-the-loop intervention card per governance spec v0.3 §15.4.
+    """Human-in-the-loop intervention card
 
     Rendered by the host approval UI. Progressive disclosure:
     - Default: summary + recommendation + actions

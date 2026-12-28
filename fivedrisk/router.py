@@ -1,6 +1,6 @@
 """5D Risk Governance Engine — Model routing and escalation.
 
-Implements governance spec v0.3 §19 (Model Routing Policy) with
+Implements the model routing policy with
 capability ceiling recognition and the Advisor Tool pattern.
 
 ModelClass to example-model mapping (abstraction, not a model name;

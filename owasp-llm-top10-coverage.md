@@ -1,6 +1,6 @@
 # OWASP LLM Top 10 — fivedrisk coverage
 
-**Scope:** This document maps fivedrisk's runtime controls and test suite to the OWASP Top 10 for LLM Applications. fivedrisk is a runtime gating library, not a product or service. This mapping describes which OWASP categories the library is designed to address through testable controls, and which are out of scope.
+**Scope:** This document maps fivedrisk's runtime controls and test suite to the OWASP Top 10 for LLM Applications, version 1.1 (2023-24 numbering). The column "2025 item" gives the matching item in the 2025 edition. fivedrisk is a runtime gating library, not a product or service. This mapping describes which OWASP categories the library is designed to address through testable controls, and which are out of scope.
 
 **Status convention:** the ratings are defined in [What the ratings mean](#what-the-ratings-mean).
 - **Out of scope**: the category sits above (organizational) or below (training/model layer) fivedrisk's runtime-action layer
@@ -18,18 +18,20 @@ pytest -m llm02_insecure_output --collect-only -q
 
 ## Mapping
 
-| OWASP item | Status | fivedrisk control | Test marker | Tests |
-|---|---|---|---|---|
-| LLM01 Prompt Injection | Partial | Input scanner: a fixed list of regex patterns, read on the raw input and, from 0.8.0, on a normalized copy; the pre-tool hook blocks on a match. Limit: it matches known phrasings only; a reworded or translated instruction passes. No detection rate is measured. | `llm01_prompt_injection` | 40 |
-| LLM02 Insecure Output Handling | Partial | Output scanner; the post-tool hook blocks a matched leak. Limit: fixed patterns only, and only where the post-tool hook runs. No detection rate is measured. | `llm02_insecure_output` | 40 |
-| LLM03 Training Data Poisoning | Out of scope | Training-time concern, not addressed at runtime | n/a | n/a |
-| LLM04 Model Denial of Service | Out of scope | No control ships. The rate limiter and the approval-queue limiter were removed because no runtime path called them. Rate-limit at the host. | `llm04_model_dos` | 0 |
-| LLM05 Supply Chain Vulnerabilities | Out of scope | Package supply chain concern, not action-level | n/a | n/a |
-| LLM06 Sensitive Information Disclosure | Partial | Output scanner matches credentials, PII (SSN, credit card), crypto keys, exfiltration patterns. Limit: fixed patterns only; data in other forms passes. No detection rate is measured. | `llm06_sensitive_disclosure` | 40 |
-| LLM07 Insecure Plugin Design | Partial | `@gate` decorator on tool functions, tool privilege classification, destination policy allowlist. Limit: a call is scored on its tool name and input, and the allowlist is empty until the deployer sets it. | `llm07_insecure_plugin` | 28 |
-| LLM08 Excessive Agency | Partial | Per-action 5D scoring with autonomy_context dimension; ORANGE is held, RED is blocked. Limit: a call that the rules score below ORANGE runs with no review. | `llm08_excessive_agency` | 43 |
-| LLM09 Overreliance | Out of scope | Human-factors / UX concern, not a runtime control surface | n/a | n/a |
-| LLM10 Model Theft | Out of scope | Model-layer security, not action-layer | n/a | n/a |
+| OWASP item | Status | fivedrisk control | Test marker | Tests | 2025 item |
+|---|---|---|---|---|---|
+| LLM01 Prompt Injection | Partial | Input scanner: a fixed list of regex patterns, read on the raw input and, from 0.8.0, on a normalized copy; the pre-tool hook blocks on a match. Limit: it matches known phrasings only; a reworded or translated instruction passes. No detection rate is measured. | `llm01_prompt_injection` | 40 | LLM01:2025 Prompt Injection |
+| LLM02 Insecure Output Handling | Partial | Output scanner; the post-tool hook blocks a matched leak. Limit: fixed patterns only, and only where the post-tool hook runs. No detection rate is measured. | `llm02_insecure_output` | 40 | LLM05:2025 Improper Output Handling |
+| LLM03 Training Data Poisoning | Out of scope | Training-time concern, not addressed at runtime | n/a | n/a | LLM04:2025 Data and Model Poisoning |
+| LLM04 Model Denial of Service | Out of scope | No control ships. The rate limiter and the approval-queue limiter were removed because no runtime path called them. Rate-limit at the host. | `llm04_model_dos` | 0 | LLM10:2025 Unbounded Consumption |
+| LLM05 Supply Chain Vulnerabilities | Out of scope | Package supply chain concern, not action-level | n/a | n/a | LLM03:2025 Supply Chain |
+| LLM06 Sensitive Information Disclosure | Partial | Output scanner matches credentials, PII (SSN, credit card), crypto keys, exfiltration patterns. Limit: fixed patterns only; data in other forms passes. No detection rate is measured. | `llm06_sensitive_disclosure` | 40 | LLM02:2025 Sensitive Information Disclosure |
+| LLM07 Insecure Plugin Design | Partial | `@gate` decorator on tool functions, tool privilege classification, destination policy allowlist. Limit: a call is scored on its tool name and input, and the allowlist is empty until the deployer sets it. | `llm07_insecure_plugin` | 28 | no direct item |
+| LLM08 Excessive Agency | Partial | Per-action 5D scoring with autonomy_context dimension; ORANGE is held, RED is blocked. Limit: a call that the rules score below ORANGE runs with no review. | `llm08_excessive_agency` | 43 | LLM06:2025 Excessive Agency |
+| LLM09 Overreliance | Out of scope | Human-factors / UX concern, not a runtime control surface | n/a | n/a | LLM09:2025 Misinformation (partial match) |
+| LLM10 Model Theft | Out of scope | Model-layer security, not action-layer | n/a | n/a | LLM10:2025 Unbounded Consumption (partial match) |
+
+LLM07:2025 System Prompt Leakage and LLM08:2025 Vector and Embedding Weaknesses have no row here and are not assessed.
 
 **fivedrisk-specific category (not in OWASP):**
 

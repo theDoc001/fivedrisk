@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.
+
 ## [0.9.0] - 2026-12-25
 
 0.9.0 asks what your agent does and gives you a starting profile for it. A held call can now be approved, by the command line, a callback or your own review step, on every surface except Claude Code, which keeps its own prompt. Every decision names the rule that made it, and `fivedrisk replay` shows what a policy would do to your recorded calls before you switch it on.
