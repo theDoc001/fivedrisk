@@ -424,7 +424,12 @@ def _add_builtin_parsers(subparsers: argparse._SubParsersAction) -> None:
     p_score.set_defaults(func=cmd_score)
 
     # log
-    p_log = subparsers.add_parser("log", help="Show recent decisions")
+    p_log = subparsers.add_parser(
+        "log", help="Show recent decisions",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Each text line shows the band, tool, composite score and time.\n"
+               "To see every field of a row, run: fivedrisk --format json log\n"
+               "rule_id names the rule that set the band. rationale holds the reason.")
     p_log.add_argument("--recent", type=int, default=20, help="Number of entries")
     p_log.add_argument("--head", action="store_true",
                        help="Print the chain head (anchor) as one JSON object")

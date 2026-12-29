@@ -49,3 +49,10 @@ def test_score_help_shows_the_input_shape(tmp_path):
     assert out.returncode == 0
     assert '"tool_input"' in out.stdout
     assert "fivedrisk score '{\"tool_name\": \"Bash\"" in out.stdout
+
+
+def test_log_help_says_where_the_rule_and_reason_are(tmp_path):
+    out = _run(tmp_path, "log", "--help")
+    assert out.returncode == 0
+    assert "fivedrisk --format json log" in out.stdout
+    assert "rule_id" in out.stdout and "rationale" in out.stdout
