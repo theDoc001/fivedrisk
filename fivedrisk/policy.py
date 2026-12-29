@@ -402,7 +402,7 @@ class Policy:
         return matched
 
     def admit_session(self, workflow_type: str = "default") -> "AdmissionResult":
-        """Admission check L1: validate policy is configured for the workflow.
+        """Admission check: validate policy is configured for the workflow.
 
         Returns an AdmissionResult with admit=True in either of these cases:
           - max_session_budget_tokens is configured (the workflow has an

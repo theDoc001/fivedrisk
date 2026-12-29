@@ -164,7 +164,7 @@ class DecisionLog:
             self._ensure_schema()
 
     def _connect(self) -> sqlite3.Connection:
-        """Open a connection with a busy_timeout (Low-13) so concurrent writers
+        """Open a connection with a busy_timeout so concurrent writers
         wait briefly instead of immediately raising 'database is locked'. The
         `with self._connect() as conn:` form still commits/rolls back on exit;
         the connection is released to GC (fine under CPython).

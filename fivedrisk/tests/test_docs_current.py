@@ -590,3 +590,16 @@ def test_readme_quickstart_output_block_equals_the_run(tmp_path):
     blocks = [b for b in _fenced_blocks(after, "") if b.startswith("would run: pip install")]
     assert len(blocks) == 1
     assert done.stdout == blocks[0]
+
+
+# Tracker labels a reader cannot look up. A comment keeps its reason and drops the label.
+TRACKER_LABEL = re.compile(r"\bLow-\d+\b|\bM14:|\bM2:|\(M4\)|\(QA-1\)|\bB9:|\(F1\)|\bC1:|check L1:")
+
+
+def test_package_source_carries_no_tracker_labels():
+    found = []
+    for path in sorted((DEV_DIR / "fivedrisk").glob("*.py")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if TRACKER_LABEL.search(line):
+                found.append(f"{path.name}:{number}")
+    assert not found, found

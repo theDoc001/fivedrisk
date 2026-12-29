@@ -710,13 +710,13 @@ def _resolve_gate_session_id(
 
 
 def _evict_oldest_if_over_cap(store: Dict[str, Any], cap: int = MAX_TRACKED_SESSIONS) -> None:
-    """M2: bound a per-session store by evicting oldest-inserted keys (FIFO)."""
+    """Bound a per-session store by evicting oldest-inserted keys (FIFO)."""
     while len(store) > cap:
         del store[next(iter(store))]
 
 
 def _effective_log() -> DecisionLog:
-    """Return the configured log, or a lazily-created shared default (M4).
+    """Return the configured log, or a lazily-created shared default.
 
     Avoids reconstructing DecisionLog (and re-running the schema DDL) on every
     call when configure() was never invoked.

@@ -275,7 +275,7 @@ def serve_stdio(policy_path: Optional[str] = None, log_path: Optional[str] = Non
     stdin, writes one JSON object per line to stdout, flushes after each
     line. Exits cleanly when stdin reaches EOF.
 
-    C1: on startup, BEFORE reading any request, emits a single handshake line
+    On startup, BEFORE reading any request, emits a single handshake line
     ``{"ready": true, "protocol_version": N, "engine": "fivedrisk",
     "engine_version": "X.Y.Z"}``. Clients
     wait for this (with a startup timeout) instead of hanging forever for the

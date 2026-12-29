@@ -148,7 +148,7 @@ def route_by_band(state: Dict[str, Any]) -> str:
 
     One of 'green' | 'yellow' | 'orange' | 'red', or 'approved' for a held call that
     ran on an approval (add that edge to a graph that uses approvals). The edge keys are those in
-    the module usage example. M14: previously the docstring promised 'go'/'ask'/
+    the module usage example. Earlier versions documented 'go'/'ask'/
     'stop' and the missing-band default was "ASK", whose lowercase 'ask' is not an
     edge key and raised at runtime. The default is now fail-closed to RED.
     """

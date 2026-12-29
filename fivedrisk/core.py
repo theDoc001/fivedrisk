@@ -59,7 +59,7 @@ def band_to_sentinel(band: Any) -> str:
     whitespace tolerated), or its enum-repr form (``"Band.RED"``, exactly one
     leading ``BAND.`` prefix). WHOLE-TOKEN match only: a string that merely
     *ends* in a band name (``"evil.red.green"``, ``"x.green"``) is NOT a band:
-    it fails closed to BLOCK. This is the anti-demotion spine (QA-1): a garbage
+    it fails closed to BLOCK. This is the anti-demotion spine: a garbage
     or attacker-influenced label can never be normalized into a GO.
     """
     if isinstance(band, Band):
@@ -149,7 +149,7 @@ class Surface:
     name: str
     sources: Mapping[str, str]
     admission: str                      # refuse | enforce (only @gate can commit a reservation)
-    drift_always: bool = False          # B9: the SDK hook drifts even with no session id
+    drift_always: bool = False          # the SDK hook drifts even with no session id
     drift_memory: str = "session"       # used when the policy does not set drift_memory
     tool_input_label: str = "tool_input"
     scan_prefix: str = ""
