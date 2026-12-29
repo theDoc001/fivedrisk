@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The message of a held or blocked `@gate` call says the band once: `5D ORANGE — Bash: Tool Privilege=3 (≥ ORANGE threshold 3)`. Before, it read `5D ORANGE (ORANGE): ORANGE — Bash: ...`.
 - `fivedrisk log --help` says how to see the rule and the reason of each row: `fivedrisk --format json log` prints every field, with `rule_id` and `rationale`.
 - README and docs: the quick start says the script does not load the policy file and shows the line that does, shows the script's output, says where the decision log is and which fields hold the rule and the reason, and says that `tool_name` and a `value_match` `field` use the names in your code. The approval text says that the process that held a `@gate` call must stay alive and call `resume`. New example `examples/refund_approval/run.py` holds, approves and runs a refund in one process.
+- `fivedrisk validate` now runs the slow-pattern lint on `bash_overrides` patterns too, and warns as it does for floor patterns.
 - Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.
 
 ## [0.9.0] - 2026-12-25

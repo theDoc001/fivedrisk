@@ -114,6 +114,17 @@ def test_default_policy_validates_with_no_warning():
     assert _redos_lint_warnings(path) == []
 
 
+def test_validate_warns_on_a_slow_bash_override_pattern(tmp_path):
+    from fivedrisk.cli import _redos_lint_warnings, _validate_policy_config
+    path = tmp_path / "p.yaml"
+    path.write_text('bash_overrides:\n  "(a+)+b":\n    tool_privilege: 3\n', encoding="utf-8")
+    assert _validate_policy_config(str(path)) == []
+    warnings = _redos_lint_warnings(str(path))
+    assert len(warnings) == 1, warnings
+    assert "bash_overrides" in warnings[0] and "'(a+)+b'" in warnings[0]
+    assert "nested quantifier" in warnings[0]
+
+
 # Run time. Each input is 20,000 characters. The bound is far above a measured run time of a few
 # milliseconds, so a slow machine passes and a quadratic pattern (over a second) fails.
 LENGTH = 20_000

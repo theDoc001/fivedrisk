@@ -378,7 +378,8 @@ def _collect_floor_regex_patterns(policy) -> "list[tuple[str, str]]":
 
 
 def _redos_lint_warnings(policy_path: str | None) -> list[str]:
-    """Warn on risky soft-floor regexes; hard floors are rejected while loading the policy."""
+    """Warn on risky soft-floor and `bash_overrides` regexes; hard floors are rejected while
+    loading the policy."""
     if policy_path is None:
         return []
     try:
@@ -390,6 +391,9 @@ def _redos_lint_warnings(policy_path: str | None) -> list[str]:
     for label, pat in _collect_floor_regex_patterns(policy):
         for msg in lint_redos_pattern(pat):
             warnings.append(f"ReDoS lint — floor '{label}' pattern {pat!r}: {msg}")
+    for pat in policy.bash_overrides:
+        for msg in lint_redos_pattern(pat):
+            warnings.append(f"ReDoS lint — bash_overrides pattern {pat!r}: {msg}")
     return warnings
 
 
