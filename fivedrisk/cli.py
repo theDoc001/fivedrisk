@@ -101,6 +101,30 @@ def _no_events(off: bool):
         hooks._event_channel = saved
 
 
+# Keys that hold a call's arguments in other tool-call formats. Without `tool_input`,
+# every top-level key is read as one argument, so arguments under one of these keys
+# would go unread and the call would score as if it had none.
+_WRAPPED_ARGUMENT_KEYS = ("arguments", "args", "params", "parameters", "input")
+
+_SCORE_INPUT_HELP = """input shape:
+  {"tool_name": "<tool>", "tool_input": {<the tool's arguments>}}
+  Without tool_input, every key other than tool_name is read as one argument.
+  "name" is accepted in place of "tool_name".
+
+example:
+  fivedrisk score '{"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}}' --dry-run
+"""
+
+
+def _refuse_wrapped_arguments(data: dict) -> None:
+    for key in _WRAPPED_ARGUMENT_KEYS:
+        if key in data:
+            print(f"[5D BLOCK] unknown top-level key '{key}'. Accepted keys: tool_name "
+                  "(or name) and tool_input. Put the tool's arguments under tool_input.",
+                  file=sys.stderr)
+            sys.exit(2)
+
+
 def _score(args: argparse.Namespace) -> None:
     policy = load_policy(args.policy)
     data = _read_input(args.input, exit_code=2)
@@ -110,6 +134,8 @@ def _score(args: argparse.Namespace) -> None:
     tool_name = data.pop("tool_name", None)
     if tool_name is None:
         tool_name = data.pop("name", None)  # absent: the core refuses it
+    if "tool_input" not in data:
+        _refuse_wrapped_arguments(data)
     tool_input = data.pop("tool_input", data)
 
     # The core writes one row per decision; a dry run gives it a throwaway log and no event.
@@ -389,7 +415,8 @@ def main() -> None:
 def _add_builtin_parsers(subparsers: argparse._SubParsersAction) -> None:
     """The commands defined in this module."""
     # score
-    p_score = subparsers.add_parser("score", help="Score a tool call")
+    p_score = subparsers.add_parser("score", help="Score a tool call", epilog=_SCORE_INPUT_HELP,
+                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     p_score.add_argument("input", nargs="?", default=None, help="JSON string, file, or - for stdin")
     p_score.add_argument("--autonomy", type=int, default=0, help="Autonomy context (0-4)")
     p_score.add_argument("--source", type=str, default="cli", help="Action source")
