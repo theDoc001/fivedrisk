@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `fivedrisk validate` now runs the slow-pattern lint on `bash_overrides` patterns too, and warns as it does for floor patterns.
 - Docstrings and comments no longer carry tracker labels a reader cannot look up, such as `Low-9`. Each keeps its reason. No behaviour change.
 - The plugin starter policy says `version: "0.2.0"`, like the root policy and the presets. The version is a label on each decision row; it changes no verdict.
+- The package classifiers list Python 3.13 and 3.14.
 - Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.
 
 ## [0.9.0] - 2026-12-25
