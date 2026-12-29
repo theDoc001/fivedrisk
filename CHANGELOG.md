@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `fivedrisk log --help` says how to see the rule and the reason of each row: `fivedrisk --format json log` prints every field, with `rule_id` and `rationale`.
 - README and docs: the quick start says the script does not load the policy file and shows the line that does, shows the script's output, says where the decision log is and which fields hold the rule and the reason, and says that `tool_name` and a `value_match` `field` use the names in your code. The approval text says that the process that held a `@gate` call must stay alive and call `resume`. New example `examples/refund_approval/run.py` holds, approves and runs a refund in one process.
 - `fivedrisk validate` now runs the slow-pattern lint on `bash_overrides` patterns too, and warns as it does for floor patterns.
-- Docstrings and comments no longer carry tracker labels a reader cannot look up, such as `Low-9`. Each keeps its reason. No behaviour change.
+- Docstrings and comments no longer carry tracker labels a reader cannot look up. Each keeps its reason. No behaviour change.
 - The plugin starter policy says `version: "0.2.0"`, like the root policy and the presets. The version is a label on each decision row; it changes no verdict.
 - The package classifiers list Python 3.13 and 3.14.
 - Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.

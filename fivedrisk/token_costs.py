@@ -174,7 +174,7 @@ def worst_case_tokens_for_call(
     """Compute worst-case token count for reservation.
 
     For an unknown model class, returns input_tokens + (output_token_cap or
-    4096) — a conservative default that does not under-reserve.
+    4096), a conservative default that does not under-reserve.
     """
     cost = get_model_cost(model_class)
     if cost is None:
