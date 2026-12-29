@@ -101,7 +101,7 @@ The `-I` flag runs Python in isolated mode, so the install ignores your user sit
 
 To get a verdict on one shell command from the terminal, with nothing run and nothing logged: `fivedrisk score '{"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}}' --dry-run`. It prints RED and exits 2.
 
-Pick a starting profile. Tell `init` what your agent does and name its tools. It writes a policy file that you read, validate and load. After each tool name, `read` and `write` mean the tool runs, and `ask` means it is held for a person. Every call is logged. A `write` tool scores YELLOW when you turn that band on.
+Pick a starting profile. Tell `init` what your agent does and name its tools. It writes a policy file that you read, validate and load. After each tool name, `read` and `write` mean the tool runs, and `ask` means it is held for a person. Every call is logged.
 
 ```bash
 fivedrisk init --profile customer_operations --tool lookup_order:read --tool issue_refund:ask --out policy.yaml
