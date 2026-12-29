@@ -582,7 +582,11 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
     if d.stage in _GATE_ERRORS:
         return _GateBlock(d.finding, _GATE_ERRORS[d.stage](d.finding))
     if d.sentinel != EXECUTE:
-        reason = f"5D {d.band} ({d.band}): {d.scored.rationale}"
+        rationale = d.scored.rationale
+        # The rationale opens with its band; say the band once. A held call's rationale
+        # can open with the band it scored before the hold, so then name both.
+        reason = (f"5D {rationale}" if rationale.startswith(f"{d.band} — ")
+                  else f"5D {d.band}: {rationale}")
         if d.approval_id is None:
             return _GateBlock(reason, BandBlockError(reason))
         gate_approval.hold(d.approval_id, gate_approval.Snapshot(

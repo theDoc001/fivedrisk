@@ -205,7 +205,8 @@ def test_gate_orange_raises_approval_required_with_the_same_message(log):
         run("docker ps")
     err = info.value
     assert isinstance(err, BandBlockError) and err.approval_id
-    assert str(err).startswith("5D ORANGE (ORANGE): ")
+    assert str(err).startswith("5D ORANGE — Bash: ")
+    assert str(err).count("ORANGE") == 2  # the band once, plus the threshold it crossed
     assert calls == []
 
 
