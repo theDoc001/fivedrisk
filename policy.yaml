@@ -3,7 +3,7 @@
 
 version: "0.2.0"
 
-# 4-Band normalized score thresholds (§12.4)
+# 4-Band normalized score thresholds
 # Score range 0-3 (normalized from weighted composite)
 bands:
   yellow_score: 1.0    # Moderate risk
@@ -15,11 +15,11 @@ thresholds:
   red_threshold: 4       # any dim >= this → RED
   orange_threshold: 3    # any dim >= this → ORANGE
 
-# Dimension weights (§12.3)
+# Dimension weights
 weights:
-  data_sensitivity: 1.2   # DS: highest (0.30 relative)
+  data_sensitivity: 1.2   # DS: second-highest
   tool_privilege: 1.0      # TP: privilege escalation
-  reversibility: 1.5       # R: irreversible is always worse
+  reversibility: 1.5       # R: highest; irreversible is always worse
   external_impact: 0.8     # EI: external blast radius
   autonomy_context: 0.8    # AC: oversight modifies, doesn't dominate
 

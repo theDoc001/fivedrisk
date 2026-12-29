@@ -4,7 +4,7 @@ Tracks cumulative risk across a sequence of actions within a session.
 When cumulative exposure exceeds thresholds, bumps the next action's
 band regardless of its individual score.
 
-Inspired by SafetyDrift (arxiv 2603.27148, March 2025) — the insight
+Inspired by SafetyDrift (arXiv:2603.27148, March 2026) — the insight
 that individual GREEN actions can compose into a RED sequence.
 
 O(1) per action, no Markov math, ~30 lines of core logic. The full

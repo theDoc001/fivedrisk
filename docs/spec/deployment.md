@@ -14,7 +14,7 @@ from fivedrisk.hooks import configure
 
 configure(
     policy_path="policy.yaml",        # your tuned policy, or None for shipped defaults
-    require_session_id=True,          # see "Fail-closed default" below
+    require_session_id=True,          # off by default; turn it on in production (section 4)
     destination_denylist=["evil.example"],
     event_path="audit.ndjson",        # optional NDJSON event stream for SIEM
 )
@@ -51,14 +51,13 @@ max_tool_call_budget_tokens: 4096
 When a reservation would exceed the cap, `@gate` raises `BudgetExceededError` and
 emits a `budget_intervention` event. With the cap set, an `@gate` call with no session id is refused with `SessionRequiredError`, because a cap cannot count a call that belongs to no session. See [cost-management.md](../cost-management.md).
 
-## 4. Fail-closed default (nails the ORANGE/undefined-semantics question)
+## 4. Fail-closed settings
 
-fivedrisk's shipped posture is **fail-closed**:
+By default fivedrisk holds ORANGE and blocks RED:
 
-- **`require_session_id=True`** — an action with no stable session id is **blocked**
-  (not silently allowed). Leave it off only if your host cannot supply a session id
-  and you accept that drift tracking is then per-call (see `taxonomy.md` / the
-  `_get_drift_tracker` note in `hooks.py`).
+- **`require_session_id` is off by default.** A call with no session id is scored and
+  runs, with no drift memory. Set `require_session_id=True` in production. A call with
+  no session id is then blocked.
 - **ORANGE blocks pending approval.** In hosts with a native approval channel,
   ORANGE routes to HITL. In hosts without one (e.g. a CLI hook), ORANGE must map to
   a **blocking** exit (exit code 2), never a non-blocking warning — otherwise a
