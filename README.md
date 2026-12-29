@@ -117,7 +117,7 @@ fivedrisk validate policy.yaml
 
 The first three hold a tool you did not list. Run `fivedrisk init` with no `--profile` on a terminal and it asks. Details: [`docs/profiles.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md).
 
-Wrap one function. This one uses the default rules and a stand-in body, so no shell starts.
+Wrap one function. This one uses the default rules and a stand-in body, so no shell starts. It does not load the `policy.yaml` from the step above. To load that file, change the `configure` line to `configure(log_path="decisions.db", policy_path="policy.yaml")`.
 
 ```python
 from fivedrisk.hooks import gate, configure
@@ -141,17 +141,21 @@ print(ran)
 print(DecisionLog("decisions.db").verify_chain())
 ```
 
-Verified on fivedrisk 0.9.0:
+Output on a new log, verified on fivedrisk 0.9.0. GREEN runs the function, ORANGE is held and RED is blocked. On a later run, `checked` also counts the earlier rows.
 
-| Command | Band | What `@gate` does |
-|---|---|---|
-| `pip install requests` | GREEN | runs the function |
-| `docker run alpine` | ORANGE | held: raises `ApprovalRequired` |
-| `rm -rf /tmp/cache` | RED | blocked: raises `BandBlockError` |
+```
+would run: pip install requests
+ApprovalRequired 5D ORANGE — Bash: Tool Privilege=3 (≥ ORANGE threshold 3)
+BandBlockError 5D RED — Bash: Tool Privilege=4 (≥ RED threshold 4); Reversibility=4 (≥ RED threshold 4)
+['pip install requests']
+{'ok': True, 'checked': 3, 'skipped_pre_chain': 0, 'first_bad_id': None, 'reason': None}
+```
 
-`ran` holds only the first command. `ApprovalRequired` is a `BandBlockError`; both import from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. To load your own rules, call `configure(policy_path="policy.yaml")`.
+`ran` holds only the first command. `ApprovalRequired` is a `BandBlockError`; both import from `fivedrisk.hooks`. To handle a held or blocked call without an exception, pass `on_block` to `@gate`. The `tool_name` you pass to `@gate` must equal the tool's name in the policy. `@gate` passes each argument to the policy under its Python parameter name, as a string. So a `value_match` `field` is the Python argument name.
 
-Approve a held call. `ApprovalRequired` carries `.approval_id`. A person runs `fivedrisk --log-path decisions.db approvals approve ID --by NAME`. Then `fivedrisk.gate_approval.resume(ID)` runs the held call once, with the arguments it was scored on. A changed input, a second use or an expired id blocks. The other surfaces, the callback and the limits: [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
+Read the record. With no `log_path`, the log file is `fivedrisk_decisions.db` in the working directory. `fivedrisk --log-path decisions.db --format json log --recent 3` prints every field of the last three rows. `rule_id` names the rule that set the band, such as `shell.rm_rf`, and `rationale` holds the reason. A floor rule's id is also in `fired_rule_id`. The same in Python: [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md#3-inspect-the-audit-log).
+
+Approve a held call. `ApprovalRequired` carries `.approval_id`. A person runs `fivedrisk --log-path decisions.db approvals approve ID --by NAME`. Then `fivedrisk.gate_approval.resume(ID)` runs the held call once, with the arguments it was scored on. The held call lives in the memory of the process that raised `ApprovalRequired`. That process must stay alive and call `resume`; a new process cannot. A changed input, a second use or an expired id blocks. A complete run in one process: [`examples/refund_approval/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/refund_approval/run.py). The other surfaces, the callback and the limits: [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
 
 Example with the policy from section A. Three functions wrapped with `@gate`, each called once. The code is [`examples/payment_policy/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/payment_policy/run.py). Output, with each exception shortened to its type, band and reason:
 

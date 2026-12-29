@@ -562,3 +562,31 @@ def test_readme_policy_block_equals_the_example_policy_file():
     assert len(blocks) == 1
     example = (DEV_DIR / "examples" / "payment_policy" / "policy.yaml").read_text(encoding="utf-8")
     assert blocks[0] == example
+
+
+REFUND_OUTPUT = """1. lookup_order -> order A-1001: 2 items, paid 89.90 EUR
+2. issue_refund -> held: ApprovalRequired
+3. approved by support-lead
+4. resume -> refunded 89.90 EUR on order A-1001
+5. resume again -> blocked: BandBlockError
+function bodies that executed: ['lookup_order', 'issue_refund']
+"""
+
+
+def test_refund_approval_example_holds_approves_and_runs_once(tmp_path):
+    script = DEV_DIR / "examples" / "refund_approval" / "run.py"
+    code = f"import runpy\nrunpy.run_path({str(script)!r}, run_name='__main__')\n"
+    done = _run_against_source(code, tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == REFUND_OUTPUT
+    assert REFUND_OUTPUT in (DEV_DIR / "docs" / "approvals.md").read_text(encoding="utf-8")
+
+
+def test_readme_quickstart_output_block_equals_the_run(tmp_path):
+    after = re.split(r"^#+ Quickstart\s*$", _readme(), maxsplit=1, flags=re.MULTILINE)[1]
+    code = _fenced_blocks(after, "python")[0]
+    done = _run_against_source(code, tmp_path)
+    assert done.returncode == 0, done.stderr
+    blocks = [b for b in _fenced_blocks(after, "") if b.startswith("would run: pip install")]
+    assert len(blocks) == 1
+    assert done.stdout == blocks[0]

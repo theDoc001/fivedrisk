@@ -22,6 +22,8 @@ or free data-only boundary function instead. For `tool_name="Bash"`, `command`
 must be one exact built-in string; argv lists, tuples, and variadic signatures fail
 closed before scoring or execution.
 
+The `tool_name` you pass to `@gate` must equal the tool's name in your policy. `@gate` passes each argument to the policy under its Python parameter name, as a string, so a `value_match` `field` is the Python argument name.
+
 Save as `try_fivedrisk.py`:
 
 ```python
@@ -52,13 +54,11 @@ Run it. You will see one simulated success and one block. No shell command runs.
 
 ```python
 from fivedrisk.logger import DecisionLog
-
-log = DecisionLog()
-for row in log.query_recent(limit=5):
-    print(row["band"], row["tool_name"], row["rationale"])
+for row in DecisionLog().query_recent(limit=5):
+    print(row["band"], row["tool_name"], row["rule_id"], row["rationale"])
 ```
 
-Every gated call writes a row. SQLite by default at `fivedrisk_decisions.db`; override via `configure(log_path=...)` or pass a path to `DecisionLog(path)`.
+Every gated call writes a row. SQLite by default at `fivedrisk_decisions.db`; override via `configure(log_path=...)` or pass a path to `DecisionLog(path)`. `rule_id` names the rule that set the band, and `rationale` holds the reason. A floor rule's id is also in `fired_rule_id`. From the command line, `fivedrisk --format json log --recent 5` prints every field of each row.
 
 ### Score + DecisionLog in one call
 
@@ -143,6 +143,8 @@ fivedrisk --log-path fivedrisk_decisions.db approvals approve ID --by NAME
 from fivedrisk import gate_approval
 gate_approval.resume("ID")   # runs the held call once, with the arguments it was scored on
 ```
+
+Call `resume` in the process that raised `ApprovalRequired`. The held call lives in that process's memory, so a new process cannot resume it. A complete run: [`examples/refund_approval/run.py`](../examples/refund_approval/run.py).
 
 In code, `fivedrisk.approvals.approve(log, approval_id, by=...)` and `refuse(...)` do the same. On `to_verdict` and the other surfaces, the result carries `approval_id`; send the same call again with `approval_id=`. See [approvals.md](approvals.md).
 
