@@ -524,7 +524,7 @@ Both are warnings rather than errors, so no policy that validated before fails n
   destination control most exists to catch**, so the control was blindest exactly where it mattered
   and appeared to work everywhere else.
 
-  Found by using this library in another project, where the calling tool is named `speci.fetch_url`.
+  Found by using this library in another project, where the calling tool is named `notes.fetch_url`.
   The change only ever widens what is extracted, so a destination allowlist may now see hosts it did
   not see before; nothing that was extracted before stops being extracted.
 

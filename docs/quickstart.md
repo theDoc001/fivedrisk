@@ -102,7 +102,7 @@ action = Action(
     reversibility=3,                  # 0 = trivially undoable, 4 = irreversible
     external_impact=0,                # 0 = local-only, 4 = untrusted external
     autonomy_context=1,               # 0 = user-direct, 4 = fully autonomous
-    metadata={"event": "vault_write", "source": "speci"},
+    metadata={"event": "vault_write", "source": "notes_app"},
 )
 
 result = score(action, load_policy("policy.yaml"))
