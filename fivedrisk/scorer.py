@@ -286,12 +286,17 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     # computed score, and cannot be lowered at runtime (this only ever raises the band).
     # Applied here, before routing, so routing and rationale reflect the enforced band.
     floor_rule = policy._matched_floor(action.tool_name, action.tool_input, context)
+    scored_band = band
     band, rule_id, matched = _with_floor(action, band, rule_id, script_note, floor_rule, policy)
 
     # Step 6: Model routing recommendation (caller is free to ignore)
     routing = _route_model(band, action.data_class, policy=policy)
 
-    rationale = _build_rationale(action, band, max_dim, composite, normalized, policy)
+    if band != scored_band:
+        # The floor set the band, so the score text would state a threshold it did not reach.
+        rationale = f"{band} — {action.tool_name}: set by rule {rule_id}"
+    else:
+        rationale = _build_rationale(action, band, max_dim, composite, normalized, policy)
     if script_note is not None:
         rationale = f"{rationale} [{script_note}]"
     if floor_rule is not None:

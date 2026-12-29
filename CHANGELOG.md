@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - `fivedrisk score` blocks a payload that has no `tool_input` and puts the arguments under `arguments`, `args`, `params`, `parameters` or `input`. Before, it read that key as one argument and could print GREEN for `rm -rf /`. The message names the key and the accepted keys, and the command exits 2. `fivedrisk score --help` shows the input shape and an example.
+- When a floor rule sets the band, the rationale names the rule and its reason, for example `ORANGE — send_payment: set by rule floor:five-figure-payment [a five-figure payment needs a second person]`. Before, it said `normalized score 0.00 ≥ 1.8`, which was false. The band does not change.
 - Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.
 
 ## [0.9.0] - 2026-12-25
