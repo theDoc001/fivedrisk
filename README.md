@@ -70,7 +70,7 @@ Three things to know before you rely on it:
 
 Finding. With no policy file, 32 default rules cover `Bash` commands. They hold recursive delete in any flag order, `dd` to a device, force push in its common spellings, a download piped to a shell and a read of a credential file sent out on one line, among other classes. A command such as `rm -r /var/lib/app` or `git push -f origin main` scored GREEN before 0.9.0 and is now held. The full table is in [`docs/default-command-rules.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/default-command-rules.md), and the page lists what the rules do not match. The defaults are a starting point. Write floors for your own tools.
 
-Tip. Check a policy file before you load it with `fivedrisk validate`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Twelve presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/); six of them are the starting profiles in section B. Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
+Tip. Check a policy file before you load it with `fivedrisk validate`. Put a `reason` that contains `#` in quotes; YAML cuts an unquoted value at ` #`. Key a control that must always fire on `tool_name` alone; `command_contains` is a best-effort substring match. Twelve presets ship in [`fivedrisk/policies/presets/`](https://github.com/theDoc001/fivedrisk/blob/main/fivedrisk/policies/presets/); six of them are the starting profiles in section B. Policy settings: [`docs/policy.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/policy.md).
 
 ## B. Each call is checked before it runs
 
@@ -97,9 +97,11 @@ Install. The runtime is the Python package `fivedrisk`, version 0.9.x, with one 
 python3 -I -m pip install "fivedrisk>=0.9.0,<0.10.0"
 ```
 
-The `-I` flag runs Python in isolated mode, so the install ignores your user site-packages and `PYTHON*` environment variables.
+The `-I` flag runs Python in isolated mode, so the install ignores your user site-packages and `PYTHON*` environment variables. Use a virtual environment if you have one.
 
-Pick a starting profile. Tell `init` what your agent does and name its tools. It writes a policy file that you read, validate and load.
+To get a verdict on one shell command from the terminal, with nothing run and nothing logged: `fivedrisk score '{"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}}' --dry-run`. It prints RED and exits 2.
+
+Pick a starting profile. Tell `init` what your agent does and name its tools. It writes a policy file that you read, validate and load. After each tool name, `read` means the tool runs, `write` means it runs and is logged, and `ask` means it is held for a person.
 
 ```bash
 fivedrisk init --profile customer_operations --tool lookup_order:read --tool issue_refund:ask --out policy.yaml
@@ -117,7 +119,7 @@ fivedrisk validate policy.yaml
 
 The first three hold a tool you did not list. Run `fivedrisk init` with no `--profile` on a terminal and it asks. Details: [`docs/profiles.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/profiles.md).
 
-Wrap one function. This one uses the default rules and a stand-in body, so no shell starts. It does not load the `policy.yaml` from the step above. To load that file, change the `configure` line to `configure(log_path="decisions.db", policy_path="policy.yaml")`.
+Wrap one function. Save the block as `quickstart.py` and run `python quickstart.py`. This one uses the default rules and a stand-in body, so no shell starts. It does not load the `policy.yaml` from the step above. To load that file, change the `configure` line to `configure(log_path="decisions.db", policy_path="policy.yaml")`.
 
 ```python
 from fivedrisk.hooks import gate, configure
@@ -155,7 +157,7 @@ BandBlockError 5D RED — Bash: Tool Privilege=4 (≥ RED threshold 4); Reversib
 
 Read the record. With no `log_path`, the log file is `fivedrisk_decisions.db` in the working directory. `fivedrisk --log-path decisions.db --format json log --recent 3` prints every field of the last three rows. `rule_id` names the rule that set the band, such as `shell.rm_rf`, and `rationale` holds the reason. A floor rule's id is also in `fired_rule_id`. The same in Python: [`docs/quickstart.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/quickstart.md#3-inspect-the-audit-log).
 
-Approve a held call. `ApprovalRequired` carries `.approval_id`. A person runs `fivedrisk --log-path decisions.db approvals approve ID --by NAME`. Then `fivedrisk.gate_approval.resume(ID)` runs the held call once, with the arguments it was scored on. The held call lives in the memory of the process that raised `ApprovalRequired`. That process must stay alive and call `resume`; a new process cannot. A changed input, a second use or an expired id blocks. A complete run in one process: [`examples/refund_approval/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/refund_approval/run.py). The other surfaces, the callback and the limits: [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
+Approve a held call. `ApprovalRequired` carries `.approval_id`. A person runs `fivedrisk --log-path decisions.db approvals approve ID --by NAME`. Then `fivedrisk.gate_approval.resume(ID)` runs the held call once, with the arguments it was scored on. **The process that raised `ApprovalRequired` must stay alive and call `resume`.** The held call lives in its memory; a new process cannot resume it. A changed input, a second use or an expired id blocks. A complete run in one process: [`examples/refund_approval/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/refund_approval/run.py). The other surfaces, the callback and the limits: [`docs/approvals.md`](https://github.com/theDoc001/fivedrisk/blob/main/docs/approvals.md).
 
 Example with the policy from section A. Three functions wrapped with `@gate`, each called once. The code is [`examples/payment_policy/run.py`](https://github.com/theDoc001/fivedrisk/blob/main/examples/payment_policy/run.py). Output, with each exception shortened to its type, band and reason:
 
