@@ -4,7 +4,7 @@
 # Starter template only: the bundled hook does not load this file automatically.
 # Copy it to an operator-owned path, validate it, and pass that path with --policy.
 
-version: "0.1.0"
+version: "0.2.0"
 
 # Plain `docker` commands on the local daemon run. The docker rules for privileged forms, host
 # mounts, remote daemons and volume deletion still ask. See docs/profiles.md.

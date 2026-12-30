@@ -13,6 +13,9 @@ adapted to a real deployment by swapping the mocks for real services.
 - **`payment_policy/`**: The four-rule policy from the README, with three gated
   functions. A balance read runs, a five-figure payment is held, and a backup
   deletion is blocked. Run `payment_policy/run.py`; no network, no API key.
+- **`refund_approval/`**: A held `@gate` call approved and run once in the same
+  process. A refund is held, approved with `approvals.approve`, and run with
+  `gate_approval.resume`. Run `refund_approval/run.py`; no network, no API key.
 - **`langgraph_multi_step.py`**: Per-call LangGraph gate-node and conditional
   routing shape. It scores a benign read, destructive Bash call, and external
   write, then shows the route each band would take. It is not a Markov sequence demo.

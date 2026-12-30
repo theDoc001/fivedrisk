@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `fivedrisk score` blocks a payload that has no `tool_input` and puts the arguments under `arguments`, `args`, `params`, `parameters` or `input`. Before, it read that key as one argument and could print GREEN for `rm -rf /`. The message names the key and the accepted keys, and the command exits 2. `fivedrisk score --help` shows the input shape and an example.
+- When a floor rule sets the band, the rationale names the rule and its reason, for example `ORANGE — send_payment: set by rule floor:five-figure-payment [a five-figure payment needs a second person]`. Before, it said `normalized score 0.00 ≥ 1.8`, which was false. The band does not change.
+- The message of a held or blocked `@gate` call says the band once: `5D ORANGE — Bash: Tool Privilege=3 (≥ ORANGE threshold 3)`. Before, it read `5D ORANGE (ORANGE): ORANGE — Bash: ...`.
+- `fivedrisk log --help` says how to see the rule and the reason of each row: `fivedrisk --format json log` prints every field, with `rule_id` and `rationale`.
+- README and docs: the quick start says the script does not load the policy file and shows the line that does, shows the script's output, says where the decision log is and which fields hold the rule and the reason, and says that `tool_name` and a `value_match` `field` use the names in your code. The approval text says that the process that held a `@gate` call must stay alive and call `resume`. New example `examples/refund_approval/run.py` holds, approves and runs a refund in one process.
+- `fivedrisk validate` now runs the slow-pattern lint on `bash_overrides` patterns too, and warns as it does for floor patterns.
+- Docstrings and comments no longer carry tracker labels a reader cannot look up. Each keeps its reason. No behaviour change.
+- The plugin starter policy says `version: "0.2.0"`, like the root policy and the presets. The version is a label on each decision row; it changes no verdict.
+- The package classifiers list Python 3.13 and 3.14.
+- Docs and comments now match the code: `require_session_id` is off by default, reversibility carries the highest default weight, a band states severity only, the SafetyDrift paper is dated March 2026, and the OWASP LLM page names its list version and the matching 2025 items. No behaviour change.
+
 ## [0.9.0] - 2026-12-25
 
 0.9.0 asks what your agent does and gives you a starting profile for it. A held call can now be approved, by the command line, a callback or your own review step, on every surface except Claude Code, which keeps its own prompt. Every decision names the rule that made it, and `fivedrisk replay` shows what a policy would do to your recorded calls before you switch it on.
@@ -512,7 +524,7 @@ Both are warnings rather than errors, so no policy that validated before fails n
   destination control most exists to catch**, so the control was blindest exactly where it mattered
   and appeared to work everywhere else.
 
-  Found by using this library in another project, where the calling tool is named `speci.fetch_url`.
+  Found by using this library in another project, where the calling tool is named `notes.fetch_url`.
   The change only ever widens what is extracted, so a destination allowlist may now see hosts it did
   not see before; nothing that was extracted before stops being extracted.
 

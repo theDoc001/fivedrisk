@@ -582,7 +582,11 @@ def _gate_admit(fn, args, kwargs, tool_name, autonomy_context, policy, log, *,
     if d.stage in _GATE_ERRORS:
         return _GateBlock(d.finding, _GATE_ERRORS[d.stage](d.finding))
     if d.sentinel != EXECUTE:
-        reason = f"5D {d.band} ({d.band}): {d.scored.rationale}"
+        rationale = d.scored.rationale
+        # The rationale opens with its band; say the band once. A held call's rationale
+        # can open with the band it scored before the hold, so then name both.
+        reason = (f"5D {rationale}" if rationale.startswith(f"{d.band} — ")
+                  else f"5D {d.band}: {rationale}")
         if d.approval_id is None:
             return _GateBlock(reason, BandBlockError(reason))
         gate_approval.hold(d.approval_id, gate_approval.Snapshot(
@@ -706,13 +710,13 @@ def _resolve_gate_session_id(
 
 
 def _evict_oldest_if_over_cap(store: Dict[str, Any], cap: int = MAX_TRACKED_SESSIONS) -> None:
-    """M2: bound a per-session store by evicting oldest-inserted keys (FIFO)."""
+    """Bound a per-session store by evicting oldest-inserted keys (FIFO)."""
     while len(store) > cap:
         del store[next(iter(store))]
 
 
 def _effective_log() -> DecisionLog:
-    """Return the configured log, or a lazily-created shared default (M4).
+    """Return the configured log, or a lazily-created shared default.
 
     Avoids reconstructing DecisionLog (and re-running the schema DDL) on every
     call when configure() was never invoked.

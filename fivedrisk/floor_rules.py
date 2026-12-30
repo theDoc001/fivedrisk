@@ -106,7 +106,7 @@ class FloorRule:
       A rule matches when ``tool_name`` equals the action's tool and, if set, the command predicate
       is found in the action's input. ``command_contains`` is a plain LITERAL substring (byte-compatible
       with the pre-upgrade gate — a metachar-bearing literal like ``"rm -rf $HOME"`` or ``"cmd(x)"``
-      still fires; F1). To close the documented casing/whitespace evasions an operator OPTS IN to real
+      still fires). To close the documented casing/whitespace evasions an operator OPTS IN to real
       regex via the separate ``command_regex`` field (e.g. ``command_regex: '(?i)drop\\s+table'``);
       an uncompilable ``command_regex`` is rejected by ``fivedrisk validate`` before deploy.
     * Multi-axis red line — any of ``tools`` / ``destinations`` / ``patterns`` /

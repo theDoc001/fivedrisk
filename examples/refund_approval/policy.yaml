@@ -1,0 +1,11 @@
+# fivedrisk policy, written by `fivedrisk init --profile customer_operations`.
+# The profile is the packaged preset `customer_operations`. Keys below are merged over it.
+# A `read` tool runs. A `write` tool runs and is logged. An `ask` tool is held for approval.
+# A profile stop can still hold a call to a `read` or `write` tool.
+# Check it with `fivedrisk validate` and try it on recorded calls with `fivedrisk replay`.
+
+preset: customer_operations
+
+tool_defaults:
+  lookup_order: {tool_privilege: 0, reversibility: 0, external_impact: 0}
+  issue_refund: {tool_privilege: 3, reversibility: 2, external_impact: 0}

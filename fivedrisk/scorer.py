@@ -1,15 +1,15 @@
 """5D Risk Governance Engine — Scoring algorithm.
 
-4-band scoring per governance spec v0.3 §12.3-12.4:
+4-band scoring:
   1. Single-axis spike: any dimension at threshold → immediate band.
   2. Composite: weighted sum for band discrimination.
   3. Band mapping: score → Green/Yellow/Orange/Red.
 
-Bands (§12.4):
-  GREEN  (0.0-0.9)  Low-risk, allowed if policy permits
-  YELLOW (1.0-1.7)  Moderate, enhanced logging + conditional approval
-  ORANGE (1.8-2.4)  High, mandatory approval + stronger model
-  RED    (2.5+)     Critical, hard gate / deny
+Bands (default thresholds; severity only, dispositions in docs/spec/taxonomy.md):
+  GREEN   below 1.0
+  YELLOW  1.0 to 1.79, opt-in
+  ORANGE  1.8 to 2.49, held by default
+  RED     2.5 and above, blocked by default
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from .policy import Policy
 from .schema import BAND_ORDER, DIM_MAX, DIMENSION_NAMES, Action, Band, ModelClass, RoutingDecision, ScoredAction
 
 
-# ─── Model routing table (§19.3) ───────────────────────────────
+# ─── Model routing table ───────────────────────────────
 
 def _route_model(
     band: Band,
@@ -244,7 +244,7 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     policy.yaml. The 4-band mode surfaces YELLOW as a stable audit-log label
     for moderate-risk decisions without requiring HITL approval.
 
-    Algorithm (4-band, aligned with governance spec v0.3 §12.3):
+    Algorithm (4-band):
 
         1. Compute weighted composite:
            composite = sum(dim_i × weight_i)
@@ -256,7 +256,7 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
            - Any dimension ≥ red_threshold (default 4) → RED
            - Any dimension ≥ orange_threshold (default 3) → ORANGE (minimum)
 
-        4. Band from normalized score (§12.4):
+        4. Band from normalized score:
            RED    ≥ 2.5
            ORANGE ≥ 1.8
            YELLOW ≥ 1.0
@@ -266,7 +266,7 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
            and ``policy.enable_yellow_band`` is False (the default), fold
            YELLOW into GREEN so callers see a 3-band experience.
 
-        6. Route model based on band + data class (§19.3).
+        6. Route model based on band + data class.
 
     Args:
         action: The Action to score.
@@ -286,12 +286,17 @@ def _score(action: Action, policy: Policy | None, context: Any) -> ScoredAction:
     # computed score, and cannot be lowered at runtime (this only ever raises the band).
     # Applied here, before routing, so routing and rationale reflect the enforced band.
     floor_rule = policy._matched_floor(action.tool_name, action.tool_input, context)
+    scored_band = band
     band, rule_id, matched = _with_floor(action, band, rule_id, script_note, floor_rule, policy)
 
     # Step 6: Model routing recommendation (caller is free to ignore)
     routing = _route_model(band, action.data_class, policy=policy)
 
-    rationale = _build_rationale(action, band, max_dim, composite, normalized, policy)
+    if band != scored_band:
+        # The floor set the band, so the score text would state a threshold it did not reach.
+        rationale = f"{band} — {action.tool_name}: set by rule {rule_id}"
+    else:
+        rationale = _build_rationale(action, band, max_dim, composite, normalized, policy)
     if script_note is not None:
         rationale = f"{rationale} [{script_note}]"
     if floor_rule is not None:

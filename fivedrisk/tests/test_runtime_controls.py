@@ -66,13 +66,13 @@ class TestDestinationPolicy:
     def test_structured_url_key_is_read_for_any_tool_name(self):
         """A destination control that only sees two hardcoded tool names is blind where it matters.
 
-        Found by dogfooding (D2) on a real integration whose tool is named `speci.fetch_url`.
+        Found by dogfooding (D2) on a real integration whose tool is named `notes.fetch_url`.
         The generic URL regex above the structured-key read requires an alphabetic TLD, so
         `https://evil.example.com` survived a custom tool name and `http://127.0.0.1` did not.
         Loopback and RFC1918 are precisely the class a destination control exists to catch, so
         the gap was widest exactly where the control matters most.
         """
-        for tool_name in ("WebFetch", "speci.fetch_url", "my_company.http_get"):
+        for tool_name in ("WebFetch", "notes.fetch_url", "my_company.http_get"):
             assert extract_external_destinations(
                 tool_name, {"url": "http://127.0.0.1/admin"}
             ) == ["127.0.0.1"], f"loopback invisible to tool_name={tool_name}"

@@ -44,6 +44,27 @@ is used: the session check, `identity_required` and the session budget. `resume(
 identity and the token estimate of the held call, charges the call to the session budget, and
 raises the `@gate` error, such as `BudgetExceededError`, when a check refuses it.
 
+## A held `@gate` call, from hold to run
+
+A held `@gate` call is kept in the memory of the process that raised `ApprovalRequired`.
+That process must stay alive and call `gate_approval.resume(ID)`. A person can approve the id
+from a terminal with the command line, or the code can call `approvals.approve`. A new process
+cannot resume the call: it gets `no held @gate call with this id in this process`.
+
+[`examples/refund_approval/run.py`](../examples/refund_approval/run.py) does each step in one
+process. Its policy comes from
+`fivedrisk init --profile customer_operations --tool lookup_order:read --tool issue_refund:ask`.
+Output:
+
+```
+1. lookup_order -> order A-1001: 2 items, paid 89.90 EUR
+2. issue_refund -> held: ApprovalRequired
+3. approved by support-lead
+4. resume -> refunded 89.90 EUR on order A-1001
+5. resume again -> blocked: BandBlockError
+function bodies that executed: ['lookup_order', 'issue_refund']
+```
+
 ## Three ways to approve
 
 ### 1. The command line

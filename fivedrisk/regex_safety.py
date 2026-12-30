@@ -126,7 +126,7 @@ def _regex_search(pattern: str, haystack: str) -> bool:
     uncompilable ``command_regex`` before deploy). NOTE: ``command_contains`` does NOT route here —
     it is a plain LITERAL match (see ``_literal_contains``) so a metachar-bearing literal such as
     ``"rm -rf $HOME"`` fires exactly like the pre-upgrade substring gate rather than silently
-    under-matching because ``$``/``(`` acquire regex meaning (F1)."""
+    under-matching because ``$``/``(`` acquire regex meaning."""
     rx = _compiled(pattern)
     if rx is None:
         return pattern in haystack

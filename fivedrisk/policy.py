@@ -140,13 +140,13 @@ from .red_line import (  # noqa: F401  (re-exported: moved out of this module)
 
 
 
-# ─── Default weights (§12.3) ───────────────────────────────────
-# Spec recommends: DS=0.30, TP=0.20, R=0.20, EI=0.15, AC=0.15
-# We use absolute weights that produce a 0-3 normalized score range
+# ─── Default weights ───────────────────────────────────
+# Absolute weights. The scorer normalises the weighted sum to 0-3.
+# Shares: R 0.28, DS 0.23, TP 0.19, EI 0.15, AC 0.15.
 DEFAULT_WEIGHTS = {
-    "data_sensitivity": 1.2,     # DS: highest weight (0.30 relative)
+    "data_sensitivity": 1.2,     # DS: second-highest weight
     "tool_privilege": 1.0,       # TP: privilege escalation
-    "reversibility": 1.5,        # R: irreversible is always worse
+    "reversibility": 1.5,        # R: highest weight; irreversible is always worse
     "external_impact": 0.8,      # EI: external blast radius
     "autonomy_context": 0.8,     # AC: oversight modifies, doesn't dominate
 }
@@ -173,7 +173,7 @@ _PLAIN_LEAVES = (str, int, float, bool)
 class Policy:
     """Scoring policy for the 5D Risk Governance Engine.
 
-    4-band system per governance spec v0.3 §12.4:
+    4-band system:
       GREEN  (normalized 0.0-0.9)  → Low risk
       YELLOW (normalized 1.0-1.7)  → Moderate risk
       ORANGE (normalized 1.8-2.4)  → High risk
@@ -182,7 +182,7 @@ class Policy:
 
     version: str = "0.2.0"
 
-    # ── 4-Band normalized score thresholds (§12.4) ──
+    # ── 4-Band normalized score thresholds ──
     green_score: float = 0.0       # everything below yellow
     yellow_score: float = 1.0      # moderate risk
     orange_score: float = 1.8      # high risk
@@ -402,7 +402,7 @@ class Policy:
         return matched
 
     def admit_session(self, workflow_type: str = "default") -> "AdmissionResult":
-        """Admission check L1: validate policy is configured for the workflow.
+        """Admission check: validate policy is configured for the workflow.
 
         Returns an AdmissionResult with admit=True in either of these cases:
           - max_session_budget_tokens is configured (the workflow has an

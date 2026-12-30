@@ -6,7 +6,7 @@ from __future__ import annotations
 class FivedriskDenial(Exception):
     """Base for security DENY exceptions raised by @gate.
 
-    Low-9: these deliberately do NOT subclass ValueError. A gate DENY that was a
+    These deliberately do NOT subclass ValueError. A gate DENY that was a
     ValueError got silently swallowed by any caller's broad `except ValueError`
     (JSON parsing, input validation) — the action then proceeded as if allowed,
     a fail-open. Catch `FivedriskDenial` (or the specific subclasses) explicitly.

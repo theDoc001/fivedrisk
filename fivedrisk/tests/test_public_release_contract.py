@@ -552,3 +552,14 @@ def test_benchmark_driver_documents_the_enforced_dual_threshold():
     assert "more than 20%" not in driver
     assert "greater than 30%" in driver
     assert "greater than 25" in driver
+
+
+def test_plugin_starter_policy_carries_the_same_version_as_the_root_policy():
+    plugin = load_policy(str(ROOT / "fivedrisk-plugin" / "policy.yaml"))
+    assert plugin.version == load_policy(str(ROOT / "policy.yaml")).version == "0.2.0"
+
+
+def test_classifiers_list_each_python_version_ci_runs():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    for minor in ("3.10", "3.11", "3.12", "3.13", "3.14"):
+        assert f'"Programming Language :: Python :: {minor}"' in text, minor

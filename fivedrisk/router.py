@@ -1,6 +1,6 @@
 """5D Risk Governance Engine — Model routing and escalation.
 
-Implements governance spec v0.3 §19 (Model Routing Policy) with
+Implements the model routing policy with
 capability ceiling recognition and the Advisor Tool pattern.
 
 ModelClass to example-model mapping (abstraction, not a model name;
@@ -167,7 +167,7 @@ class ModelRouter:
     def get_config(self, model_class: ModelClass) -> ModelConfig:
         """Get the concrete config for a model class.
 
-        Low-4: fall back to "M1" if present, otherwise ANY configured class,
+        Fall back to "M1" if present, otherwise ANY configured class,
         rather than raising KeyError when a custom `configs` omits "M1".
         """
         config = self.configs.get(str(model_class)) or self.configs.get("M1")
@@ -216,7 +216,7 @@ class ModelRouter:
         """Return the classification prompt template for a task.
 
         A lightweight-classifier prompt pattern that asks for complexity,
-        domain_specificity, and reasoning_depth (1-5 each). Low-5: the return type
+        domain_specificity, and reasoning_depth (1-5 each). The return type
         is a mixed-type prompt dict (not Dict[str,int]); the actual model is the
         caller's choice — the `model` key is left None for you to fill in.
         """
